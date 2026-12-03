@@ -17,7 +17,8 @@ full history of decisions: what's live, what changed lately and why).
 
 ```
 README.md                  the front page = the guide for students (what it is, the tunes, how to play, how it works)
-korobeiniki.py canon.py ode_to_joy.py midnight_diner.py manic_miner.py major_general.py   one program per tune
+programs/                  one program per tune: korobeiniki.py canon.py ode_to_joy.py midnight_diner.py
+                           manic_miner.py major_general.py
 hex/                       the same programs, ready to flash (MakeCode's download names: microbit-TB-<project>.hex)
 mods/                      the tunes as .xm files (the master copy of each tune)
 docs/tracker_format.md     the tracker format: cells, notes, sounds, tracks, LEDs, radio, a pattern table per tune
@@ -93,9 +94,10 @@ Use the tools (plain Python 3, nothing to install; run from the project folder):
 
 ```
 python tools/check_tune.py mods/x.xm                      # the rules: problems and warnings
-python tools/xm_to_program.py mods/x.xm --out x.py         # .xm -> program (tracker code from korobeiniki.py;
-                                                           #   --base manic_miner.py for the noise sounds)
-python tools/mock_microbit.py x.py mods/x.xm               # runs it on a pretend micro:bit, checks it matches
+python tools/xm_to_program.py mods/x.xm                    # .xm -> programs/x.py (tracker code from programs/
+                                                           #   korobeiniki.py; --base programs/manic_miner.py for
+                                                           #   the noise sounds; --out to write somewhere else)
+python tools/mock_microbit.py programs/x.py mods/x.xm      # runs it on a pretend micro:bit, checks it matches
 ```
 
 `xm_to_program.py` turns each live `.xm` back into exactly the live program (byte for byte): keep it that way.

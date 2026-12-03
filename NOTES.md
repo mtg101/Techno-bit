@@ -10,6 +10,13 @@ Last updated: 3 December 2026.
 
 ## Summary: where we are (3 Dec)
 
+**The programs have their own folder (3 Dec).** Russell: "let's put the .py files in their own folder". The six
+programs moved (with `git mv`, so git shows renames) into `programs/`. `tools/xm_to_program.py` now takes its
+tracker code from `programs/korobeiniki.py` by default and writes `programs/<tune>.py` unless given `--out`. Docs
+updated (README, CLAUDE.md, PLAN.md, tools/README.md, the tracker format doc, the tools' usage lines). Checked:
+all six `.xm` still rebuild byte for byte (Korobeiniki through the new default output, in place: no change), all
+six pass the pretend micro:bit, the tools work from inside `tools/` too, all doc links work.
+
 **What's next is now in `PLAN.md`** (3 Dec, first Claude Code session in VS Code). Claude Code read the docs and
 checked the tools on Russell's PC: all six `.xm` files rebuild into exactly the live programs, all six pass the
 pretend micro:bit, and `mods/arirang.xm` passes `check_tune.py` (no warnings) and the whole pipeline. Russell:
@@ -175,7 +182,8 @@ Decisions below refer to that.
 
 ```
 README.md                         the front page and guide (merged 4 Nov 23:15; docs/guide.md folded into it)
-korobeiniki.py canon.py ode_to_joy.py midnight_diner.py manic_miner.py major_general.py   one program per song
+programs/ korobeiniki.py canon.py ode_to_joy.py midnight_diner.py manic_miner.py major_general.py   one per song
+          (at the top level until 3 Dec 2026)
 mods/   korobeiniki.xm canon.xm ode_to_joy.xm midnight_diner.xm manic_miner.xm major_general.xm   (all 8 channels)
         arirang.xm (song 7, in progress: no program yet)
 hex/    microbit-TB-Korobeiniki-Tetris.hex microbit-TB-canon.hex microbit-TB-ode_to_joy.hex

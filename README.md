@@ -34,7 +34,7 @@ Every micro:bit, the conductor included, needs the same tune. To play a differen
 
 - **Quickest:** plug in a micro:bit and copy the tune's `.hex` file (from the table above) onto the MICROBIT drive. Do this for every micro:bit.
 - **To see and change the code:** open the tune's MakeCode project, click **Edit Code** to make your own copy, then download it and flash every micro:bit.
-- **From the Python file:** in [MakeCode](https://makecode.microbit.org/), start a new project, switch to Python and paste in the tune's program (for example `canon.py`; MakeCode will still call it `main.py`), then switch back to Blocks. Download it and flash every micro:bit.
+- **From the Python file:** in [MakeCode](https://makecode.microbit.org/), start a new project, switch to Python and paste in the tune's program from [programs/](programs/) (for example `canon.py`; MakeCode will still call it `main.py`), then switch back to Blocks. Download it and flash every micro:bit.
 
 ## How to play
 
@@ -65,7 +65,7 @@ Every micro:bit, the conductor included, needs the same tune. To play a differen
 
 | | What it is |
 |---|---|
-| `korobeiniki.py`, `canon.py`, `ode_to_joy.py`, `midnight_diner.py`, `manic_miner.py`, `major_general.py` | The Techno:bit program, one per tune |
+| [programs/](programs/) | The Techno:bit program, one per tune: `korobeiniki.py`, `canon.py`, `ode_to_joy.py`, `midnight_diner.py`, `manic_miner.py`, `major_general.py` |
 | [hex/](hex/) | The same programs, ready to flash |
 | [mods/](mods/) | The tunes as `.xm` files: open them in a tracker such as [OpenMPT](https://openmpt.org/) and change them |
 | [docs/](docs/) | [The tracker format](docs/tracker_format.md): how the music is stored and how the micro:bit plays it |

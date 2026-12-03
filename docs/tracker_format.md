@@ -200,7 +200,7 @@ The only splitting left is turning one cell into its two words, for example `"to
 
 ### One array per pattern, plus an order list
 
-Each tune is its own program (`korobeiniki.py`, `canon.py`, `ode_to_joy.py`, `midnight_diner.py`, `manic_miner.py`,
+Each tune is its own program, in the `programs/` folder (`korobeiniki.py`, `canon.py`, `ode_to_joy.py`, `midnight_diner.py`, `manic_miner.py`,
 `major_general.py`): the tracker code is the same in all six, only the arrays change (plus any extra sounds a tune brings: see
 section 5).
 

@@ -14,9 +14,9 @@ passes the pretend micro:bit). What it's meant to sound like is in `NOTES.md` un
 
 - [ ] **Listen to it in OpenMPT** (there's no record that this happened). Also listen with tracks 5-8 muted: the
       first 4 tracks must make the whole tune on their own. Changes go into the `.xm`, then the checks again.
-- [ ] **Make its program:** `python tools/xm_to_program.py mods/arirang.xm --out arirang.py`, then
-      `python tools/mock_microbit.py arirang.py mods/arirang.xm`. (Claude)
-- [ ] **MakeCode project and hex:** paste `arirang.py` into a new MakeCode project, switch to Blocks, share it,
+- [ ] **Make its program:** `python tools/xm_to_program.py mods/arirang.xm` (writes `programs/arirang.py`),
+      then `python tools/mock_microbit.py programs/arirang.py mods/arirang.xm`. (Claude)
+- [ ] **MakeCode project and hex:** paste `programs/arirang.py` into a new MakeCode project, switch to Blocks, share it,
       download the hex into `hex/`. (Russell)
 - [ ] **Docs:** its row in the README's tune table, its pattern table in `docs/tracker_format.md`, and "six" ->
       "seven" wherever the docs count the tunes or programs. (Claude)

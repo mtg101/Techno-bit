@@ -1,10 +1,10 @@
 """
 xm_to_program.py - turn a Techno:bit .xm tune into its MakeCode Python program.
 
-    python tools/xm_to_program.py mods/arirang.xm --out arirang.py
-    python tools/xm_to_program.py mods/arirang.xm --base canon.py --out arirang.py
+    python tools/xm_to_program.py mods/arirang.xm                            (writes programs/arirang.py)
+    python tools/xm_to_program.py mods/arirang.xm --base programs/canon.py --out programs/arirang.py
 
-It takes an existing program as the BASE (default: korobeiniki.py), throws away the base's tune and puts the
+It takes an existing program as the BASE (default: programs/korobeiniki.py), throws away the base's tune and puts the
 tune from the .xm in its place. Everything else - playing notes, the radio, the buttons, the LEDs - is copied
 exactly, so every tune keeps the same tracker code. Then: paste the result into MakeCode (Python), switch to
 Blocks, download the hex.
@@ -17,7 +17,7 @@ What changes (found by name, because MakeCode moves functions around when it exp
 With a 4-channel tune, tracks 5-8 play tracks 1-4's arrays ("take away 4").
 
 It refuses (and says why) if the tune breaks the rules (see check_tune.py), or uses a sound or note the base
-program can't play - e.g. Manic Miner's noise sounds need --base manic_miner.py.
+program can't play - e.g. Manic Miner's noise sounds need --base programs/manic_miner.py.
 """
 import argparse
 import ast
@@ -142,11 +142,11 @@ if __name__ == "__main__":
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     ap = argparse.ArgumentParser(description="Turn a Techno:bit .xm tune into a MakeCode Python program.")
     ap.add_argument("xm", help="the tune (.xm)")
-    ap.add_argument("--base", default=os.path.join(here, "korobeiniki.py"),
-                    help="the program whose tracker code to use (default: korobeiniki.py)")
-    ap.add_argument("--out", help="where to write (default: the tune's name with .py, in the current folder)")
+    ap.add_argument("--base", default=os.path.join(here, "programs", "korobeiniki.py"),
+                    help="the program whose tracker code to use (default: programs/korobeiniki.py)")
+    ap.add_argument("--out", help="where to write (default: the tune's name with .py, in programs/)")
     a = ap.parse_args()
-    out = a.out or os.path.splitext(os.path.basename(a.xm))[0] + ".py"
+    out = a.out or os.path.join(here, "programs", os.path.splitext(os.path.basename(a.xm))[0] + ".py")
     try:
         convert(a.xm, a.base, out)
     except ValueError as e:

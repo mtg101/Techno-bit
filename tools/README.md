@@ -23,15 +23,16 @@ Plain Python 3, nothing to install. Run them from the project folder.
    twice in a row on one board) are worth a listen, but some tunes keep a few on purpose.
 3. **Make its program:**
    ```
-   python tools/xm_to_program.py mods/my_tune.xm --out my_tune.py
+   python tools/xm_to_program.py mods/my_tune.xm
    ```
-   It copies the tracker code from `korobeiniki.py` and puts your tune in. If your tune uses a sound only one
-   program has (Manic Miner's noise), use that program as the base: `--base manic_miner.py`.
+   It writes `programs/my_tune.py` (use `--out` to put it somewhere else). It copies the tracker code from
+   `programs/korobeiniki.py` and puts your tune in. If your tune uses a sound only one program has (Manic
+   Miner's noise), use that program as the base: `--base programs/manic_miner.py`.
 4. **Test it on a pretend micro:bit:**
    ```
-   python tools/mock_microbit.py my_tune.py mods/my_tune.xm
+   python tools/mock_microbit.py programs/my_tune.py mods/my_tune.xm
    ```
-5. **Into MakeCode:** start a new project, switch to Python, paste in `my_tune.py`, switch to Blocks, download the
+5. **Into MakeCode:** start a new project, switch to Python, paste in `programs/my_tune.py`, switch to Blocks, download the
    hex and flash every micro:bit. Then try it on the real boards: the pretend micro:bit doesn't test the radio
    or the buttons, and it can't tell you how it sounds.
 

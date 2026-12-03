@@ -1,8 +1,8 @@
 """
 mock_microbit.py - run a Techno:bit program on a pretend micro:bit, and check it plays what its .xm says.
 
-    python tools/mock_microbit.py canon.py mods/canon.xm
-    python tools/mock_microbit.py arirang.py mods/arirang.xm
+    python tools/mock_microbit.py programs/canon.py mods/canon.xm
+    python tools/mock_microbit.py programs/arirang.py mods/arirang.xm
 
 It runs the program's own code (MakeCode Python) on the PC, with pretend versions of the micro:bit's
 music, LEDs, radio, buttons and clock, then checks:

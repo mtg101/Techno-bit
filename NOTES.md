@@ -1,13 +1,29 @@
 # Techno:bit notes
 
-A running record of what we have decided and what is left to do. Claude keeps this file at
-`planning/NOTES.md`.
+A running record of what we have decided and what is left to do. Claude keeps this file at `NOTES.md`
+(until 3 Dec 2026 it was `planning/NOTES.md`; older entries talk about drafts in `planning/` and "promoting").
+The instructions for Claude Code are in `CLAUDE.md`.
 
-Last updated: 5 November 2026, 18:05.
+Last updated: 3 December 2026, 08:45.
 
 ---
 
-## Summary: where we are (5 Nov 18:05)
+## Summary: where we are (3 Dec 08:45)
+
+**No more planning stage (3 Dec 08:41).** Russell: "having worked on other projects with Claude, I understand more
+how it works, trust it more, plus you know version control. So I don't need this planning stage or folder any more.
+Move any planning mods to main mods and put notes somewhere else - and update all our docs so we're no longer
+using planning/promote". Done:
+- `planning/mods/arirang.xm` -> `mods/arirang.xm` (unchanged); `planning/NOTES.md` -> `NOTES.md` (top level, next
+  to `CLAUDE.md`); the empty `planning/` (and `planning/tools`) moved into `_to_delete/` for Russell to delete.
+- `CLAUDE.md`: "How we work" rewritten - work directly in the project, explain as you go, check before handing
+  over, Russell reviews and commits, never delete (use `_to_delete/`), keep NOTES.md current.
+- `README.md`: the `planning/` row is now "CLAUDE.md, NOTES.md - behind the scenes"; the AI-use section says Claude
+  works directly and Russell reviews, tests and commits. `tools/` examples use `mods/arirang.xm`.
+- **Now:** live = six tunes + `tools/` + `CLAUDE.md`; in progress = Arirang (`mods/arirang.xm`, not yet in the
+  README: needs Russell's listen, its program, a MakeCode project and hex). Next: move to Claude Code in VS Code.
+
+**Earlier (5 Nov 18:05):**
 
 **Live: six tunes**, one program each, all 8 tracks: `korobeiniki.py`, `canon.py`, `ode_to_joy.py`,
 `midnight_diner.py`, `manic_miner.py`, `major_general.py` (the same tracker code, notes C-3 to B-6;
@@ -18,6 +34,31 @@ B = play/stop.
 **Promoted 5 Nov 01:32** ("let's promote everything"): Manic Miner - `manic_miner.py`, `mods/manic_miner.xm`,
 `README.md` (five tunes, its row with hex and MakeCode link), `docs/tracker_format.md` (extra sounds a tune can
 bring, the noise waves, LEDs, XM instrument 11, its pattern table). Each matched its draft; all links work.
+
+**PROMOTED 3 Dec 08:37** ("promote"): `CLAUDE.md`, `tools/` (5 files) and `README.md`; each matched its draft,
+all links work, `tools/check_tune.py` and `tools/mock_microbit.py` run from the top level. **New rule (Russell,
+08:38): "don't delete files - just move to a 'to delete' folder that I will manually delete"** - so Claude never
+deletes: it moves things into `_to_delete/` (added to CLAUDE.md). The empty `planning/tools` folder is in
+`_to_delete/planning_tools`.
+
+**Claude Code handover - CLAUDE.md and the tools (drafted 3 Dec).** Russell: "on other projects Claude Code inside
+VS Code is even more useful - write a claude.md for this project", then "can you put those tools in the repo before
+I switch over?". Drafts in `planning/`:
+- `CLAUDE.md` - the notes for Claude Code: the project, how we work, code rules, the tracker format, the checks,
+  the tunes and sources, where things stand. Promoted, it sits at the top level as `CLAUDE.md` (Claude couldn't
+  write into `.claude/`; Russell can move it to `.claude/CLAUDE.md` if he'd rather keep the top level tidier).
+- `tools/` - **rebuilt** (the originals were in the chat's temporary workspace, cleared during the November-December
+  pause), plain Python 3, nothing to install: `xm.py` (read/write `.xm`; instruments copied from a template tune),
+  `check_tune.py` (the rules: problems vs warnings - rubs, doubled drums, back-to-back repeats, unused patterns),
+  `xm_to_program.py` (`.xm` -> program, tracker code from a base program, default `korobeiniki.py`; refuses sounds
+  or notes the base can't play), `mock_microbit.py` (runs a program on a pretend micro:bit and checks it against its
+  `.xm`), `README.md` (how to use them). **Checked (in the cloud and on Russell's PC):** every live `.xm` rebuilds
+  into exactly the live program, byte for byte; every live program passes the pretend micro:bit; Arirang goes
+  through the whole pipeline cleanly; the README's example works from a fresh folder. The one-off generator
+  scripts for each tune were not rebuilt: the `.xm` files are the master copies. `check_tune.py` warns about some
+  back-to-back repeats in the older tunes (mostly chugging bass; three in Midnight Diner's melody) and their known
+  passing-note rubs: all played and accepted, so left alone.
+- `README.md` - one new row in "What's in this project": `tools/`.
 
 **Pending (5 Nov 19:35):** `planning/mods/arirang.xm` - song 7, Arirang K-pop style: to listen to (see "Song 7"
 below). Then: an app/script to automate tune-making (Russell, 19:18: "one more song before we make an app/script").
@@ -97,38 +138,15 @@ command-line compiler; sound balance; more tempos and instruments.
 
 ---
 
-## How we work (agreed 4 Nov)
+## How we work (agreed 4 Nov; changed 3 Dec)
 
-**The layout** (4 Nov 23:15: students' material at the top, planning in one folder off to the side):
-```
-README.md          the GitHub front page = the guide: what it is, demo, the tunes, getting them on, how to play
-korobeiniki.py  canon.py  ode_to_joy.py  midnight_diner.py  manic_miner.py  major_general.py   one program per tune
-hex/  mods/  docs/  media/                   ready-to-flash files, .xm tunes, tracker_format.md, the video
-planning/          for us: NOTES.md (this file) + drafts of changes ("Not needed to play")
-```
+**Since 3 Dec 2026** (see `CLAUDE.md` for the full version): Claude works directly in the project, explains every
+change, and checks it with the tools; Russell reviews, tests on the boards and commits (Stage All). Claude doesn't
+commit or push unless asked, and **never deletes**: it moves things into `_to_delete/` for Russell. No `old/`
+folders - git keeps the history.
 
-**`planning/` mirrors the project exactly** (except itself): a draft has the real file's path with `planning/` in
-front - `planning/README.md` is a draft of `README.md`, `planning/canon.py` a draft of `canon.py`,
-`planning/mods/x.xm` a draft of `mods/x.xm`. The one extra file is **`NOTES.md`**, which is never promoted.
-
-**The steps, every time:**
-1. **Draft:** Claude writes or changes files in `planning/`, at their real paths (only the files being changed).
-2. **Check:** Claude checks the drafts before showing them: on the mock micro:bit for code, links for docs.
-3. **Talk it through:** Claude explains what changed and why; Russell reads and asks.
-4. **Agree:** promoting happens when we agree on it in the conversation - no separate permission questions.
-5. **Promote:** Claude copies `planning/<path>` to `<path>`, checks each one matches byte for byte (and the
-   links work), then **deletes the draft**.
-6. **Remove what's replaced:** files the promotion makes obsolete (an old program, an old hex) are deleted,
-   not kept.
-7. **Test and commit:** Russell tests code on the real boards, then commits in VS Code (**Stage All** first, so
-   moves are recorded as renames) and pushes. Claude never commits or pushes.
-
-So **`planning/` holds only NOTES.md and what's pending**: when it's just NOTES.md, everything is in step.
-**No `old` folders, no "_old" files:** git keeps the history, so anything replaced is deleted, and NOTES.md
-says where to find it (the commit) if it might be wanted again.
-
-**Who may change what:** Claude can change anything in `planning/` and can tidy the project (move, rename,
-fix links); anything else in the project changes only by promoting (steps 4-5).
+**Before 3 Dec** every change was drafted in `planning/` (mirroring the project) and "promoted" when agreed; the
+Decisions below refer to that.
 
 **Code rules:**
 - **Go slowly.** One small step at a time, explained well enough to repeat to the coding club. No big code
@@ -143,17 +161,20 @@ fix links); anything else in the project changes only by promoting (steps 4-5).
 
 ---
 
-## Where things are (5 Nov 18:05)
+## Where things are (3 Dec 08:45)
 
 ```
 README.md                         the front page and guide (merged 4 Nov 23:15; docs/guide.md folded into it)
 korobeiniki.py canon.py ode_to_joy.py midnight_diner.py manic_miner.py major_general.py   one program per song
 mods/   korobeiniki.xm canon.xm ode_to_joy.xm midnight_diner.xm manic_miner.xm major_general.xm   (all 8 channels)
+        arirang.xm (song 7, in progress: no program yet)
 hex/    microbit-TB-Korobeiniki-Tetris.hex microbit-TB-canon.hex microbit-TB-ode_to_joy.hex
         microbit-TB-midnight-diner.hex microbit-TB-Manic-Miner.hex microbit-TB-Major-General.hex
 docs/   tracker_format.md
 media/  technobit-demo.mp4
-planning/NOTES.md                 these notes (nothing pending)
+tools/  xm.py check_tune.py xm_to_program.py mock_microbit.py README.md
+CLAUDE.md NOTES.md                instructions for Claude Code; these notes
+_to_delete/                       not part of the project: for Russell to delete
 ```
 (Until 4 Nov 23:10 the students' files were in a `techno-bit/` folder; NOTES entries before then use those paths.)
 

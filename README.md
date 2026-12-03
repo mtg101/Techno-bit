@@ -69,8 +69,9 @@ Every micro:bit, the conductor included, needs the same tune. To play a differen
 | [hex/](hex/) | The same programs, ready to flash |
 | [mods/](mods/) | The tunes as `.xm` files: open them in a tracker such as [OpenMPT](https://openmpt.org/) and change them |
 | [docs/](docs/) | [The tracker format](docs/tracker_format.md): how the music is stored and how the micro:bit plays it |
+| [tools/](tools/) | Python tools for making a tune: check an `.xm`, turn it into a program, test it on a pretend micro:bit ([how to use them](tools/README.md)) |
 | [media/](media/) | The demo video |
-| [planning/](planning/) | Behind the scenes: how I plan the project with Claude (an AI assistant). Not needed to play |
+| [CLAUDE.md](CLAUDE.md), [NOTES.md](NOTES.md) | Behind the scenes: how I work on the project with Claude (an AI assistant) - its instructions, and our running notes of what we decided and why. Not needed to play |
 
 ## About this project
 
@@ -90,7 +91,7 @@ I started this to learn and to have a demo for the coding club, and I'm still us
 - **Music:** arranged the six tunes (old, out-of-copyright melodies) as techno `.xm` files and turned them into the programs' arrays.
 - **Code:** converted my program to the tracker format, wrote the sound functions, and designed and tested the radio changes that keep the boards together (patterns that interrupt, no "start song", the B button fix, the dim waiting light).
 - **Testing before the hardware:** checks its code on simulated micro:bits, including simulated radio with lost messages, before I try it on the real ones.
-- **Documentation and organisation:** wrote most of the docs, keeps our planning notes in `planning/NOTES.md`, and helped set up this folder structure.
+- **Documentation and organisation:** wrote most of the docs, keeps our running notes in `NOTES.md`, and helped set up this folder structure.
 - **Other bits:** measured how much memory is left, shrank the demo video, and drafted a converter that turns an `.xm` tune into a program (paused for now).
 
-Claude's suggestions go into `planning/` first, and we move them into the project together. The aim is still the same: get a cool tune playing quickly, then let students explore changing both the code and the music.
+Claude works on the project directly and explains every change; I read it, test it on the boards and commit it, and git keeps the history. The aim is still the same: get a cool tune playing quickly, then let students explore changing both the code and the music.

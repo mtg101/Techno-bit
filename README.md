@@ -71,7 +71,7 @@ Every micro:bit, the conductor included, needs the same tune. To play a differen
 | [docs/](docs/) | [The tracker format](docs/tracker_format.md): how the music is stored and how the micro:bit plays it |
 | [tools/](tools/) | Python tools for making a tune: check an `.xm`, turn it into a program, test it on a pretend micro:bit ([how to use them](tools/README.md)) |
 | [media/](media/) | The demo video |
-| [CLAUDE.md](CLAUDE.md), [NOTES.md](NOTES.md) | Behind the scenes: how I work on the project with Claude (an AI assistant) - its instructions, and our running notes of what we decided and why. Not needed to play |
+| [CLAUDE.md](CLAUDE.md), [PLAN.md](PLAN.md), [NOTES.md](NOTES.md) | Behind the scenes: how I work on the project with Claude (an AI assistant) - its instructions, what's next, and our running notes of what we decided and why. Not needed to play |
 
 ## About this project
 

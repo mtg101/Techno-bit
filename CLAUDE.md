@@ -8,8 +8,8 @@ MakeCode Python that must stay **Blocks-compatible**, because students read and 
 The owner is Russell. He wants to **understand everything** and be able to explain it to students, so:
 go slowly, explain what you're doing and why in plain words, and avoid big unexplained code drops.
 
-The full history of decisions is in `NOTES.md`. Read its **Summary** section at the start of a session:
-it says what's live, what's pending and what's left to do.
+At the start of a session read `PLAN.md` (what's next, in order) and the **Summary** section of `NOTES.md` (the
+full history of decisions: what's live, what changed lately and why).
 
 ---
 
@@ -24,8 +24,10 @@ docs/tracker_format.md     the tracker format: cells, notes, sounds, tracks, LED
 tools/                     Python tools for making tunes (see tools/README.md): xm.py, check_tune.py,
                            xm_to_program.py, mock_microbit.py
 media/                     the demo video
-CLAUDE.md, NOTES.md        for working on the project with Claude: these instructions, and our running notes
-_to_delete/                (not part of the project) things Claude has moved out, for Russell to delete by hand
+CLAUDE.md, PLAN.md, NOTES.md   for working on the project with Claude: these instructions, what's next, and our
+                           running notes (the history)
+_to_delete/                (not part of the project; in .gitignore) things Claude has moved out, for Russell to
+                           delete by hand
 ```
 
 The path on Russell's PC is `C:\Code\microbit\Techno;bit` (note the semicolon). GitHub: `mtg101/Techno-bit`.
@@ -37,14 +39,14 @@ The path on Russell's PC is `C:\Code\microbit\Techno;bit` (note the semicolon). 
 - **Russell reviews and commits** in VS Code (with **Stage All**, so moves show as renames). Don't commit or push
   unless he asks. When he asks, suggest a commit message.
 - **Never delete files or folders yourself.** Move them into `_to_delete/` at the top level (make it if needed);
-  Russell deletes them by hand. Don't stage or commit `_to_delete/`.
+  Russell deletes them by hand. It's in `.gitignore`, so it never gets committed.
 - **No `old/` folders or `_old` copies:** git keeps the history.
 - **Explain as you go.** Russell wants to understand every change well enough to explain it to students: say what
   you're about to do, do it in small steps, and say what changed. For big or risky changes (the tracker code, all
   the tunes at once, the radio), say the plan first.
 - **Check before handing over** (see "Checks" below): run the tools, check every link in the docs still works.
-- **Keep `NOTES.md` up to date** as you go: what was decided, Russell's words (quoted), what was checked, what's
-  next. Keep its Summary current. The student-facing docs (README.md, docs/, tools/README.md) must always match
+- **Keep `NOTES.md` and `PLAN.md` up to date** as you go. NOTES: what was decided, Russell's words (quoted), what
+  was checked; keep its Summary current. PLAN: tick steps off, add new ones. The student-facing docs (README.md, docs/, tools/README.md) must always match
   what's in the project.
 - Line endings: the repo has CRLF files that git shows as modified when only line endings differ. That's
   harmless; check with `git diff --ignore-cr-at-eol`.
@@ -127,17 +129,9 @@ of" is fine. Credit sources. The Modern Major-General's notes came from the Gilb
 don't use it.** Tried and dropped: Bella Ciao (three times), Toccata, a "real" Spectrum loading, the Mountain King
 and Drunken Sailor candidates.
 
-## Where things stand (Dec 2026)
+## Where things stand
 
-- **In progress:** `mods/arirang.xm`, song 7, Arirang in K-pop style ("Oppa Arirang style"). It passes
-  `check_tune.py` and the whole pipeline. It needs Russell's listen, then its program (`arirang.py`, from
-  `xm_to_program.py`), a MakeCode project, a hex, and its row in the README and pattern table in the tracker doc.
-  Until then it isn't listed in the README.
-- **Next big job: an app/script to automate tune-making,** building on `tools/` (rebuilt Dec 2026: checker,
-  converter, pretend micro:bit, `.xm` toolkit). The one-off scripts that generated each tune's `.xm` were not kept:
-  the `.xm` files in `mods/` are the master copies. Ideas: a web page converter so students can do it themselves.
-- **Still to test on the real boards:** the 8-track Canon and Ode to Joy, Midnight Diner's second bass, Manic
-  Miner's noise loading, MakeCode speed on a student laptop, sound balance, radio band 24.
-- **Optional:** keep the G&S Archive's `pp13.mid` as a reference copy (Russell to download it; a browser can't
-  save into the repo).
-- Parked: sending radio numbers twice; compiling on the PC with MakeCode's command-line compiler (`pxt`).
+See `PLAN.md`. In short (Dec 2026): finish song 7, Arirang (`mods/arirang.xm`: to listen to, then its program,
+MakeCode project, hex and docs; it isn't in the README until then); test on the real boards; then an app/script
+to make tunes, building on `tools/`. The one-off scripts that generated each tune's `.xm` were not kept: the
+`.xm` files in `mods/` are the master copies.

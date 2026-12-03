@@ -4,11 +4,21 @@ A running record of what we have decided and what is left to do. Claude keeps th
 (until 3 Dec 2026 it was `planning/NOTES.md`; older entries talk about drafts in `planning/` and "promoting").
 The instructions for Claude Code are in `CLAUDE.md`.
 
-Last updated: 3 December 2026, 08:45.
+Last updated: 3 December 2026.
 
 ---
 
-## Summary: where we are (3 Dec 08:45)
+## Summary: where we are (3 Dec)
+
+**What's next is now in `PLAN.md`** (3 Dec, first Claude Code session in VS Code). Claude Code read the docs and
+checked the tools on Russell's PC: all six `.xm` files rebuild into exactly the live programs, all six pass the
+pretend micro:bit, and `mods/arirang.xm` passes `check_tune.py` (no warnings) and the whole pipeline. Russell:
+"I can't remember if I checked arirang (it's been a few weeks)... we probably need a plan.md or something for
+what's next?" There's no record of a listen, so that's step 1 of the plan. Also: a `.gitignore` for `_to_delete/`
+(so Stage All never commits it; the folder itself isn't there now), and the old "To do" list replaced by a pointer
+to `PLAN.md`.
+
+**Earlier (3 Dec 08:45):**
 
 **No more planning stage (3 Dec 08:41).** Russell: "having worked on other projects with Claude, I understand more
 how it works, trust it more, plus you know version control. So I don't need this planning stage or folder any more.
@@ -839,21 +849,11 @@ The other two candidates were dropped 5 Nov 02:05 (no programs were ever made fo
 
 ---
 
-## To do (5 Nov 02:05)
+## To do
 
-- [ ] **Test on the real boards** (all checked only on the mock micro:bit): the 8-track Canon and Ode to Joy;
-      Midnight Diner (is the second bass loud enough?); Manic Miner (the noise loading - the noise wave with a
-      warble - on the real speaker). Each with 4 boards, 8 + a conductor, and B on one track.
-- [ ] **MakeCode on a student laptop:** is Blocks fast enough for the five projects (about 4,000 blocks each)?
-- [ ] **Sounds and balance** on the real speakers: note any sound that is too quiet, too loud or wrong.
-      The acid bass (around 440 Hz) is likely to be the quietest part.
-- [ ] **Radio band 24** (with transmit power 7: "not any worse"): keep testing it (see "Radio band").
-- [ ] **XM converter and rules doc** (no template needed: any song is one; draft in git at `f50c8f5`, needs the
-      new names and the per-tune extra sounds). Later: a web page converter.
-- [ ] **First-beat lateness:** only if it can be heard.
-- [ ] **Later: compile on the PC** with MakeCode's own command-line compiler (`pxt`, via Node.js). MakeCode is
-      the focus of this project, so this waits.
-(Finished items from the older list: see "Done" and the Decisions above.)
+Moved to `PLAN.md` (3 Dec 2026). The old list here (5 Nov) was out of date: the XM converter it listed is done
+(`tools/xm_to_program.py`, with `check_tune.py` and `mock_microbit.py`). Finished items: see "Done" and the
+Decisions above.
 
 ---
 

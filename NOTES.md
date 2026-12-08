@@ -4,11 +4,25 @@ A running record of what we have decided and what is left to do. Claude keeps th
 (until 3 Dec 2026 it was `planning/NOTES.md`; older entries talk about drafts in `planning/` and "promoting").
 The instructions for Claude Code are in `CLAUDE.md`.
 
-Last updated: 3 December 2026.
+Last updated: 8 December 2026.
 
 ---
 
-## Summary: where we are (3 Dec)
+## Summary: where we are (8 Dec)
+
+**Board tests done, Arirang dropped, NeoPixels added to the plan (8 Dec).** Russell: "we don't need Arirang any
+more - take that off the plan", "I've tested on the board all good", and a new idea: "using WS2812 / WS2812B
+("NeoPixel") strips. eg each microbit gets a strip of 8 leds, and it acts like a tracker showing notes falling
+down, with different colours for different instruments. Or each strip could visualise in different ways."
+- `mods/arirang.xm` moved into `_to_delete/` (it's in git); the tools' usage examples now say `my_tune`
+  instead of `arirang`. Arirang added to CLAUDE.md's "tried and dropped" list.
+- `PLAN.md`: the board tests ticked (the 8-track Canon and Ode, Midnight Diner's second bass, Manic Miner's
+  noise, sound balance, radio band 24). Then, Russell: "don't need done lately, or the student laptop check" -
+  both taken out of the plan (the history stays here). Next:
+  1. the tune-making app/script, 2. NeoPixel strips (ideas and things to find out first: hardware and power,
+  the pin - P0 also carries the sound on a V2 - Blocks, timing, boards without a strip).
+
+**Earlier (3 Dec):**
 
 **The programs have their own folder (3 Dec).** Russell: "let's put the .py files in their own folder". The six
 programs moved (with `git mv`, so git shows renames) into `programs/`. `tools/xm_to_program.py` now takes its
@@ -185,7 +199,6 @@ README.md                         the front page and guide (merged 4 Nov 23:15; 
 programs/ korobeiniki.py canon.py ode_to_joy.py midnight_diner.py manic_miner.py major_general.py   one per song
           (at the top level until 3 Dec 2026)
 mods/   korobeiniki.xm canon.xm ode_to_joy.xm midnight_diner.xm manic_miner.xm major_general.xm   (all 8 channels)
-        arirang.xm (song 7, in progress: no program yet)
 hex/    microbit-TB-Korobeiniki-Tetris.hex microbit-TB-canon.hex microbit-TB-ode_to_joy.hex
         microbit-TB-midnight-diner.hex microbit-TB-Manic-Miner.hex microbit-TB-Major-General.hex
 docs/   tracker_format.md
@@ -557,7 +570,7 @@ they use the older `lead_00` names and need updating to `track1_p00`.
     moments, and never starts the same pitch as another board on the same row. The pilot tone stays on one
     board (track 1). Checked again.
 
-### Song 7: Arirang, K-pop style (5 Nov 19:35, draft `planning/mods/arirang.xm`, to listen to)
+### Song 7: Arirang, K-pop style (5 Nov 19:35) - dropped 8 Dec ("we don't need Arirang any more"; `.xm` in `_to_delete/`)
 - Russell: "one more song before we make an app/script to automate this. Any Japanese or Korean songs that might
   be well known?" Claude offered Sakura Sakura, Soran Bushi (taiko techno), Kojo no Tsuki (Taki, d. 1903),
   Yuyake Koyake (d. 1948), Arirang, Doraji Taryeong; ruled out Sukiyaki (1961), Gangnam Style and Baby Shark

@@ -1,8 +1,8 @@
 """
 xm_to_program.py - turn a Techno:bit .xm tune into its MakeCode Python program.
 
-    python tools/xm_to_program.py mods/arirang.xm                            (writes programs/arirang.py)
-    python tools/xm_to_program.py mods/arirang.xm --base programs/canon.py --out programs/arirang.py
+    python tools/xm_to_program.py mods/my_tune.xm                            (writes programs/my_tune.py)
+    python tools/xm_to_program.py mods/my_tune.xm --base programs/canon.py --out programs/my_tune.py
 
 It takes an existing program as the BASE (default: programs/korobeiniki.py), throws away the base's tune and puts the
 tune from the .xm in its place. Everything else - playing notes, the radio, the buttons, the LEDs - is copied

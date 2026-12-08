@@ -129,11 +129,10 @@ only the melody, never someone's recording or arrangement. Copyright covers tune
 of" is fine. Credit sources. The Modern Major-General's notes came from the Gilbert and Sullivan Archive
 (gsarchive.net, CC BY-SA 4.0), credited in the README. **flutetunes.com's terms forbid copying or deriving works:
 don't use it.** Tried and dropped: Bella Ciao (three times), Toccata, a "real" Spectrum loading, the Mountain King
-and Drunken Sailor candidates.
+and Drunken Sailor candidates, Arirang (K-pop style; dropped Dec 2026).
 
 ## Where things stand
 
-See `PLAN.md`. In short (Dec 2026): finish song 7, Arirang (`mods/arirang.xm`: to listen to, then its program,
-MakeCode project, hex and docs; it isn't in the README until then); test on the real boards; then an app/script
-to make tunes, building on `tools/`. The one-off scripts that generated each tune's `.xm` were not kept: the
+See `PLAN.md`. In short (Dec 2026): the six tunes are tested on the real boards. Next: an app/script to make
+tunes, building on `tools/`; then NeoPixel (WS2812) strips, a light show for each board. The one-off scripts that generated each tune's `.xm` were not kept: the
 `.xm` files in `mods/` are the master copies.

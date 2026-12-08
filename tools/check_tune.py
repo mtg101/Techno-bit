@@ -2,7 +2,7 @@
 check_tune.py - check a Techno:bit .xm tune against the rules, before turning it into a program.
 
     python tools/check_tune.py mods/canon.xm
-    python tools/check_tune.py mods/arirang.xm --all               (list every warning, not just the first few)
+    python tools/check_tune.py mods/my_tune.xm --all               (list every warning, not just the first few)
 
 PROBLEMS (must fix - the micro:bit can't play it):
   - not 4 or 8 channels; a pattern that isn't 32 rows; an order list naming a pattern that doesn't exist

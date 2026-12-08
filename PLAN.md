@@ -3,37 +3,11 @@
 What's next, in order. When a step is done, tick it here and note it in `NOTES.md`, which is the history of what
 we decided and why; this file only looks forward.
 
-Last updated: 3 December 2026.
+Last updated: 8 December 2026.
 
 ---
 
-## 1. Finish song 7: Arirang, K-pop style
-
-`mods/arirang.xm` is written and passes every check (`check_tune.py`: no problems, no warnings; it converts and
-passes the pretend micro:bit). What it's meant to sound like is in `NOTES.md` under "Song 7".
-
-- [ ] **Listen to it in OpenMPT** (there's no record that this happened). Also listen with tracks 5-8 muted: the
-      first 4 tracks must make the whole tune on their own. Changes go into the `.xm`, then the checks again.
-- [ ] **Make its program:** `python tools/xm_to_program.py mods/arirang.xm` (writes `programs/arirang.py`),
-      then `python tools/mock_microbit.py programs/arirang.py mods/arirang.xm`. (Claude)
-- [ ] **MakeCode project and hex:** paste `programs/arirang.py` into a new MakeCode project, switch to Blocks, share it,
-      download the hex into `hex/`. (Russell)
-- [ ] **Docs:** its row in the README's tune table, its pattern table in `docs/tracker_format.md`, and "six" ->
-      "seven" wherever the docs count the tunes or programs. (Claude)
-- [ ] **Try it on the boards.**
-
-## 2. Test on the real boards
-
-All of these have only been checked on the pretend micro:bit.
-
-- [ ] The 8-track Canon and Ode to Joy, each with 4 boards and with 8 boards + a conductor, and B on one track.
-- [ ] Midnight Diner: is the second bass (track 5) loud enough?
-- [ ] Manic Miner: does the noise loading sound like a Spectrum on the real speaker?
-- [ ] Sound balance: any sound too quiet, too loud or wrong? (The bass is likely to be the quietest part.)
-- [ ] Radio band 24 in a busy room: do boards drop out?
-- [ ] MakeCode on a student laptop: are Blocks fast enough with about 4,000 blocks?
-
-## 3. An app or script to make tunes
+## 1. An app or script to make tunes
 
 The next big job. The pieces already exist in `tools/` (check, convert, pretend micro:bit, read/write `.xm`); this
 step is about putting them together so making a tune is quick, and maybe so students can do it themselves.
@@ -46,6 +20,40 @@ Decide first, before building anything:
     nothing to install (it would redo the tools' work in JavaScript);
   - help writing the tune itself (e.g. building the drum and bass tracks around a melody).
 - [ ] **Then a plan for the chosen one**, in small steps, before any code.
+
+## 2. NeoPixel strips: a light show for each board
+
+Russell (Dec): "using WS2812 / WS2812B ("NeoPixel") strips. eg each microbit gets a strip of 8 leds, and it acts
+like a tracker showing notes falling down, with different colours for different instruments. Or each strip could
+visualise in different ways."
+
+**Ideas for what a strip shows** (8 LEDs = 8 rows = one bar):
+- **Falling notes, like a tracker:** each row, everything moves down one LED and the new cell lights the top one,
+  so the strip shows the last bar. Colour by sound: a colour per drum, and tones coloured by note (the 12 notes
+  round the colour wheel) or all one colour per track.
+- **Notes falling *towards* now:** the board already has its whole pattern in an array, so the strip can show the
+  next 8 rows coming down to the bottom LED, which is "now" (like a rhythm game). Within a pattern that's easy;
+  across a pattern's end the board can't be sure what's next until the radio number arrives (it could guess from
+  the order list `song`, which every board has).
+- **Other ways:** the whole strip flashes on a kick and fades; a level bar whose height is the note's pitch; a
+  "comet" that runs along the strip each beat. Each track could pick a different style (every board runs the same
+  program, so the style can be chosen by track number), or the style could follow the tune's sections.
+
+**Things to find out before choosing:**
+- [ ] **The hardware:** which strips (length, WS2812 or WS2812B), and how they connect: an edge-connector
+      breakout board or crocodile clips. Power: each LED can draw up to about 60 mA at full white, far more than a
+      micro:bit should give 8 of them, so keep the brightness low (MakeCode's NeoPixel blocks have a brightness
+      setting); test it on a board.
+- [ ] **The pin:** on the micro:bit V2, MakeCode also sends the sound out of pin P0 by default, so the strip
+      probably needs P1 or P2. To check on a board.
+- [ ] **Blocks:** MakeCode has a NeoPixel extension with real blocks, so it fits the Blocks rule. Check how many
+      blocks it adds.
+- [ ] **Timing:** sending 8 LEDs' colours takes about a quarter of a millisecond, tiny next to a 200 ms row, so it
+      shouldn't upset the beat. Check with the clock-based row timing on a real board.
+- [ ] **No strip plugged in:** a board without a strip must play exactly as now.
+- [ ] **Then a plan**, in small steps. It changes the tracker code, so it goes into all six programs at once (the
+      tracker code stays the same in every program), and the docs (README, tracker format: a "lights" section).
+      A first step could be one board, one strip, one style, as a separate test project in MakeCode.
 
 ## Parked (not now)
 

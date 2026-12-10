@@ -5,6 +5,11 @@ one **conductor** (track 0) broadcasts pattern numbers by radio and plays a metr
 play one track through the built-in speaker. Tunes are written as `.xm` tracker files (OpenMPT) and turned into
 MakeCode Python that must stay **Blocks-compatible**, because students read and change it in MakeCode Blocks.
 
+**New focus (Dec 2026): the single-board version.** One micro:bit V2 plays a whole 4-voice tune on its own,
+mixing the voices in **MicroPython** (not MakeCode: MakeCode can't mix sounds). The band version above is
+**parked**: it stays as it is and keeps working. The Blocks rules, the band's tracker format and its checks
+below are for the band programs only; they don't apply to the MicroPython player. See `PLAN.md`.
+
 The owner is Russell. He wants to **understand everything** and be able to explain it to students, so:
 go slowly, explain what you're doing and why in plain words, and avoid big unexplained code drops.
 
@@ -16,15 +21,18 @@ full history of decisions: what's live, what changed lately and why).
 ## Layout
 
 ```
-README.md                  the front page = the guide for students (what it is, the tunes, how to play, how it works)
-programs/                  one program per tune: korobeiniki.py canon.py ode_to_joy.py midnight_diner.py
-                           manic_miner.py major_general.py
-hex/                       the same programs, ready to flash (MakeCode's download names: microbit-TB-<project>.hex)
-mods/                      the tunes as .xm files (the master copy of each tune)
-docs/tracker_format.md     the tracker format: cells, notes, sounds, tracks, LEDs, radio, a pattern table per tune
-tools/                     Python tools for making tunes (see tools/README.md): xm.py, check_tune.py,
-                           xm_to_program.py, mock_microbit.py
-media/                     the demo video
+README.md                  the front page: what Techno:bit is, the two versions, links into each
+band/                      the band version (8 boards, MakeCode; parked Dec 2026), everything in one folder:
+  README.md                  the guide for students (what it is, the tunes, how to play, how it works)
+  programs/                  one program per tune: korobeiniki.py canon.py ode_to_joy.py midnight_diner.py
+                             manic_miner.py major_general.py
+  hex/                       the same programs, ready to flash (MakeCode's download names: microbit-TB-<project>.hex)
+  mods/                      the tunes as .xm files (the master copy of each tune)
+  docs/tracker_format.md     the tracker format: cells, notes, sounds, tracks, LEDs, radio, a pattern table per tune
+  tools/                     Python tools for making tunes (see tools/README.md): xm.py, check_tune.py,
+                             xm_to_program.py, mock_microbit.py
+  media/                     the demo video
+single/                    the single-board version (one board, MicroPython; the focus now): README.md so far
 CLAUDE.md, PLAN.md, NOTES.md   for working on the project with Claude: these instructions, what's next, and our
                            running notes (the history)
 _to_delete/                (not part of the project; in .gitignore) things Claude has moved out, for Russell to
@@ -47,7 +55,7 @@ The path on Russell's PC is `C:\Code\microbit\Techno;bit` (note the semicolon). 
   the tunes at once, the radio), say the plan first.
 - **Check before handing over** (see "Checks" below): run the tools, check every link in the docs still works.
 - **Keep `NOTES.md` and `PLAN.md` up to date** as you go. NOTES: what was decided, Russell's words (quoted), what
-  was checked; keep its Summary current. PLAN: tick steps off, add new ones. The student-facing docs (README.md, docs/, tools/README.md) must always match
+  was checked; keep its Summary current. PLAN: tick steps off, add new ones. The student-facing docs (README.md, band/README.md, band/docs/, band/tools/README.md, single/README.md) must always match
   what's in the project.
 - Line endings: the repo has CRLF files that git shows as modified when only line endings differ. That's
   harmless; check with `git diff --ignore-cr-at-eol`.
@@ -73,7 +81,7 @@ The path on Russell's PC is `C:\Code\microbit\Techno;bit` (note the semicolon). 
 - Timing: each row waits until 200 ms have passed since the row started (clock-based, not code-length-based).
 - Each program has about 111 KB of flash free; MakeCode gets slow on student laptops above ~4,000 blocks.
 
-## The tracker format (details in docs/tracker_format.md)
+## The band's tracker format (details in band/docs/tracker_format.md)
 
 - A cell is `tone D-6` (note), `wave kick` (sound), `x` (silence) or `-` (carry on).
 - Row = an eighth note = **200 ms** (150 BPM); pattern = **32 rows**. XM speed 12, tempo 150.
@@ -90,7 +98,8 @@ The path on Russell's PC is `C:\Code\microbit\Techno;bit` (note the semicolon). 
 
 ## Checks before handing over a tune or program
 
-Use the tools (plain Python 3, nothing to install; run from the project folder):
+Use the tools (plain Python 3, nothing to install; run from the `band/` folder, `cd band` first: the paths in the
+band sections of this file are all inside `band/`):
 
 ```
 python tools/check_tune.py mods/x.xm                      # the rules: problems and warnings
@@ -133,6 +142,8 @@ and Drunken Sailor candidates, Arirang (K-pop style; dropped Dec 2026).
 
 ## Where things stand
 
-See `PLAN.md`. In short (Dec 2026): the six tunes are tested on the real boards. Next: an app/script to make
-tunes, building on `tools/`; then NeoPixel (WS2812) strips, a light show for each board. The one-off scripts that generated each tune's `.xm` were not kept: the
-`.xm` files in `mods/` are the master copies.
+See `PLAN.md`. In short (10 Dec 2026): the band's six tunes are tested on the real boards, and the band is parked.
+The focus is the single-board MicroPython player: phase 1 is a small test program on a real board (MicroPython
+version, whether `AudioFrame`s add, free memory, gaps between steps), and it decides how far the rest goes. The
+band's next ideas (a tune-making app, NeoPixel strips) wait under "Parked" in `PLAN.md`. The one-off scripts that generated each tune's `.xm` were not kept: the
+`.xm` files in `band/mods/` are the master copies.

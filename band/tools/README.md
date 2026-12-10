@@ -1,7 +1,8 @@
 # Techno:bit tools
 
 Python tools for making a tune: from an `.xm` file in a tracker to a program for the micro:bits.
-Plain Python 3, nothing to install. Run them from the project folder.
+Plain Python 3, nothing to install. Run them from the `band` folder (the one with `mods/` and `programs/`
+in it): `cd band` first.
 
 | Tool | What it does |
 |---|---|

@@ -4,11 +4,70 @@ A running record of what we have decided and what is left to do. Claude keeps th
 (until 3 Dec 2026 it was `planning/NOTES.md`; older entries talk about drafts in `planning/` and "promoting").
 The instructions for Claude Code are in `CLAUDE.md`.
 
-Last updated: 8 December 2026.
+Last updated: 10 December 2026.
 
 ---
 
-## Summary: where we are (8 Dec)
+## Summary: where we are (10 Dec)
+
+**New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Russell brought a plan he'd drafted
+with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
+MicroPython and plays them through its speaker, and later a tracker web page on GitHub Pages for students to write
+songs. Russell: "This new idea is not for Makecode. Makdecode blocks/pythong/etc isn't going to work for mixing
+multiple sounds." and "We're going to park the band version for now. The new focus is this single microbit
+version."
+- Checked the draft's open questions against the repo: the band's rows are eighth notes (200 ms), not 16ths, but
+  a 32-row pattern lasts the same 6.4 s as the draft's 64 sixteenths, so its budget numbers hold; patterns were
+  never cut from 64 rows to 32 (the "64" in these notes is the order list's slots); the band boards run MakeCode,
+  so the MicroPython version, free heap and `AudioFrame` adding have to be found with a new test program.
+- `PLAN.md` rewritten: the single-board player first (phase 1 = a MicroPython test on a real board; later phases
+  only if it passes); the tune-making app, NeoPixel strips and other band ideas moved under "Parked".
+- `CLAUDE.md`: the Blocks rules are for the band programs only; "Where things stand" updated.
+- The six band tunes, programs and hexes are unchanged and still work.
+- **One folder per version.** Russell: "It would be good to tidy things up so we have one band folder, with wall
+  the band stuff in (mods, tools, programs, hex, etc) and then a new single folder for this new version". Moved
+  with `git mv` (26 renames): `docs/ hex/ media/ mods/ programs/ tools/` and the student guide `README.md` into
+  `band/`. A new short top-level `README.md` (the GitHub front page) points to both versions; `single/README.md`
+  says what the new version is. `CLAUDE.md`, `PLAN.md`, `NOTES.md` stay at the top (they cover both); their paths
+  updated, and the tools now run from `band/` (`cd band`). The tools find their defaults from where they sit, so
+  no code changed. Checked: all six tunes pass `check_tune.py` (the same kept warnings as before), rebuild byte
+  for byte, and pass the pretend micro:bit; `xm_to_program.py` with its defaults, run from the top folder, writes
+  to `band/programs/` (Korobeiniki rebuilt in place: no change); all 34 doc links work. Older entries below use
+  the old paths (`mods/`, `tools/` ...): they're history, so left as they were.
+- **Phase 1, test 1 written: `single/test_1_board.py`** (Russell: "yes, start the phase 1 test program"). No
+  sound yet: prints the MicroPython version, free memory, what `AudioFrame` can do, and how long plain Python takes
+  to mix 4 voices for one 100 ms step. The official v2 audio docs (microbit-micropython.readthedocs.io, v2-docs)
+  only describe the original `AudioFrame`: 32 unsigned samples (0-255) at a fixed 7812.5 Hz, `copyfrom()` and
+  nothing else, and no version number for newer features. So the test *tries* the newer ones
+  (`AudioFrame(duration=...)`, `get_rate()`, `+`, `-`, `*`) inside `try:` and reports yes/no. Checked: it parses;
+  no f-strings (older MicroPython may not have them). Not yet run on a board.
+- **Flashing from VS Code, and what MicroPython really has.** Russell: "here in VSCode I can flash MicroPython to
+  microbits - we've done it in other project like our breadboard one". The breadboard project's notes: the VS Code
+  extension (PhonicCanine's micro:bit, 0.3.1) flashes the open file by running `uflash`, through `.bat` files in
+  `C:\bin`, and **`uflash` always puts the 2021 beta MicroPython (v2.0.0-beta.5) on**; `-r <hex>` picks another.
+  Checked on GitHub (microbit-foundation/micropython-microbit-v2): the newest release is **v2.1.2 (Oct 2023)**;
+  there is no v2.2. In the source (`src/codal_port/modaudio.c`, the same in beta.5, v2.1.2 and the latest code):
+  `AudioFrame` **does** add, subtract and scale (`+ - * += -= *=`, undocumented), with 128 as silence and
+  results capped at 0-255; but a frame is **always 32 samples** (about 4 ms) at a fixed 7812.5 Hz. So the mixing
+  plan becomes: 32 samples at a time, about 25 frames per 100 ms step, copy voice 1 then `+=` the others (in place,
+  so no new frames fill the memory). Test 1 now times exactly that. The PC has `uflash` 2.0.0 and `pyserial` 3.5,
+  so Claude can flash a board and read its serial output directly (no window); no micro:bit was plugged in yet.
+- **Our own flashing script, for MicroPython v2.1.2.** Russell flashed from VS Code; over USB the board said
+  `release='2.0.0-beta.5'` (2021). `uflash -r` turned out not to work at all in uflash 2.0.0 ("The 'runtime' flag
+  is no longer supported"), and nothing maintained replaces uflash (the Foundation's own tool is the browser
+  editor). Russell picked writing our own: `C:\bin\microbit_flash.py` reads the file system's place from
+  MicroPython's layout table (v2.1.2: 0x6D000-0x73000, the last 4 KB a scratch page, as uflash assumed), packs
+  the program as `main.py` as uflash does, and copies the hex onto the MICROBIT drive; V2 only ("all mine and the
+  clubs are v2s"). `C:\bin\uflash.bat` now calls it (the old line kept as a comment), so the extension's Build
+  uses it. Checked without a board: `strips.py` reads back byte for byte; the same file system as uflash for 300
+  sizes; checksums right. The checks caught a bug first: past 0x70000 the hex needs a new address line, which
+  the first draft missed (programs over ~12 KB would have landed on MicroPython). Copies of the `.bat` and script
+  are in the breadboard project's `tools/windows/` (Russell: "option 1 for now"), with its README, devlog and
+  plan updated, and a parked idea there: a repo of their own for the PC's micro:bit tools.
+  **Tried on the board:** Russell: "i flashed from the breadboard project and it works". Over USB the board said
+  `release='2.1.2'` (built 2023-10-30), holding one file, `main.py`, 8,186 characters (= `strips.py`).
+
+**Earlier (8 Dec):**
 
 **Board tests done, Arirang dropped, NeoPixels added to the plan (8 Dec).** Russell: "we don't need Arirang any
 more - take that off the plan", "I've tested on the board all good", and a new idea: "using WS2812 / WS2812B

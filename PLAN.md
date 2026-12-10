@@ -72,6 +72,28 @@ each note's samples once and keep them (about 0.8 KB per note per voice).
 6. **Polish:** build a ready-to-flash `.hex` in the browser; send it to the board over WebSerial; mute/solo,
    copy/paste, transpose.
 
+### Possible extras: visual effects on an OLED or LED strips
+
+Russell (10 Dec): "possible extras for the single version: if it's hooked up to OLED or LED strips, we can use
+those for fx". The breadboard project (`C:\Code\microbit\first_microbit_breadboard`) already has both working in
+MicroPython (`micropython/strips.py`, `micropython/oled.py`), so there's code to start from.
+
+**Ideas:**
+- **LED strips:** a flash on each kick or snare, a colour per voice, a level meter from the mix, notes falling
+  like a tracker (the band's NeoPixel ideas under "Parked" below fit here too).
+- **OLED screen:** the tracker rows scrolling past, the song's name and pattern number, a little oscilloscope
+  of the sound wave, the message from the song file.
+
+**Things to find out first (only once the sound works: the sound comes first):**
+- [ ] **Does it upset the sound?** The player has to hand the speaker a new 32-sample frame every 4 ms. Sending
+      colours to a strip pauses everything for a moment (about 0.03 ms per LED, so 0.25 ms for 8). A whole OLED
+      screen over I2C takes much longer (1 KB of pixels: tens of milliseconds), so it would have to be sent a bit
+      at a time between frames, or only the part that changed. To measure on a board.
+- [ ] **Memory:** the OLED needs a 1 KB copy of its screen, out of the same memory the sound cache uses.
+- [ ] **Pins:** the OLED has to go on pins 19 and 20 (MicroPython v2.1.2 ignores other I2C pins: the
+      breadboard's gotcha). Strips on pins 1 and 8, as on the breadboard; not pin 0, which carries the sound.
+- [ ] **No OLED or strip plugged in:** the board must play exactly the same without them.
+
 ## Parked: the band version (8 boards, MakeCode)
 
 Parked 10 Dec ("We're going to park the band version for now"). The six tunes, programs and hexes stay as they

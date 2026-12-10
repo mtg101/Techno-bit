@@ -66,6 +66,13 @@ version."
   plan updated, and a parked idea there: a repo of their own for the PC's micro:bit tools.
   **Tried on the board:** Russell: "i flashed from the breadboard project and it works". Over USB the board said
   `release='2.1.2'` (built 2023-10-30), holding one file, `main.py`, 8,186 characters (= `strips.py`).
+- **Committed and pushed** (Russell: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
+  `6b18c79`. Both repos' GitHub security protections checked: all the free ones on.
+- **Extras for the single version: visual effects** (Russell: "if it's hooked up to OLED or LED strips, we can use
+  those for fx - add to the plan"). Added to `PLAN.md` after the later phases: ideas for strips and the OLED,
+  and what to find out first. Strips pause everything briefly (~0.25 ms for 8 LEDs); a whole OLED screen over
+  I2C takes tens of ms, far longer than the 4 ms between sound frames, so it would go a bit at a time. The OLED
+  needs pins 19/20 (the breadboard's I2C gotcha) and 1 KB of memory. The sound comes first.
 
 **Earlier (8 Dec):**
 

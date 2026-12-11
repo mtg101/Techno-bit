@@ -10,10 +10,10 @@ Last updated: 10 December 2026.
 
 ## Summary: where we are (10 Dec)
 
-**New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Russell brought a plan he'd drafted
+**New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
 MicroPython and plays them through its speaker, and later a tracker web page on GitHub Pages for students to write
-songs. Russell: "This new idea is not for Makecode. Makdecode blocks/pythong/etc isn't going to work for mixing
+songs. Kuro: "This new idea is not for Makecode. Makdecode blocks/pythong/etc isn't going to work for mixing
 multiple sounds." and "We're going to park the band version for now. The new focus is this single microbit
 version."
 - Checked the draft's open questions against the repo: the band's rows are eighth notes (200 ms), not 16ths, but
@@ -24,7 +24,7 @@ version."
   only if it passes); the tune-making app, NeoPixel strips and other band ideas moved under "Parked".
 - `CLAUDE.md`: the Blocks rules are for the band programs only; "Where things stand" updated.
 - The six band tunes, programs and hexes are unchanged and still work.
-- **One folder per version.** Russell: "It would be good to tidy things up so we have one band folder, with wall
+- **One folder per version.** Kuro: "It would be good to tidy things up so we have one band folder, with wall
   the band stuff in (mods, tools, programs, hex, etc) and then a new single folder for this new version". Moved
   with `git mv` (26 renames): `docs/ hex/ media/ mods/ programs/ tools/` and the student guide `README.md` into
   `band/`. A new short top-level `README.md` (the GitHub front page) points to both versions; `single/README.md`
@@ -34,14 +34,14 @@ version."
   for byte, and pass the pretend micro:bit; `xm_to_program.py` with its defaults, run from the top folder, writes
   to `band/programs/` (Korobeiniki rebuilt in place: no change); all 34 doc links work. Older entries below use
   the old paths (`mods/`, `tools/` ...): they're history, so left as they were.
-- **Phase 1, test 1 written: `single/test_1_board.py`** (Russell: "yes, start the phase 1 test program"). No
+- **Phase 1, test 1 written: `single/test_1_board.py`** (Kuro: "yes, start the phase 1 test program"). No
   sound yet: prints the MicroPython version, free memory, what `AudioFrame` can do, and how long plain Python takes
   to mix 4 voices for one 100 ms step. The official v2 audio docs (microbit-micropython.readthedocs.io, v2-docs)
   only describe the original `AudioFrame`: 32 unsigned samples (0-255) at a fixed 7812.5 Hz, `copyfrom()` and
   nothing else, and no version number for newer features. So the test *tries* the newer ones
   (`AudioFrame(duration=...)`, `get_rate()`, `+`, `-`, `*`) inside `try:` and reports yes/no. Checked: it parses;
   no f-strings (older MicroPython may not have them). Not yet run on a board.
-- **Flashing from VS Code, and what MicroPython really has.** Russell: "here in VSCode I can flash MicroPython to
+- **Flashing from VS Code, and what MicroPython really has.** Kuro: "here in VSCode I can flash MicroPython to
   microbits - we've done it in other project like our breadboard one". The breadboard project's notes: the VS Code
   extension (PhonicCanine's micro:bit, 0.3.1) flashes the open file by running `uflash`, through `.bat` files in
   `C:\bin`, and **`uflash` always puts the 2021 beta MicroPython (v2.0.0-beta.5) on**; `-r <hex>` picks another.
@@ -52,56 +52,56 @@ version."
   plan becomes: 32 samples at a time, about 25 frames per 100 ms step, copy voice 1 then `+=` the others (in place,
   so no new frames fill the memory). Test 1 now times exactly that. The PC has `uflash` 2.0.0 and `pyserial` 3.5,
   so Claude can flash a board and read its serial output directly (no window); no micro:bit was plugged in yet.
-- **Our own flashing script, for MicroPython v2.1.2.** Russell flashed from VS Code; over USB the board said
+- **Our own flashing script, for MicroPython v2.1.2.** Kuro flashed from VS Code; over USB the board said
   `release='2.0.0-beta.5'` (2021). `uflash -r` turned out not to work at all in uflash 2.0.0 ("The 'runtime' flag
   is no longer supported"), and nothing maintained replaces uflash (the Foundation's own tool is the browser
-  editor). Russell picked writing our own: `C:\bin\microbit_flash.py` reads the file system's place from
+  editor). Kuro picked writing our own: `C:\bin\microbit_flash.py` reads the file system's place from
   MicroPython's layout table (v2.1.2: 0x6D000-0x73000, the last 4 KB a scratch page, as uflash assumed), packs
   the program as `main.py` as uflash does, and copies the hex onto the MICROBIT drive; V2 only ("all mine and the
   clubs are v2s"). `C:\bin\uflash.bat` now calls it (the old line kept as a comment), so the extension's Build
   uses it. Checked without a board: `strips.py` reads back byte for byte; the same file system as uflash for 300
   sizes; checksums right. The checks caught a bug first: past 0x70000 the hex needs a new address line, which
   the first draft missed (programs over ~12 KB would have landed on MicroPython). Copies of the `.bat` and script
-  are in the breadboard project's `tools/windows/` (Russell: "option 1 for now"), with its README, devlog and
+  are in the breadboard project's `tools/windows/` (Kuro: "option 1 for now"), with its README, devlog and
   plan updated, and a parked idea there: a repo of their own for the PC's micro:bit tools.
-  **Tried on the board:** Russell: "i flashed from the breadboard project and it works". Over USB the board said
+  **Tried on the board:** Kuro: "i flashed from the breadboard project and it works". Over USB the board said
   `release='2.1.2'` (built 2023-10-30), holding one file, `main.py`, 8,186 characters (= `strips.py`).
-- **Committed and pushed** (Russell: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
+- **Committed and pushed** (Kuro: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
   `6b18c79`. Both repos' GitHub security protections checked: all the free ones on.
-- **Extras for the single version: visual effects** (Russell: "if it's hooked up to OLED or LED strips, we can use
+- **Extras for the single version: visual effects** (Kuro: "if it's hooked up to OLED or LED strips, we can use
   those for fx - add to the plan"). Added to `PLAN.md` after the later phases: ideas for strips and the OLED,
   and what to find out first. Strips pause everything briefly (~0.25 ms for 8 LEDs); a whole OLED screen over
   I2C takes tens of ms, far longer than the 4 ms between sound frames, so it would go a bit at a time. The OLED
   needs pins 19/20 (the breadboard's I2C gotcha) and 1 KB of memory. The sound comes first.
 
-**More web tracker ideas (11 Dec).** Russell: "presets of instruments (basic drum kits, different melody notes
+**More web tracker ideas (11 Dec).** Kuro: "presets of instruments (basic drum kits, different melody notes
 (trumpet, piano, guitar - even if they're not very like it)", "help: trackers explained, hover help, tracker
 notes and FX explained, library of example tunes (public domain and/or ai generated)", "import pro/wm mods
 (tracks basically work apart from FX, samples will need mapping to waveform instruments: web app can play samples
 and let use pick waveworm instrument to replace it)". Added to `PLAN.md`: presets in phase 4 (Instruments); new
-phases 7 (Help) and 8 (Import `.mod` and `.xm`; "pro/wm" = ProTracker/FastTracker, Russell: "yes that's
-correct"). The preset lists are examples, not the full set (Russell: "add 'etc' as we'll want more than just 4
+phases 7 (Help) and 8 (Import `.mod` and `.xm`; "pro/wm" = ProTracker/FastTracker, Kuro: "yes that's
+correct"). The preset lists are examples, not the full set (Kuro: "add 'etc' as we'll want more than just 4
 types of drum and 3 types of instrument"). Noted: the
 example library follows the band's copyright rule; imports may have more than 4 channels (pick 4); effects we
 don't have are dropped with a list; `band/tools/xm.py` already reads `.xm`.
 
 **Earlier (8 Dec):**
 
-**Board tests done, Arirang dropped, NeoPixels added to the plan (8 Dec).** Russell: "we don't need Arirang any
+**Board tests done, Arirang dropped, NeoPixels added to the plan (8 Dec).** Kuro: "we don't need Arirang any
 more - take that off the plan", "I've tested on the board all good", and a new idea: "using WS2812 / WS2812B
 ("NeoPixel") strips. eg each microbit gets a strip of 8 leds, and it acts like a tracker showing notes falling
 down, with different colours for different instruments. Or each strip could visualise in different ways."
 - `mods/arirang.xm` moved into `_to_delete/` (it's in git); the tools' usage examples now say `my_tune`
   instead of `arirang`. Arirang added to CLAUDE.md's "tried and dropped" list.
 - `PLAN.md`: the board tests ticked (the 8-track Canon and Ode, Midnight Diner's second bass, Manic Miner's
-  noise, sound balance, radio band 24). Then, Russell: "don't need done lately, or the student laptop check" -
+  noise, sound balance, radio band 24). Then, Kuro: "don't need done lately, or the student laptop check" -
   both taken out of the plan (the history stays here). Next:
   1. the tune-making app/script, 2. NeoPixel strips (ideas and things to find out first: hardware and power,
   the pin - P0 also carries the sound on a V2 - Blocks, timing, boards without a strip).
 
 **Earlier (3 Dec):**
 
-**The programs have their own folder (3 Dec).** Russell: "let's put the .py files in their own folder". The six
+**The programs have their own folder (3 Dec).** Kuro: "let's put the .py files in their own folder". The six
 programs moved (with `git mv`, so git shows renames) into `programs/`. `tools/xm_to_program.py` now takes its
 tracker code from `programs/korobeiniki.py` by default and writes `programs/<tune>.py` unless given `--out`. Docs
 updated (README, CLAUDE.md, PLAN.md, tools/README.md, the tracker format doc, the tools' usage lines). Checked:
@@ -109,8 +109,8 @@ all six `.xm` still rebuild byte for byte (Korobeiniki through the new default o
 six pass the pretend micro:bit, the tools work from inside `tools/` too, all doc links work.
 
 **What's next is now in `PLAN.md`** (3 Dec, first Claude Code session in VS Code). Claude Code read the docs and
-checked the tools on Russell's PC: all six `.xm` files rebuild into exactly the live programs, all six pass the
-pretend micro:bit, and `mods/arirang.xm` passes `check_tune.py` (no warnings) and the whole pipeline. Russell:
+checked the tools on Kuro's PC: all six `.xm` files rebuild into exactly the live programs, all six pass the
+pretend micro:bit, and `mods/arirang.xm` passes `check_tune.py` (no warnings) and the whole pipeline. Kuro:
 "I can't remember if I checked arirang (it's been a few weeks)... we probably need a plan.md or something for
 what's next?" There's no record of a listen, so that's step 1 of the plan. Also: a `.gitignore` for `_to_delete/`
 (so Stage All never commits it; the folder itself isn't there now), and the old "To do" list replaced by a pointer
@@ -118,18 +118,18 @@ to `PLAN.md`.
 
 **Earlier (3 Dec 08:45):**
 
-**No more planning stage (3 Dec 08:41).** Russell: "having worked on other projects with Claude, I understand more
+**No more planning stage (3 Dec 08:41).** Kuro: "having worked on other projects with Claude, I understand more
 how it works, trust it more, plus you know version control. So I don't need this planning stage or folder any more.
 Move any planning mods to main mods and put notes somewhere else - and update all our docs so we're no longer
 using planning/promote". Done:
 - `planning/mods/arirang.xm` -> `mods/arirang.xm` (unchanged); `planning/NOTES.md` -> `NOTES.md` (top level, next
-  to `CLAUDE.md`); the empty `planning/` (and `planning/tools`) moved into `_to_delete/` for Russell to delete.
+  to `CLAUDE.md`); the empty `planning/` (and `planning/tools`) moved into `_to_delete/` for Kuro to delete.
 - `CLAUDE.md`: "How we work" rewritten - work directly in the project, explain as you go, check before handing
-  over, Russell reviews and commits, never delete (use `_to_delete/`), keep NOTES.md current.
+  over, Kuro reviews and commits, never delete (use `_to_delete/`), keep NOTES.md current.
 - `README.md`: the `planning/` row is now "CLAUDE.md, NOTES.md - behind the scenes"; the AI-use section says Claude
-  works directly and Russell reviews, tests and commits. `tools/` examples use `mods/arirang.xm`.
+  works directly and Kuro reviews, tests and commits. `tools/` examples use `mods/arirang.xm`.
 - **Now:** live = six tunes + `tools/` + `CLAUDE.md`; in progress = Arirang (`mods/arirang.xm`, not yet in the
-  README: needs Russell's listen, its program, a MakeCode project and hex). Next: move to Claude Code in VS Code.
+  README: needs Kuro's listen, its program, a MakeCode project and hex). Next: move to Claude Code in VS Code.
 
 **Earlier (5 Nov 18:05):**
 
@@ -144,23 +144,23 @@ B = play/stop.
 bring, the noise waves, LEDs, XM instrument 11, its pattern table). Each matched its draft; all links work.
 
 **PROMOTED 3 Dec 08:37** ("promote"): `CLAUDE.md`, `tools/` (5 files) and `README.md`; each matched its draft,
-all links work, `tools/check_tune.py` and `tools/mock_microbit.py` run from the top level. **New rule (Russell,
+all links work, `tools/check_tune.py` and `tools/mock_microbit.py` run from the top level. **New rule (Kuro,
 08:38): "don't delete files - just move to a 'to delete' folder that I will manually delete"** - so Claude never
 deletes: it moves things into `_to_delete/` (added to CLAUDE.md). The empty `planning/tools` folder is in
 `_to_delete/planning_tools`.
 
-**Claude Code handover - CLAUDE.md and the tools (drafted 3 Dec).** Russell: "on other projects Claude Code inside
+**Claude Code handover - CLAUDE.md and the tools (drafted 3 Dec).** Kuro: "on other projects Claude Code inside
 VS Code is even more useful - write a claude.md for this project", then "can you put those tools in the repo before
 I switch over?". Drafts in `planning/`:
 - `CLAUDE.md` - the notes for Claude Code: the project, how we work, code rules, the tracker format, the checks,
   the tunes and sources, where things stand. Promoted, it sits at the top level as `CLAUDE.md` (Claude couldn't
-  write into `.claude/`; Russell can move it to `.claude/CLAUDE.md` if he'd rather keep the top level tidier).
+  write into `.claude/`; Kuro can move it to `.claude/CLAUDE.md` to keep the top level tidier).
 - `tools/` - **rebuilt** (the originals were in the chat's temporary workspace, cleared during the November-December
   pause), plain Python 3, nothing to install: `xm.py` (read/write `.xm`; instruments copied from a template tune),
   `check_tune.py` (the rules: problems vs warnings - rubs, doubled drums, back-to-back repeats, unused patterns),
   `xm_to_program.py` (`.xm` -> program, tracker code from a base program, default `korobeiniki.py`; refuses sounds
   or notes the base can't play), `mock_microbit.py` (runs a program on a pretend micro:bit and checks it against its
-  `.xm`), `README.md` (how to use them). **Checked (in the cloud and on Russell's PC):** every live `.xm` rebuilds
+  `.xm`), `README.md` (how to use them). **Checked (in the cloud and on Kuro's PC):** every live `.xm` rebuilds
   into exactly the live program, byte for byte; every live program passes the pretend micro:bit; Arirang goes
   through the whole pipeline cleanly; the README's example works from a fresh folder. The one-off generator
   scripts for each tune were not rebuilt: the `.xm` files are the master copies. `check_tune.py` warns about some
@@ -169,15 +169,15 @@ I switch over?". Drafts in `planning/`:
 - `README.md` - one new row in "What's in this project": `tools/`.
 
 **Pending (5 Nov 19:35):** `planning/mods/arirang.xm` - song 7, Arirang K-pop style: to listen to (see "Song 7"
-below). Then: an app/script to automate tune-making (Russell, 19:18: "one more song before we make an app/script").
+below). Then: an app/script to automate tune-making (Kuro, 19:18: "one more song before we make an app/script").
 
 **PROMOTED 5 Nov 18:05** ("hex files updated - let's update docs and promote everything"): all six programs,
 all six XMs, `README.md` (the rewrite + six tunes + the G&S credit) and `docs/tracker_format.md`; each matched its
-draft, all links work, drafts removed. Hexes: all six re-downloaded by Russell (17:52-17:59), including the new
+draft, all links work, drafts removed. Hexes: all six re-downloaded by Kuro (17:52-17:59), including the new
 `hex/microbit-TB-Major-General.hex`. **Still to come:** the G&S Archive MIDI (`pp13.mid`) as a reference copy. (The
 Major-General's MakeCode link was added to the README 18:01.)
 
-**The bass octave for every tune, and song 6** (drafted 18:05, now live): Russell: "that sounds ok with the extra
+**The bass octave for every tune, and song 6** (drafted 18:05, now live): Kuro: "that sounds ok with the extra
 octave lower available. Let's let all the songs do that - and make the code for all of them in suggestions along
 with their new xms". Drafts in `planning/`:
 - **The tracker code (all six programs):** the note table (`create_tones`: `note_names` / `note_hz`) now starts at
@@ -197,22 +197,22 @@ with their new xms". Drafts in `planning/`:
   `planning/docs/tracker_format.md` (48 notes, an octave 3 column, "Octave 3, the bass octave", six programs, the
   Major-General's pattern table).
 - **Tried on the boards** (5 Nov 17:46): "that range is better - even on devices it sort of works".
-- **Next:** Russell listens / tests on the boards; makes MakeCode projects - the five existing ones updated (paste
+- **Next:** Kuro listens / tests on the boards; makes MakeCode projects - the five existing ones updated (paste
   the new program into each) and a new one for the Major-General - and the hexes; then we promote.
 - (A tool bug found on the way, fixed: Claude's XM reader still had the abandoned Spectrum-loading instruments as
   instrument 11; it is back to Manic Miner's noise sounds.)
 
 **Promoted 5 Nov 18:05 (drafted 02:15):** `README.md`, a rewrite of the front page as a proper README ("the readme has
 got clunky - 'about this project' starts 'plus i think' - fix it all to be a proper readme"): new "What you need";
-"What it is" folded into the intro and "How it works"; "About this project" rewritten from Russell's own words;
+"What it is" folded into the intro and "How it works"; "About this project" rewritten from Kuro's own words;
 same facts, links and sections otherwise. To read and agree, then promote.
 
-**Before that, nothing pending** (5 Nov 02:05): `planning/` holds only these notes, so everything is in step. Russell: "we are
+**Before that, nothing pending** (5 Nov 02:05): `planning/` holds only these notes, so everything is in step. Kuro: "we are
 good with our 5 tunes as they are". The song 5 candidates (Mountain King, Drunken Sailor) were dropped - their XMs
 deleted from `planning/mods/` (they are in git at `b337ad6`) - and the more Spectrum-like Manic Miner loading was
 abandoned (see below).
 
-**MakeCode projects** (made by Russell; all in the README):
+**MakeCode projects** (made by Kuro; all in the README):
 Korobeiniki https://makecode.microbit.org/S54592-76373-74001-91871 ,
 Canon https://makecode.microbit.org/S16435-66036-39782-77562 ,
 Ode to Joy https://makecode.microbit.org/S92579-43021-82836-81182 ,
@@ -249,8 +249,8 @@ command-line compiler; sound balance; more tempos and instruments.
 ## How we work (agreed 4 Nov; changed 3 Dec)
 
 **Since 3 Dec 2026** (see `CLAUDE.md` for the full version): Claude works directly in the project, explains every
-change, and checks it with the tools; Russell reviews, tests on the boards and commits (Stage All). Claude doesn't
-commit or push unless asked, and **never deletes**: it moves things into `_to_delete/` for Russell. No `old/`
+change, and checks it with the tools; Kuro reviews, tests on the boards and commits (Stage All). Claude doesn't
+commit or push unless asked, and **never deletes**: it moves things into `_to_delete/` for Kuro. No `old/`
 folders - git keeps the history.
 
 **Before 3 Dec** every change was drafted in `planning/` (mirroring the project) and "promoted" when agreed; the
@@ -282,7 +282,7 @@ docs/   tracker_format.md
 media/  technobit-demo.mp4
 tools/  xm.py check_tune.py xm_to_program.py mock_microbit.py README.md
 CLAUDE.md NOTES.md                instructions for Claude Code; these notes
-_to_delete/                       not part of the project: for Russell to delete
+_to_delete/                       not part of the project: for Kuro to delete
 ```
 (Until 4 Nov 23:10 the students' files were in a `techno-bit/` folder; NOTES entries before then use those paths.)
 
@@ -456,7 +456,7 @@ they use the older `lead_00` names and need updating to `track1_p00`.
   his. (Earlier, on 1 Nov, Omoide was ruled out as copyrighted: the traditional air is the way round that.)
 - Melody: Ed Wosik's ABC transcription ("Pretty Maid Milking Her Cow", folktunefinder.com tune 17902), a waltz
   in E minor, A and B parts of 16 bars, a D-E-F# pick-up; played an octave up (D5-F#6). Two bars in the ABC were
-  a beat short (A7 "E4D", B9 "d2 Bcd"): filled as E4 D2 and d2 B c d2. **Russell to check by ear against the
+  a beat short (A7 "E4D", B9 "d2 Bcd"): filled as E4 D2 and d2 B c d2. **Kuro to check by ear against the
   Omoide opening.**
 - "Start traditional, add drums, speed up until it's techno": a waltz bar is squeezed into our bar as 3 + 3 + 2
   rows (beats on rows 0, 3, 6); the slow sections use 16-row bars (6 + 6 + 4).
@@ -485,7 +485,7 @@ they use the older `lead_00` names and need updating to `track1_p00`.
   about 2 minutes; no pick-up at the start. If the melody isn't recognisably Omoide, the transcription is the
   wrong version and needs another source.
 - **"It's 3/4... this isn't going to work, is it?"** Options: (1) techno in 3, (2) stretch each bar into 4/4
-  (4+2+2), (3) a different tune. Russell: "3 is probably the right answer but let's try 3/4 techno (option 1)".
+  (4+2+2), (3) a different tune. Kuro: "3 is probably the right answer but let's try 3/4 techno (option 1)".
 - **Second try, waltz techno in 3** (4 Nov 23:40, `planning/mods/midnight_diner.xm`, to listen to): a waltz throughout,
   bars running on across patterns (slow 12-row bars, fast 6-row bars; 3 patterns = 8 slow / 16 fast bars):
   SO1-3 solo (the first 8 bars, slow, melody alone, plucked); JN1-3 joining (the next 8 bars, slow: + a held bass
@@ -527,7 +527,7 @@ they use the older `lead_00` names and need updating to `track1_p00`.
   drums, cells ok.
 
 ### Song 5: Bella Ciao, Latin techno (5 Nov 00:40) - dropped 5 Nov 00:45
-- Russell: "Bella Ciao techno - but all Latin and not with the same techniques as the previous songs - still
+- Kuro: "Bella Ciao techno - but all Latin and not with the same techniques as the previous songs - still
   techno but needs to not just sound the same with a different melody". (Tried for song 3 as chiptune techno -
   too like Korobeiniki - and synthwave - the melody felt weak; see above.)
 - Melody: the verse as checked for song 3 (8notes.com's violin MIDI, A minor, git `bb97906`); traditional, no lyrics.
@@ -553,16 +553,16 @@ they use the older `lead_00` names and need updating to `track1_p00`.
   clave, congas, bass), ending in a full-speed snare roll into double time; it then goes straight to VB (the
   verse with a kick). Order: INT1-4 VB D D HK HK VA BR D D HK HK OUT = 23 patterns, 2.5 minutes; 14 patterns in
   the file. Checked again.
-- **Dropped** (5 Nov 00:45): "that doesn't work as techno - reverse ferret and abandon all that"; Russell chose to
+- **Dropped** (5 Nov 00:45): "that doesn't work as techno - reverse ferret and abandon all that"; Kuro chose to
   drop Bella Ciao entirely, not just the half-speed intro. (Liked on the way: the Latin drops "when it gets going
   it's cool".) The draft was never committed; Claude's generator was in the session scratchpad only. Bella Ciao has
   now been tried three ways (chiptune techno, synthwave, Latin techno).
 
 ### Song 5 candidates (5 Nov 01:10) - Manic Miner chosen; the others dropped 5 Nov 02:05 (XMs in git at `b337ad6`)
-- Russell: "everything I think of is copyrighted - from Red Dwarf to anything by the Chemical Brothers". Claude
+- Kuro: "everything I think of is copyrighted - from Red Dwarf to anything by the Chemical Brothers". Claude
   suggested out-of-copyright tunes (composer dead 70+ years, the UK rule; only the melody, never a later
   recording or arrangement): Mountain King, Bach's Toccata, Holst's Mars, Ravel's Bolero, Drunken Sailor, or an
-  original. Russell: "why not all of them! Create XMs first and I'll choose - and vary them, not just the same
+  original. Kuro: "why not all of them! Create XMs first and I'll choose - and vary them, not just the same
   style with different melodies".
 - **Not made:** Mars (5/4 with a triplet rhythm: triplets don't fit our fixed 200 ms rows) and Bolero (3/4 with
   triplet snare rolls - a second waltz after Midnight Diner - and Claude unsure of the melody note for note).
@@ -594,7 +594,7 @@ they use the older `lead_00` names and need updating to `track1_p00`.
     board a gap. The clap moves from beat 3 to 2 and 4 (track 4). Order: IN V C BR | FV FC FV FC FC OUT =
     21 patterns, 2.2 minutes; 15 in the file. Checked: no rubs, no doubled drums, in range, cells ok.
 
-- **`manic_miner.xm` - Spectrum game techno** (5 Nov 01:10; Russell: "can we do the Manic Miner theme in techno").
+- **`manic_miner.xm` - Spectrum game techno** (5 Nov 01:10; Kuro: "can we do the Manic Miner theme in techno").
   The Manic Miner in-game music (ZX Spectrum, 1983) is Grieg's Mountain King, so only Grieg's notes are used,
   nothing from the game (code, sounds or arrangement); the game-style touches are ours. Different from the
   stomping Mountain King: full speed from the first note, looping like the game. LOAD: a tape-loading noise (a
@@ -648,10 +648,10 @@ they use the older `lead_00` names and need updating to `track1_p00`.
     board (track 1). Checked again.
 
 ### Song 7: Arirang, K-pop style (5 Nov 19:35) - dropped 8 Dec ("we don't need Arirang any more"; `.xm` in `_to_delete/`)
-- Russell: "one more song before we make an app/script to automate this. Any Japanese or Korean songs that might
+- Kuro: "one more song before we make an app/script to automate this. Any Japanese or Korean songs that might
   be well known?" Claude offered Sakura Sakura, Soran Bushi (taiko techno), Kojo no Tsuki (Taki, d. 1903),
   Yuyake Koyake (d. 1948), Arirang, Doraji Taryeong; ruled out Sukiyaki (1961), Gangnam Style and Baby Shark
-  (Pinkfong's version; Russell: "I'm avoiding Baby Shark for other reasons!"). Russell: "Shame we can't Gangnam
+  (Pinkfong's version; Kuro: "I'm avoiding Baby Shark for other reasons!"). Kuro: "Shame we can't Gangnam
   style" - copyright covers tunes, not styles - "Oppa Arirang style!"
 - **Melody:** traditional Korean, from folktunefinder.com tune 7558 (ABC, "trad Korea", 3/4, G major
   pentatonic, 16 bars); a public-domain folk tune, so nothing to license.
@@ -666,13 +666,13 @@ they use the older `lead_00` names and need updating to `track1_p00`.
   Checked: no rubs, no doubled drums, in range (bass from C-3), cells ok, no repeated note back-to-back on one board.
 
 ### Song 6: Modern Major-General, patter drum'n'bass (5 Nov 17:45, draft `planning/mods/major_general.xm`)
-- Russell: "copyright is a pain - I want to show the students tunes from films or musicals, but even Les Mis is
+- Kuro: "copyright is a pain - I want to show the students tunes from films or musicals, but even Les Mis is
   copyrighted". Claude: out of copyright with film/musical fame - Also sprach Zarathustra (2001), Ride of the
   Valkyries, The Entertainer, the William Tell finale, Carmen's Habanera, and Gilbert and Sullivan (Sullivan
   died 1900). Les Mis (1980) and O Fortuna (Orff, d. 1982) are not. In the club, UK copyright's "illustration
-  for instruction" (CDPA s.32) may cover a short bit for teaching, never publishing. Russell: "Pirates you say?
+  for instruction" (CDPA s.32) may cover a short bit for teaching, never publishing. Kuro: "Pirates you say?
   Oh hella yes!"
-- **Source of the notes** (Russell: "if it's fair to use let's keep a reference copy - let's credit where it's
+- **Source of the notes** (Kuro: "if it's fair to use let's keep a reference copy - let's credit where it's
   due"): flutetunes.com's flute + piano MIDI was looked at first, but its terms (non-commercial personal /
   educational use only; no copying, distributing or deriving works) rule out keeping it or building on it, so
   it is NOT used. Instead: the **Gilbert and Sullivan Archive**, Pirates No. 13
@@ -680,7 +680,7 @@ they use the older `lead_00` names and need updating to `track1_p00`.
   Attribution-ShareAlike 4.0**: its MIDI / karaoke file has the Major-General's line, the four chorus parts and
   piano as separate tracks, with the words. Claude read verse 1 of the Major-General's line (192 notes) and the
   chorus soprano line from it (in Claude's scratchpad `sullivan_data.py`). Verses 2 and 3 are the same tune,
-  29,952 ticks apart. **Reference copy:** the browser can't save into the project, so Russell to download
+  29,952 ticks apart. **Reference copy:** the browser can't save into the project, so Kuro to download
   `pp13.mid` (or `pp13.kar`) from that page into the project; credit it (G&S Archive, CC BY-SA 4.0) in the
   README when the tune is promoted. CC BY-SA: anything we make FROM their file must carry the same licence -
   we use only Sullivan's (public-domain) notes, but crediting them is right either way.
@@ -704,7 +704,7 @@ they use the older `lead_00` names and need updating to `track1_p00`.
   only, and the tracker format doc to say a tune may go below C-4. Checked: no rubs, no doubled drums, cells ok.
 
 ### Manic Miner: a real Spectrum loading (5 Nov 01:50) - abandoned 5 Nov 02:00
-- Russell: "it's a good start, but I want it to sound like the real Speccy loading - compare the basic micro:bit
+- Kuro: "it's a good start, but I want it to sound like the real Speccy loading - compare the basic micro:bit
   sounds with an XM", then "it still sounds noisy - needs some beepy bits - compare to real Speccy loading".
 - **The real thing** (TZX tape format spec, the ROM loader): pilot pulses of 2168 T-states (807 Hz) for 5 s
   before a header, 2 s before data; two sync clicks; a 0 bit = two 855 T-state pulses (2,047 Hz), a 1 bit =
@@ -735,7 +735,7 @@ they use the older `lead_00` names and need updating to `track1_p00`.
   bytes: the whine), then 4 s of the colours (the buzz). On one board (track 1). The XM is now the TARGET sound:
   the micro:bit can't play a bit stream, so its recipe comes after (warble squares, to test).
 - **Abandoned** (5 Nov 02:00): "OK nope - we tried but let's abandon this plan". Neither draft sounded like a
-  Spectrum loading to Russell. The draft XM is deleted (never committed); Claude's generators stay in the session
+  Spectrum loading to Kuro. The draft XM is deleted (never committed); Claude's generators stay in the session
   scratchpad only. **The live Manic Miner is unchanged:** its loading uses the three noise sounds
   (`wave noise_lo/mid/hi`, staggered on four boards), as promoted 5 Nov 01:32, and still needs its real-board test.
 - **What we learned, if we ever come back to it:** a real loading changes every byte (about 6 ms) - far faster
@@ -750,7 +750,7 @@ they use the older `lead_00` names and need updating to `track1_p00`.
 **Promoted 5 Nov 00:18: song 4, Midnight Diner.** `midnight_diner.py`, `mods/midnight_diner.xm`, `README.md` (four
 tunes, hex links with MakeCode's names) and `docs/tracker_format.md` (3/4 bars, any number of patterns, the Midnight
 Diner table): each matched its draft byte for byte, all links work, drafts removed. The hex
-`hex/microbit-TB-midnight-diner.hex` came from Russell's MakeCode project. **Still to do:** play it on the real boards.
+`hex/microbit-TB-midnight-diner.hex` came from Kuro's MakeCode project. **Still to do:** play it on the real boards.
 
 **Promoted 5 Nov 00:24: a new README intro** ("the intro is weak - add that it's for teaching students about
 coding, but not lame"): a table of micro:bits playing techno as a band, the Amiga tracker roots kept, and why: it's
@@ -762,7 +762,7 @@ for the coding club, the music is the hook for arrays, timing and radio, and it'
 The 8-channel `mods/*.xm`. `docs/guide.md` (for students), `docs/tracker_format.md`. Front page `README.md` with
 "How to play". The old 3-song `main.py` and `hex/techno-bit.hex` were removed (in git history, the commit before).
 
-**MakeCode projects** (made by Russell, 4 Nov 22:36; in the front page and the guide):
+**MakeCode projects** (made by Kuro, 4 Nov 22:36; in the front page and the guide):
 Korobeiniki https://makecode.microbit.org/S54592-76373-74001-91871 ,
 Canon https://makecode.microbit.org/S16435-66036-39782-77562 ,
 Ode to Joy https://makecode.microbit.org/S92579-43021-82836-81182 .
@@ -782,11 +782,11 @@ files as before, same md5, only renamed). README links updated; the old 3-song `
    **about 111 KB free** in each (the 3-song hex had 46 KB). If something's wrong, the tested 3-song `main.py`
    and its hex are in git history.
 
-**Song 4 (promoted 5 Nov 00:18; drafted 00:10):** Midnight Diner. Russell, 00:01: "that's pretty smooth". Drafts in `planning/`:
+**Song 4 (promoted 5 Nov 00:18; drafted 00:10):** Midnight Diner. Kuro, 00:01: "that's pretty smooth". Drafts in `planning/`:
 `mods/midnight_diner.xm` (the sixth try), `midnight_diner.py` (built from it: the tracker code is identical to `canon.py`, checked
 by AST; on the mock micro:bit every track plays exactly what the XM says, 179.2 s, all tones found), `README.md`
 (a fourth row in the tunes table, "four tunes"; the MakeCode link says "to come") and `docs/tracker_format.md`
-(waltz bars across patterns, any number of patterns, a Midnight Diner pattern table). **Next:** Russell makes the
+(waltz bars across patterns, any number of patterns, a Midnight Diner pattern table). **Next:** Kuro makes the
 MakeCode project from `planning/midnight_diner.py` and downloads `hex/microbit-TB-midnight-diner.hex`; Claude puts the link in, then we promote.
 Renamed 5 Nov 00:06 ("rename all the 'diner' to 'midnight diner'"): the tune is **Midnight Diner**, the files
 `midnight_diner.py`, `mods/midnight_diner.xm`, `hex/microbit-TB-midnight-diner.hex` (the XM's title too; older notes updated).
@@ -794,7 +794,7 @@ Renamed 5 Nov 00:06 ("rename all the 'diner' to 'midnight diner'"): the tune is 
 **Song 5: Bella Ciao, Latin techno - dropped** (5 Nov 00:45, "that doesn't work as techno - reverse ferret and
 abandon all that"). The draft `.xm` is deleted (never committed); what was tried is under "Song 5" below.
 
-**Song 5 (drafted 5 Nov 01:45): Manic Miner.** Russell, 01:22: "that's good - let's make the code and update
+**Song 5 (drafted 5 Nov 01:45): Manic Miner.** Kuro, 01:22: "that's good - let's make the code and update
 documentation". Drafts in `planning/`: `manic_miner.py` (the tracker code + **three noise sound functions**
 `play_noise_lo/mid/hi` and their three lines in `play_note`; nothing else changed - checked by AST against
 `canon.py`; on the mock micro:bit every track plays exactly what the XM says, 179.2 s, and the noises play at
@@ -802,7 +802,7 @@ documentation". Drafts in `planning/`: `manic_miner.py` (the tracker code + **th
 exactly the same), `README.md` (five tunes, a Manic Miner row: hex and MakeCode "to come"; extra sounds per
 tune) and `docs/tracker_format.md` (extra sounds a tune can bring, the noise waves and LEDs, XM instrument 11,
 a Manic Miner pattern table). **Decided by Claude:** only `manic_miner.py` gets the noise sounds - the other four
-programs stay as they are, so their MakeCode projects don't need remaking. **Next:** Russell makes the MakeCode
+programs stay as they are, so their MakeCode projects don't need remaking. **Next:** Kuro makes the MakeCode
 project from `planning/manic_miner.py`, downloads the hex, tests on the boards; then we promote. (MakeCode project
 and hex done 01:28; the README draft has both.)
 The other two candidates were dropped 5 Nov 02:05 (no programs were ever made for them; their XMs are in git at

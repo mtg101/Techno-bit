@@ -9,7 +9,7 @@ Last updated: 10 December 2026.
 
 ## The focus now: one micro:bit plays a whole tune
 
-Russell (10 Dec): "This new idea is not for Makecode. Makdecode blocks/pythong/etc isn't going to work for mixing
+Kuro (10 Dec): "This new idea is not for Makecode. Makdecode blocks/pythong/etc isn't going to work for mixing
 multiple sounds." and "We're going to park the band version for now. The new focus is this single microbit
 version."
 
@@ -42,7 +42,7 @@ each note's samples once and keep them (about 0.8 KB per note per voice).
 ### Phase 1: the player test (do this first: it decides how far the rest can go)
 
 - [ ] **One small MicroPython test file** that prints, on a real board (written 10 Dec as
-      `single/test_1_board.py`; waiting for Russell's run on a board):
+      `single/test_1_board.py`; waiting for Kuro's run on a board):
   - the MicroPython version;
   - whether `AudioFrame`s can be added (`+`) and scaled (`*`). (The source says yes, in every version, though
     it isn't documented; but a frame is always 32 samples, so we mix about 25 frames per step. Without it,
@@ -67,7 +67,7 @@ each note's samples once and keep them (about 0.8 KB per note per voice).
    preview that sounds like the board (a JavaScript copy of the player: same sample rate, bit depth and mixing);
    download the song and the program; a meter that warns when a song won't fit in memory.
 4. **Instruments:** preset shapes, then a drawn-wave editor; envelopes (volume, pitch, arpeggio, duty cycle).
-   **Presets** (Russell, 11 Dec), so a song can start without designing sounds:
+   **Presets** (Kuro, 11 Dec), so a song can start without designing sounds:
    - drum kits: a basic kick, snare, hats, crash, etc. set or two, made from noise and pitch drops;
    - melody instruments named after real ones (trumpet, piano, guitar, etc.) "even if they're not very like
      it": each one a waveform plus envelopes that hints at it (a piano's fast fade, a trumpet's swell).
@@ -76,7 +76,7 @@ each note's samples once and keep them (about 0.8 KB per note per voice).
    break, tempo). Effects that change smoothly from row to row (vibrato, slide to note) may be too slow.
 6. **Polish:** build a ready-to-flash `.hex` in the browser; send it to the board over WebSerial; mute/solo,
    copy/paste, transpose.
-7. **Help** (Russell, 11 Dec), for students who've never seen a tracker:
+7. **Help** (Kuro, 11 Dec), for students who've never seen a tracker:
    - trackers explained: rows, channels, patterns, the order list, how time runs down the page;
    - hover help on every button and field;
    - the notes and the effects explained (what `C-4` means, what each effect code does), ideally with a
@@ -84,7 +84,7 @@ each note's samples once and keep them (about 0.8 KB per note per voice).
    - a library of example tunes to open, play and take apart. **Copyright, as for the band:** only
      out-of-copyright melodies (composer dead 70+ years, or traditional), arranged by us, and/or new tunes
      made with AI. Credit sources.
-8. **Import `.mod` and `.xm` files** (Russell, 11 Dec): open a ProTracker `.mod` or FastTracker `.xm`.
+8. **Import `.mod` and `.xm` files** (Kuro, 11 Dec): open a ProTracker `.mod` or FastTracker `.xm`.
    - The notes and patterns mostly carry over; effects only where ours match (the rest dropped, with a list
      of what was dropped).
    - Their instruments are recorded samples, and the board has none. So the page plays each sample, and the
@@ -97,7 +97,7 @@ each note's samples once and keep them (about 0.8 KB per note per voice).
 
 ### Possible extras: visual effects on an OLED or LED strips
 
-Russell (10 Dec): "possible extras for the single version: if it's hooked up to OLED or LED strips, we can use
+Kuro (10 Dec): "possible extras for the single version: if it's hooked up to OLED or LED strips, we can use
 those for fx". The breadboard project (`C:\Code\microbit\first_microbit_breadboard`) already has both working in
 MicroPython (`micropython/strips.py`, `micropython/oled.py`), so there's code to start from.
 
@@ -129,7 +129,7 @@ putting them together so making a tune is quick, and maybe so students can do it
 tracker page may end up covering some of this.)
 
 Decide first, before building anything:
-- [ ] **Who is it for?** Us (Russell and Claude) making tunes faster, or students making their own, or both?
+- [ ] **Who is it for?** Us (Kuro and Claude) making tunes faster, or students making their own, or both?
 - [ ] **What does it do?** Ideas, smallest first:
   - one command that runs all three tools in a row (check -> program -> pretend micro:bit) and says what to fix;
   - a web page: a student drops in an `.xm` and gets the checks and the program to paste into MakeCode, with
@@ -139,7 +139,7 @@ Decide first, before building anything:
 
 ### NeoPixel strips: a light show for each board
 
-Russell (Dec): "using WS2812 / WS2812B ("NeoPixel") strips. eg each microbit gets a strip of 8 leds, and it acts
+Kuro (Dec): "using WS2812 / WS2812B ("NeoPixel") strips. eg each microbit gets a strip of 8 leds, and it acts
 like a tracker showing notes falling down, with different colours for different instruments. Or each strip could
 visualise in different ways."
 
@@ -176,4 +176,4 @@ visualise in different ways."
 - Send each radio pattern number twice, in case one is missed.
 - The first pattern can start up to ~20 ms late on some boards: fix only if it can be heard.
 - Compile on the PC with MakeCode's command-line compiler (`pxt`).
-- Keep the G&S Archive's `pp13.mid` in the project as a reference copy (Russell to download it).
+- Keep the G&S Archive's `pp13.mid` in the project as a reference copy (Kuro to download it).

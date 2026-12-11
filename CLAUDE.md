@@ -10,7 +10,7 @@ mixing the voices in **MicroPython** (not MakeCode: MakeCode can't mix sounds). 
 **parked**: it stays as it is and keeps working. The Blocks rules, the band's tracker format and its checks
 below are for the band programs only; they don't apply to the MicroPython player. See `PLAN.md`.
 
-The owner is Russell. He wants to **understand everything** and be able to explain it to students, so:
+Kuro wants to **understand everything** and be able to explain it to students, so:
 go slowly, explain what you're doing and why in plain words, and avoid big unexplained code drops.
 
 At the start of a session read `PLAN.md` (what's next, in order) and the **Summary** section of `NOTES.md` (the
@@ -35,26 +35,26 @@ band/                      the band version (8 boards, MakeCode; parked Dec 2026
 single/                    the single-board version (one board, MicroPython; the focus now): README.md so far
 CLAUDE.md, PLAN.md, NOTES.md   for working on the project with Claude: these instructions, what's next, and our
                            running notes (the history)
-_to_delete/                (not part of the project; in .gitignore) things Claude has moved out, for Russell to
+_to_delete/                (not part of the project; in .gitignore) things Claude has moved out, for Kuro to
                            delete by hand
 ```
 
-The path on Russell's PC is `C:\Code\microbit\Techno;bit` (note the semicolon). GitHub: `mtg101/Techno-bit`.
+The path on Kuro's PC is `C:\Code\microbit\Techno;bit` (note the semicolon). GitHub: `mtg101/Techno-bit`.
 
 ## How we work (agreed: keep to this)
 
 - **Work directly in the project.** (Until Dec 2026 changes were drafted in a `planning/` folder and "promoted";
-  that's gone. Git is the safety net now.) Make the change, check it, then tell Russell what changed and why.
-- **Russell reviews and commits** in VS Code (with **Stage All**, so moves show as renames). Don't commit or push
+  that's gone. Git is the safety net now.) Make the change, check it, then tell Kuro what changed and why.
+- **Kuro reviews and commits** in VS Code (with **Stage All**, so moves show as renames). Don't commit or push
   unless he asks. When he asks, suggest a commit message.
 - **Never delete files or folders yourself.** Move them into `_to_delete/` at the top level (make it if needed);
-  Russell deletes them by hand. It's in `.gitignore`, so it never gets committed.
+  Kuro deletes them by hand. It's in `.gitignore`, so it never gets committed.
 - **No `old/` folders or `_old` copies:** git keeps the history.
-- **Explain as you go.** Russell wants to understand every change well enough to explain it to students: say what
+- **Explain as you go.** Kuro wants to understand every change well enough to explain it to students: say what
   you're about to do, do it in small steps, and say what changed. For big or risky changes (the tracker code, all
   the tunes at once, the radio), say the plan first.
 - **Check before handing over** (see "Checks" below): run the tools, check every link in the docs still works.
-- **Keep `NOTES.md` and `PLAN.md` up to date** as you go. NOTES: what was decided, Russell's words (quoted), what
+- **Keep `NOTES.md` and `PLAN.md` up to date** as you go. NOTES: what was decided, Kuro's words (quoted), what
   was checked; keep its Summary current. PLAN: tick steps off, add new ones. The student-facing docs (README.md, band/README.md, band/docs/, band/tools/README.md, single/README.md) must always match
   what's in the project.
 - Line endings: the repo has CRLF files that git shows as modified when only line endings differ. That's
@@ -131,7 +131,7 @@ python tools/mock_microbit.py programs/x.py mods/x.xm      # runs it on a preten
 | Manic Miner (Grieg's Mountain King) | Spectrum game techno, noise tape loading | https://makecode.microbit.org/S46227-98521-34187-17442 |
 | The Modern Major-General (Sullivan) | patter drum'n'bass | https://makecode.microbit.org/S48230-90942-42245-11074 |
 
-Russell makes the MakeCode projects (paste the program into Python, switch to Blocks) and downloads the hexes.
+Kuro makes the MakeCode projects (paste the program into Python, switch to Blocks) and downloads the hexes.
 
 **Copyright:** only out-of-copyright melodies (UK rule: composer dead 70+ years; traditional tunes are fine), and
 only the melody, never someone's recording or arrangement. Copyright covers tunes, not styles, so "in the style

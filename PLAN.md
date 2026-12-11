@@ -67,10 +67,33 @@ each note's samples once and keep them (about 0.8 KB per note per voice).
    preview that sounds like the board (a JavaScript copy of the player: same sample rate, bit depth and mixing);
    download the song and the program; a meter that warns when a song won't fit in memory.
 4. **Instruments:** preset shapes, then a drawn-wave editor; envelopes (volume, pitch, arpeggio, duty cycle).
+   **Presets** (Russell, 11 Dec), so a song can start without designing sounds:
+   - drum kits: a basic kick, snare, hats, crash, etc. set or two, made from noise and pitch drops;
+   - melody instruments named after real ones (trumpet, piano, guitar, etc.) "even if they're not very like
+     it": each one a waveform plus envelopes that hints at it (a piano's fast fade, a trumpet's swell).
+   - Both lists are only examples: there'll be many more drums and instruments than these.
 5. **Effects:** the cheap ones first (arpeggio, set volume, volume slide, pitch slide, note cut/delay, jump,
    break, tempo). Effects that change smoothly from row to row (vibrato, slide to note) may be too slow.
 6. **Polish:** build a ready-to-flash `.hex` in the browser; send it to the board over WebSerial; mute/solo,
    copy/paste, transpose.
+7. **Help** (Russell, 11 Dec), for students who've never seen a tracker:
+   - trackers explained: rows, channels, patterns, the order list, how time runs down the page;
+   - hover help on every button and field;
+   - the notes and the effects explained (what `C-4` means, what each effect code does), ideally with a
+     little "hear it" button;
+   - a library of example tunes to open, play and take apart. **Copyright, as for the band:** only
+     out-of-copyright melodies (composer dead 70+ years, or traditional), arranged by us, and/or new tunes
+     made with AI. Credit sources.
+8. **Import `.mod` and `.xm` files** (Russell, 11 Dec): open a ProTracker `.mod` or FastTracker `.xm`.
+   - The notes and patterns mostly carry over; effects only where ours match (the rest dropped, with a list
+     of what was dropped).
+   - Their instruments are recorded samples, and the board has none. So the page plays each sample, and the
+     student picks one of our waveform instruments (or a preset) to stand in for it.
+   - Channels: mods often have more than 4; the student picks which 4 to keep (or the page suggests the
+     busiest).
+   - `band/tools/xm.py` already reads `.xm` files in Python: a guide for the JavaScript version.
+   - Copyright: importing someone's mod to play with is fine for practice, but the example library (7) and
+     anything shared stays out-of-copyright or our own.
 
 ### Possible extras: visual effects on an OLED or LED strips
 

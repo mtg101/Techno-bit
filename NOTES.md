@@ -74,6 +74,17 @@ version."
   I2C takes tens of ms, far longer than the 4 ms between sound frames, so it would go a bit at a time. The OLED
   needs pins 19/20 (the breadboard's I2C gotcha) and 1 KB of memory. The sound comes first.
 
+**More web tracker ideas (11 Dec).** Russell: "presets of instruments (basic drum kits, different melody notes
+(trumpet, piano, guitar - even if they're not very like it)", "help: trackers explained, hover help, tracker
+notes and FX explained, library of example tunes (public domain and/or ai generated)", "import pro/wm mods
+(tracks basically work apart from FX, samples will need mapping to waveform instruments: web app can play samples
+and let use pick waveworm instrument to replace it)". Added to `PLAN.md`: presets in phase 4 (Instruments); new
+phases 7 (Help) and 8 (Import `.mod` and `.xm`; "pro/wm" = ProTracker/FastTracker, Russell: "yes that's
+correct"). The preset lists are examples, not the full set (Russell: "add 'etc' as we'll want more than just 4
+types of drum and 3 types of instrument"). Noted: the
+example library follows the band's copyright rule; imports may have more than 4 channels (pick 4); effects we
+don't have are dropped with a list; `band/tools/xm.py` already reads `.xm`.
+
 **Earlier (8 Dec):**
 
 **Board tests done, Arirang dropped, NeoPixels added to the plan (8 Dec).** Russell: "we don't need Arirang any

@@ -8,10 +8,9 @@ made from waves, not recordings, because that's what a micro:bit can play.
 **To use it:** open [index.html](index.html) in a browser (Chrome, Edge or Firefox). Nothing to install. Your song
 is kept in the browser between visits, but save it as a file too.
 
-**Examples** (top of the page) opens a song to play and take apart: a demo of the instruments and effects
-(*Frère Jacques*, a round), three 64-row tracks in old-school styles (Neon Grid, Pixel Quest, Starfield), and two
-of the band's tunes (Korobeiniki, Canon). They're the songs in [single/songs/](../single/songs/). A link can open one: `index.html?example=0` opens the
-demo (1, 2... the others, in the menu's order).
+**Examples** (top of the page) opens a song to play and take apart: five 64-row tracks in old-school styles
+(Korobeiniki, Canon, Neon Grid, Pixel Quest, Starfield). They're the songs in [single/songs/](../single/songs/). A link can open one: `index.html?example=0` opens the
+first (1, 2... the others, in the menu's order).
 
 ## What's on the page
 

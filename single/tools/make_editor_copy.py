@@ -35,7 +35,7 @@ EDITOR = os.path.join(PLAYER, "editor")
 TRACKER_COPY = os.path.join(HERE, "..", "..", "tracker", "board_player.js")
 EXAMPLES_COPY = os.path.join(HERE, "..", "..", "tracker", "examples.js")
 SONGS = os.path.join(HERE, "..", "songs")
-FIRST_EXAMPLE = "frere_jacques.py"  # the demo of the instruments and effects goes first in the menu
+FIRST_EXAMPLE = "korobeiniki.py"  # the best-known tune (the Tetris theme) goes first in the menu
 FIRST_LINE = "# The player without its comments, made by tools/make_editor_copy.py: read ../main.py for the explanations."
 
 FILE_SPACE = 20 * 1024  # the micro:bit's file system, as the editor counts it

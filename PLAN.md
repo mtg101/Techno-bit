@@ -17,10 +17,10 @@ Kuro (10 Dec): "We're going to park the band version for now. The new focus is t
 
 ### Next (in this order, unless Kuro picks another)
 
-1. [ ] **Kuro tries the tracker** (`tracker/index.html`): write a song in it, play it on a board, and say what's
-   awkward or missing. Then fix those.
-2. [ ] **Put the tracker on GitHub Pages**, so students can open it from a link (Kuro's OK first: it makes the
+1. [ ] **Put the tracker on GitHub Pages**, so students can open it from a link (Kuro's OK first: it makes the
    page public on the web).
+2. [ ] **Louder, with hardware:** the speaker is already as loud as it gets (tested 12 Dec). The sound also goes
+   out on pin 0: try a powered speaker or an amplifier board there, and note what works for the club.
 
 **To watch:** the memory clear-outs (one every ~1.3 s) make one frame a few milliseconds late. The speaker's
 frames in hand cover that so far (the longest gap between frames, 9.8 ms with instruments, is about what test 6 had
@@ -58,6 +58,11 @@ frames unevenly, which showed even in test 2.)
 
 ### Done (the details and Kuro's words are in `NOTES.md`)
 
+- **Kuro tried the tracker (12 Dec):** "ok so that rocks - tracker works". Then, from Kuro: the grid follows the
+  music as it plays; the Examples menu (five 64-row old-school tracks: Korobeiniki and Canon arranged from the
+  band's notes, and three new tunes). Starfield played on a board. Loudness: the speaker is at its limit already,
+  so the player stays as it is.
+
 - **The tracker page, first version (12 Dec):** `tracker/`, opened straight from disk. Kuro: "i just need a
   tracker as... tracks, instruments, sets of instruments, fx, etc", "can you just get to mvp please".
   - **Tracks:** 4 tracks, tracker keys for notes (by key position, any keyboard layout), typing into the
@@ -70,8 +75,8 @@ frames unevenly, which showed even in test 2.)
   - **Effects:** each one explained under the grid as the cursor reaches it, and a table.
   - **Play:** song, pattern (round and round) or from the cursor, with the row followed on screen.
   - **Save and open:** `song.py`, `song.bin` and the player (`main.py`); a meter for file space and memory.
-  - **Examples menu:** a demo of the instruments and effects (*Frère Jacques*, a round), three new 64-row tracks
-    (Neon Grid, Pixel Quest, Starfield) and two of the band's tunes (Korobeiniki, Canon).
+  - **Examples menu:** five 64-row old-school tracks: Korobeiniki and Canon (arranged from the band's notes),
+    Neon Grid, Pixel Quest, Starfield (new tunes).
   - **Exact:** `song.js` makes the same `song.bin` as `compile_song.py` and `player.js` the same samples as the
     player, for every song (`single/tools/check_tracker.py`).
 

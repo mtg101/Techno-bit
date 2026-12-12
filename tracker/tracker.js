@@ -760,7 +760,7 @@ function setUp() {
         status("A new song: 5 instruments to start with; add more from the sets.");
     };
     $("open").onclick = () => $("file").click();
-    EXAMPLES.forEach((ex, i) => $("examples").add(new Option((i === 0 ? "Demo: " : "") + ex.title, i)));
+    EXAMPLES.forEach((ex, i) => $("examples").add(new Option(ex.title, i)));
     $("examples").onchange = e => {
         const ex = EXAMPLES[e.target.value];
         e.target.value = "";
@@ -932,7 +932,7 @@ function setUp() {
 
 load();
 setUp();
-// A link can open an example: index.html?example=0 opens the first (the demo). Undo brings back the song you had.
+// A link can open an example: index.html?example=0 opens the first in the menu. Undo brings back the song you had.
 const asked = EXAMPLES[new URLSearchParams(location.search).get("example")];
 if (asked) {
     undoStack.push(JSON.stringify(song));

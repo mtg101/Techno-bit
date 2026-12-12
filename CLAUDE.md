@@ -44,9 +44,8 @@ single/                    the single-board version (one board, MicroPython; the
   tools/make_editor_copy.py  makes player/editor/; --check says whether it (and player/song.bin) is up to date
   tools/band_to_song.py      a band tune's tracks 1-4 -> songs/<name>.py, the band's sounds as instruments
   tools/check_tracker.py     checks tracker/ still matches compile_song.py and main.py exactly (needs Node.js)
-  songs/                     whole songs, each with its .bin: korobeiniki and canon (the band's tracks 1-4, by
-                             band_to_song.py, 32 rows), new 64-row tracks (neon_grid, pixel_quest, starfield) and
-                             frere_jacques (a demo of the instrument sets and every effect); the tracker's
+  songs/                     whole songs, each with its .bin, all 64-row old-school tracks: korobeiniki and canon
+                             (arranged from the band's notes), neon_grid, pixel_quest, starfield (new tunes); the tracker's
                              Examples menu (tracker/examples.js, made by make_editor_copy.py: run it after changing them)
 tracker/                   the tracker web page for writing single-board songs (index.html: open it in a browser):
                              song.js = compile_song.py in JavaScript, player.js = main.py's sound in JavaScript,

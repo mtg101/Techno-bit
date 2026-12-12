@@ -53,26 +53,28 @@ flashed as it is, with `player/song.bin`.)
 
 ## Songs
 
-[songs/korobeiniki.py](songs/korobeiniki.py) is the first whole song: the band's Korobeiniki (tracks 1-4, which
-make the whole tune), 16 patterns played in a 64-step order list, about 7 minutes. Its ten instruments copy the
-band's sounds: a square for the notes, and the kick, snare, clap, hats, crash, tom, "pew" zap and Hoover stab made
-from waves and envelopes. As text it's 36 KB; compiled, 5.3 KB, so it fits beside the player.
+Five whole songs, each a 64-row track as on the Amiga: 4 channels, 64 rows a pattern, a row a sixteenth note.
 
-[tools/band_to_song.py](tools/band_to_song.py) made it from `band/mods/korobeiniki.xm`, and
-[canon.py](songs/canon.py) the same way. It can do the band's other tunes too (`python tools/band_to_song.py
-manic_miner`; Manic Miner gets an eleventh instrument, the band's tape-loading noise). The band's patterns are 32
-rows; the other songs here are 64-row tracks, as on the Amiga:
-
+- [korobeiniki.py](songs/korobeiniki.py): Korobeiniki (traditional, the Tetris tune), arranged for Techno:bit:
+  lead, arpeggio chords, octave bass, drums on one channel; the tune again an octave up with an octave flutter
+  (`0C0`).
+- [canon.py](songs/canon.py): Pachelbel's Canon in D as a real canon: each new variation comes in on track 1
+  while the last one moves to track 2, over the ground bass.
 - [neon_grid.py](songs/neon_grid.py): Amiga demoscene style: chords played as arpeggios, octave bass, drums on one
   channel, a saw lead.
 - [pixel_quest.py](songs/pixel_quest.py): 8-bit game music: a thin pulse lead, chord stabs cut short, a bouncing
   bass.
 - [starfield.py](songs/starfield.py): slow synthwave: saw strings, a saw bass with accents, a breakdown.
-- [frere_jacques.py](songs/frere_jacques.py): *Frère Jacques* (traditional) as a round, a demo of the tracker's
-  instrument sets (piano, flute, trumpet, organ...) and of every effect the player plays.
 
-The first three are new tunes, written for Techno:bit. Each song has its compiled `.bin` beside it, and each fits
-on the board. All of them are in the tracker's **Examples** menu ([the tracker](../tracker/README.md)). To play one on the micro:bit, compile it into a file called `song.bin` and put that on with the player:
+Korobeiniki's and Canon's notes come from the band's tunes; the other three are new tunes, written for Techno:bit.
+Each song has its compiled `.bin` beside it, and each fits on the board. All of them are in the tracker's
+**Examples** menu ([the tracker](../tracker/README.md)).
+
+[tools/band_to_song.py](tools/band_to_song.py) turns any of the band's tunes into a song as it is (tracks 1-4, the
+band's 32-row patterns and sounds): `python tools/band_to_song.py manic_miner`. (Manic Miner gets an eleventh
+instrument, the band's tape-loading noise.)
+
+To play a song on the micro:bit, compile it into a file called `song.bin` and put that on with the player:
 
 ```
 python tools/compile_song.py songs/korobeiniki.py song.bin

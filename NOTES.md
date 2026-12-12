@@ -557,6 +557,42 @@ version."
 - **The grid follows the music (12 Dec).** Kuro: "64 rows is longer than brower can shwo - it needs to autoscroll as
   it plays". While playing, the grid scrolls to keep the playing row in the middle. Checked headless: Neon Grid's
   rows 19, 40, 61, then the next pattern's row 18, each on screen.
+- **Committed and pushed** (Kuro: "commit and sync"): `1d28462`. Kuro: "ok so that rocks - tracker works".
+- **Starfield on the board (12 Dec).** Kuro: "lets get starfield onto the microbit and see how it sounds". The board
+  copy of the player with `songs/starfield.bin` as `song.bin`, flashed with `microbit_flash.py`. The board's report
+  (read after a Ctrl-C, Ctrl-D restart: the first one went by while the port came back after flashing): 50 sounds
+  drawn in 2.3 s, 23,296 bytes used by the song and its sounds, 31,376 free. Plays.
+- **Too quiet (12 Dec).** Kuro: "it's... quiet - it's a tinyh speaker - i think our tuned need to be loud".
+  - Why: each voice swings at most 31 of 127 (`LOUDEST`), so four voices at full volume just fit; most of the time
+    the mix uses well under half the range. And Starfield is soft: its rms 28 against the old Korobeiniki's 44.
+  - Tried `set_volume(255)` (the speaker's volume): Kuro: "it is barely audible": no help. (Called the instant the
+    board started, after a Ctrl-D restart, it locked the board up, not even Ctrl-C answered; called just before
+    `audio.play` it's fine. A tiny test program showed `set_volume` itself works.)
+  - Checked on the board: adding frames (`+=`) and scaling (`*= 2.0`) stop at 0 and 255, never wrap round, as
+    our PC copy assumes. So bigger voices are safe: the loudest peaks just get flattened.
+  - Measured with the page's player, `LOUDEST` 31 / 47 / 63 / 80 / 100: at 63 every song is about twice as loud
+    (rms 23-45 -> 45-82), with 1-3% of samples clipped for the new tunes and ~12% for the band's square-heavy ones.
+  - Starfield with `LOUDEST = 63` (and the volume call) flashed for Kuro to hear. Kuro: "it's playig but;... still
+    quioet".
+  - **A loudness test on the board:** four sounds in turn, a number on the LEDs: (1) our samples at the largest
+    swing (0/255), (2) at swing 31, (3) `music.pitch(440)`, (4) `Sound.HELLO`. Kuro: "all sound about the same
+    volume". So the speaker is already as loud as it gets at our swing of 31: bigger samples don't come out
+    louder. **Decided: the player stays as it is** (`LOUDEST = 31`, no `set_volume`; the louder copies were only
+    test copies). Loudness on this speaker comes from brightness (square waves, octaves 4-6, bright bass), and
+    for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
+- **The examples: all 64-row old-school tracks (12 Dec).** Kuro: "example: demo frere jaque - don't need that - and
+  let's remake the canon and koriotetris into proper 64 row veersions".
+  - Frère Jacques and the band's 32-row Korobeiniki and Canon moved to `_to_delete/single_songs/`.
+  - **Korobeiniki** (A minor, bpm 150, 58 s): the tune's notes from the band's track 1 (a band row, an eighth, is
+    2 rows here), arranged: an intro of arpeggio stabs (cut with `EC1`), the A tune (Am Am E Am, Dm C E Am), the A
+    tune again an octave up with an octave flutter (`0C0`), the slow B tune with fades (`A01`), round again. Lead
+    (square 50), arpeggio chords (square 25, duty envelope), octave bass, drums on one channel, snare fills.
+  - **Canon** (D major, bpm 150, 58 s): Pachelbel's ground (a chord every half bar) with arpeggio chords and an
+    octave bass; the variations from the band's track 1 played as a real canon: each new one on track 1 while the
+    last moves to track 2 (V1, V2 over V1, V3 over V2, V4 over V3, V3 up an octave over V4), a breakdown.
+  - Both mostly square waves, so loud: rms 40 and 43 at `LOUDEST` 31. Memory 21.1 and 22.7 KB (fit).
+  - Examples menu: Korobeiniki first; no "Demo" label. `check_tracker.py` same bytes and samples on all;
+    each example opens and plays in the page.
 - **Committed and pushed** (Kuro: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
   `6b18c79`. Both repos' GitHub security protections checked: all the free ones on.
 - **Extras for the single version: visual effects** (Kuro: "if it's hooked up to OLED or LED strips, we can use

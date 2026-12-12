@@ -17,7 +17,9 @@ Kuro (10 Dec): "We're going to park the band version for now. The new focus is t
 
 ### Next (in this order, unless Kuro picks another)
 
-1. [ ] **Louder, with hardware:** the speaker is already as loud as it gets (tested 12 Dec). The sound also goes
+1. [ ] **Try Send to micro:bit and Download .hex on a board** (Kuro): pair once, send, send again after a
+   change (quicker: only what changed), and copy a downloaded `.hex` onto the drive. Online once pushed.
+2. [ ] **Louder, with hardware:** the speaker is already as loud as it gets (tested 12 Dec). The sound also goes
    out on pin 0: try a powered speaker or an amplifier board there, and note what works for the club.
 
 **To watch:** the memory clear-outs (one every ~1.3 s) make one frame a few milliseconds late. The speaker's
@@ -33,8 +35,7 @@ frames unevenly, which showed even in test 2.)
   down, `3` slide to a note), the last effects. A sliding note's pitch changes every tick, so it needs a new loop
   drawn as it moves, which may be too slow for the board: a test of its own first.
 
-4. **Polish the page:** build a ready-to-flash `.hex` in the browser; send it to the board over WebSerial;
-   mute/solo, copy/paste, transpose; a drawn-wave editor.
+4. **Polish the page:** mute/solo, copy/paste, transpose; a drawn-wave editor.
 5. **Help** (Kuro, 11 Dec), for students who've never seen a tracker:
    - trackers explained: rows, channels, patterns, the order list, how time runs down the page;
    - hover help on every button and field;
@@ -55,6 +56,10 @@ frames unevenly, which showed even in test 2.)
      anything shared stays out-of-copyright or our own.
 
 ### Done (the details and Kuro's words are in `NOTES.md`)
+
+- **The page puts the song on a micro:bit (12 Dec):** **Send to micro:bit** (WebUSB, Chrome and Edge: pair once, as
+  MakeCode does) and **Download .hex** (any browser). The hex is MicroPython v2.1.2 + main.py + song.bin, the same
+  byte for byte as `microbit_flash.py` makes. Libraries: the micro:bit Foundation's, in `tracker/lib/`.
 
 - **The tracker on GitHub Pages (12 Dec):** https://mtg101.github.io/Techno-bit/tracker/ (Kuro: "yes put it on github pages"). Served
   from `main` as the files are (`.nojekyll`), so a push updates it.

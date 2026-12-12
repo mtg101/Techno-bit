@@ -25,8 +25,10 @@ player + a song ~61% of the 20 KB of files. Korobeiniki (from the band) is the f
 
 **12 Dec: the tracker page, first version.** `tracker/index.html`: a tracker in the browser (tracks, order list,
 instruments with an editor, sets of instruments, effects explained, play, save and open, a meter). Its sound and
-its `song.bin` are exactly the player's and the compiler's (`single/tools/check_tracker.py`). Next (in
-`PLAN.md`): Kuro tries it; then GitHub Pages.
+its `song.bin` are exactly the player's and the compiler's (`single/tools/check_tracker.py`). Online on GitHub
+Pages (https://mtg101.github.io/Techno-bit/tracker/); opens with Korobeiniki. It puts the song on a micro:bit
+itself: **Send to micro:bit** (WebUSB, pair once) or **Download .hex**, with the micro:bit Foundation's libraries
+(`tracker/lib/`). Next (in `PLAN.md`): Kuro tries sending to a board; then louder, with hardware.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -582,6 +584,28 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **The page puts the song on a micro:bit (12 Dec).** Kuro: "now we need a direct web download to microbit with
+  the tune - for the creatives who just want to make music", then "hey the makecode website just pairs then
+  downloads... can't we do that?" and "plus we need a download hex". So two buttons, at the right of the play row
+  next to the meter:
+  - **Send to micro:bit:** WebUSB (Chrome and Edge), as MakeCode and python.microbit.org do: the first press
+    shows the browser's box to pick the board; after that each press sends straight on. Partial flashing: only
+    the flash pages that changed are sent. A V1 is refused (the player needs the V2's speaker).
+  - **Download .hex:** the same hex as a file, for any browser: copy it onto the MICROBIT drive.
+  - The hex: MicroPython v2.1.2 for V2 (the one `C:\bin\microbit_flash.py` uses) with `main.py` (the player
+    without comments, `board_player.js`) and `song.bin` in its file system. Built by **microbit-fs**; sent by
+    **microbit-connection** (the micro:bit Educational Foundation's libraries, MIT, which python.microbit.org
+    uses), bundled with esbuild into `tracker/lib/microbit_lib.js` (72 KB, one global `MicrobitLib`; still no
+    modules, so the page works from disk). MicroPython's hex is `tracker/lib/micropython_hex.js` (1.2 MB), loaded
+    only on the first send or download. Licences in `tracker/lib/LICENSES.txt`; rebuild steps in tracker/README.md.
+  - Checked: the hex the page builds (headless Chrome, Korobeiniki) sets the same 467,236 bytes of flash as
+    `microbit_flash.py main.py song.bin` makes on the PC, 0 different (compared by memory, not text: MicroPython's
+    own hex uses old-style type 02 address lines, which microbit-fs rewrites as type 04). WebUSB is there on the
+    page from disk too (Chrome counts file:// as secure). Not yet tried: a real send to a board (needs Kuro's click
+    in the browser's box).
+- **Page tests muted (12 Dec).** Kuro: "why does every thing i ask you make some loud sound on my pc?" Headless
+  Chrome still plays out loud: every page test was playing the examples through his speakers. All test scripts
+  now start Chrome with `--mute-audio`; CLAUDE.md says so.
 - **The page opens with Korobeiniki (12 Dec).** Kuro: "page should default to koreobeki example bing loaded". On a
   first visit (nothing kept in the browser) `load()` in `tracker.js` opens the Korobeiniki example instead of an
   empty song; a song kept from an earlier visit still comes back, and **New** still starts empty. Headless Chrome

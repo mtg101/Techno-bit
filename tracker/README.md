@@ -30,19 +30,31 @@ first (1, 2... the others, in the menu's order).
   random numbers).
 - **The meter** (top right): how big the compiled song is, how much of the micro:bit's file space the player and
   song take, and whether the board has the memory to play it.
+- **Send to micro:bit** and **Download .hex** (top right): put the song on a micro:bit (below).
 
 ## Putting a song on the micro:bit
 
-1. **Save song.bin** and **Save player** (`main.py`).
-2. In the [micro:bit Python editor](https://python.microbit.org/), open `main.py`, add `song.bin` to the
-   project, and **Send to micro:bit**.
+You need a **micro:bit V2** (the one with a speaker) and a USB cable.
+
+- **Send to micro:bit** (Chrome or Edge): plug the micro:bit in and press it. The first time, the browser shows a
+  box: pick the micro:bit and press **Connect**. After that, each press sends the song straight on (it remembers
+  the board until you close the page). Only what changed is sent, so a second send is quicker.
+- **Download .hex** (any browser): saves the song as one `.hex` file. Copy it onto the **MICROBIT** drive (drag it
+  there, as you would onto a USB stick): the micro:bit's light flashes while it copies.
+
+Either way, the song starts playing at once. **B** stops it; the reset button on the back plays it again.
+
+The `.hex` holds MicroPython with the player (`main.py`) and the song (`song.bin`) inside (checked byte for
+byte against the flash script we use on the PC). To change the player in the
+[micro:bit Python editor](https://python.microbit.org/) instead: **Save song.bin** and **Save player**, open
+`main.py` there, add `song.bin` to the project, and send it from there.
 
 **Save song.py** saves the song as text (the [song format](../single/docs/song_format.md)): that's the copy to
 keep, and **Open** reads it back.
 
 ## How it's made
 
-Plain HTML and JavaScript, no libraries:
+Plain HTML and JavaScript; the only libraries are the micro:bit Educational Foundation's, for the micro:bit (in [lib/](lib/)):
 
 | File | What it does |
 |---|---|
@@ -53,3 +65,20 @@ Plain HTML and JavaScript, no libraries:
 | [tracker.js](tracker.js) | The page: the grid, the keys, the panels, playing and saving |
 | [board_player.js](board_player.js) | The player for the micro:bit, for **Save player**. Made by [make_editor_copy.py](../single/tools/make_editor_copy.py): don't change it here |
 | [examples.js](examples.js) | The songs in [single/songs/](../single/songs/), for the **Examples** menu. Also made by make_editor_copy.py |
+| [lib/microbit_lib.js](lib/microbit_lib.js) | The libraries python.microbit.org uses: [microbit-connection](https://github.com/microbit-foundation/microbit-connection) (pair with a micro:bit and send it a hex over WebUSB) and [microbit-fs](https://github.com/microbit-foundation/microbit-fs) (put files into MicroPython's hex), bundled into one script |
+| [lib/micropython_hex.js](lib/micropython_hex.js) | [MicroPython v2.1.2 for the micro:bit V2](https://github.com/microbit-foundation/micropython-microbit-v2/releases), as a script. Loaded only when you first send or download |
+| [lib/LICENSES.txt](lib/LICENSES.txt) | Their licences (MIT, and BSD for nrf-intel-hex inside the bundle) |
+
+### The libraries
+
+`lib/microbit_lib.js` is made from [lib/microbit_lib_entry.js](lib/microbit_lib_entry.js) with Node.js, in an
+empty folder:
+
+```
+npm install @microbit/microbit-connection@1.0.3 @microbit/microbit-fs@0.11.0 esbuild
+npx esbuild microbit_lib_entry.js --bundle --format=iife --global-name=MicrobitLib --minify --target=es2020 --outfile=microbit_lib.js
+```
+
+then the header comment from the old `microbit_lib.js` goes back on top. `lib/micropython_hex.js` is
+MicroPython's `.hex` file as one string: `const MICROPYTHON_HEX = "...";`. To change MicroPython's version, change
+it here and in `C:\bin\microbit_flash.py` together, so the two keep making the same hex.

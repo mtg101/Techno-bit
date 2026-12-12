@@ -50,7 +50,9 @@ single/                    the single-board version (one board, MicroPython; the
 tracker/                   the tracker web page for writing single-board songs (index.html: open it in a browser):
                              song.js = compile_song.py in JavaScript, player.js = main.py's sound in JavaScript,
                              sets.js = sets of instruments, tracker.js = the page; board_player.js and
-                             examples.js are made by make_editor_copy.py
+                             examples.js are made by make_editor_copy.py; lib/ = the micro:bit Foundation's
+                             libraries (WebUSB send, files into MicroPython's hex) and MicroPython v2.1.2's hex, for
+                             the page's Send to micro:bit and Download .hex (how to rebuild: tracker/README.md)
 CLAUDE.md, PLAN.md, NOTES.md   for working on the project with Claude: these instructions, what's next, and our
                            running notes (the history)
 _to_delete/                (not part of the project; in .gitignore) things Claude has moved out, for Kuro to

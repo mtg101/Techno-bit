@@ -58,6 +58,8 @@ input, select, button {
 input[type=number] { width: 4.5em; }
 button { cursor: pointer; }
 button:hover { background: #313644; }
+button.board { border-color: var(--vol); }   /* the two buttons that put the song on a micro:bit */
+button:disabled { opacity: 0.5; cursor: wait; }
 input.wrong { border-color: var(--bad); }
 
 main {

@@ -726,6 +726,93 @@ function download(data, name, type) {
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
+// --- To the micro:bit ---
+// The board needs one .hex file: MicroPython with two files inside it, the player (main.py) and the song
+// (song.bin). MicroPython copies them into its file system, and runs main.py when the board starts. The hex
+// is the same, byte for byte, as the one C:\bin\microbit_flash.py makes on the PC. The libraries that build
+// it and send it are the micro:bit Educational Foundation's (lib/: python.microbit.org uses them too).
+
+let usb = null;        // the paired micro:bit (WebUSB: Chrome and Edge only)
+let sending = false;   // a send is under way: a second press waits for it
+
+// Load a script when it's first needed (MicroPython's hex is 1.2 MB: no need to load it to write a song).
+function loadScript(src) {
+    return new Promise((ok, fail) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = ok;
+        s.onerror = () => fail(new Error("couldn't load " + src));
+        document.head.appendChild(s);
+    });
+}
+
+// The song as a .hex for the micro:bit V2, or an error saying what's wrong.
+async function boardHex() {
+    const result = check();
+    if (result.error) throw new Error("fix this first: " + result.error);
+    if (typeof MICROPYTHON_HEX === "undefined") await loadScript("lib/micropython_hex.js");
+    const files = new MicrobitLib.MicropythonFsHex(MICROPYTHON_HEX);
+    try {
+        files.write("main.py", BOARD_PLAYER);
+        files.write("song.bin", result.bin);
+        return files.getIntelHex();
+    } catch (e) {
+        if (/space/i.test(e.message)) {   // "There is no storage space left", "Not enough space for ..."
+            throw new Error("the song is too big for the micro:bit's 20 KB of files (see files % at the top)");
+        }
+        throw e;
+    }
+}
+
+async function saveHex() {
+    try {
+        download(await boardHex(), fileName() + ".hex", "application/octet-stream");
+        status("Saved " + fileName() + ".hex: copy it onto the MICROBIT drive. The song plays when it's copied; " +
+               "B stops it, the reset button on the back plays it again.");
+    } catch (e) {
+        status("Couldn't make the .hex: " + e.message, true);
+    }
+}
+
+async function sendToBoard() {
+    if (sending) return;
+    if (!navigator.usb) {
+        return status("This browser can't send to a micro:bit (Chrome and Edge can): press Download .hex " +
+                      "and copy the file onto the MICROBIT drive instead.", true);
+    }
+    const result = check();   // a song that won't compile: say so before asking for the board
+    if (result.error) return status("Fix this first: " + result.error, true);
+    sending = true;
+    $("send").disabled = true;
+    try {
+        if (!usb) usb = MicrobitLib.createUSBConnection();
+        if (usb.status !== "Connected") {
+            status("Pick your micro:bit in the box the browser shows (the first time only)…");
+            await usb.connect();
+        }
+        status("Making the .hex…");
+        const hex = await boardHex();
+        await usb.flash(async version => {
+            if (version !== "V2") throw new Error("this micro:bit is a V1: the player needs a micro:bit V2 (it has a speaker)");
+            return hex;
+        }, {
+            partial: true,   // send only what changed since last time: quicker
+            progress: (stage, done) => {
+                if (done !== undefined) status("Sending to the micro:bit… " + Math.round(done * 100) + "%");
+            },
+        });
+        status("Sent: the micro:bit is playing " + (song.title || "the song") +
+               ". B stops it, the reset button on the back plays it again.");
+    } catch (e) {
+        if (e.code === "no-device-selected") status("No micro:bit picked: nothing sent.");
+        else status("Couldn't send it: " + e.message + ". Check the USB cable, close any other page using the " +
+                    "micro:bit (python.microbit.org, MakeCode), and try again, or use Download .hex.", true);
+    } finally {
+        sending = false;
+        $("send").disabled = false;
+    }
+}
+
 function fileName() {
     return (song.title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "song");
 }
@@ -807,6 +894,8 @@ function setUp() {
         download(BOARD_PLAYER, "main.py", "text/plain");
         status("Saved main.py: the player. Put it on the micro:bit with song.bin.");
     };
+    $("send").onclick = sendToBoard;
+    $("savehex").onclick = saveHex;
 
     $("playsong").onclick = () => startPlayback("song");
     $("playpattern").onclick = () => startPlayback("pattern");

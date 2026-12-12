@@ -586,6 +586,10 @@ version."
   first visit (nothing kept in the browser) `load()` in `tracker.js` opens the Korobeiniki example instead of an
   empty song; a song kept from an earlier visit still comes back, and **New** still starts empty. Headless Chrome
   with a fresh profile: Korobeiniki loaded (song.bin 4,503 bytes), the rest of the page test passed, no errors.
+  Then Kuro: "https://mtg101.github.io/Techno-bit/tracker/ is empty tune": his browser had kept the empty song from
+  his first visit, and a kept song came back first. Now a kept song comes back only if something is written in it
+  (`hasCells`); an empty one gives way to Korobeiniki. Tested headless: fresh, Korobeiniki; empty song kept,
+  Korobeiniki; a song with one note kept, that song.
 - **The tracker on GitHub Pages (12 Dec).** Kuro: "yes put it on github pages". Pages switched on for the repo,
   served from `main`, `/`, with an empty `.nojekyll` so GitHub serves the files as they are (no Jekyll build: our
   docs could trip it, and the page needs none). The tracker: https://mtg101.github.io/Techno-bit/tracker/ (the site's root has no page

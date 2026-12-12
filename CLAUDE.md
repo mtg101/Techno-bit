@@ -174,7 +174,8 @@ in the browser that edits, plays and saves our songs, online at https://mtg101.g
 a push updates it). Its `song.js` and `player.js` are JavaScript copies of
 `compile_song.py` and the player's sound: **change them together** with the Python, then run
 `python tools/check_tracker.py` (from `single/`: same bytes, same samples). Test the page headless (Chrome
-`--headless=new` driven over its debugging port), never on Kuro's screen. Next, in `PLAN.md`. Listening tests for Kuro go on a local
+`--headless=new --mute-audio` driven over its debugging port), never on Kuro's screen and never out loud: headless
+Chrome still plays through the PC's speakers. Next, in `PLAN.md`. Listening tests for Kuro go on a local
 web page (players, questions, a copy-answers button). The band's next ideas (a tune-making app, NeoPixel strips)
 wait under "Parked" in `PLAN.md`. The one-off scripts that generated each tune's `.xm` were not kept: the `.xm`
 files in `band/mods/` are the master copies.

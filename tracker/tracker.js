@@ -90,10 +90,16 @@ function scheduleSave() {
     meterTimer = setTimeout(renderMeter, 300);
 }
 
+// Has anything been written in the song's patterns?
+function hasCells(s) {
+    return Object.values(s.patterns).some(p => p.some(row => row.some(cell => !Song.isEmptyCell(cell))));
+}
+
 function load() {
     try {
         const saved = JSON.parse(localStorage.getItem(STORE));
-        if (saved && saved.song && saved.song.order && saved.song.patterns) {
+        // A kept song comes back, unless nothing was ever written in it.
+        if (saved && saved.song && saved.song.order && saved.song.patterns && hasCells(saved.song)) {
             song = saved.song;
             view.octave = saved.octave || 4;
             view.step = saved.step === undefined ? 1 : saved.step;

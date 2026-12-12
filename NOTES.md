@@ -393,6 +393,8 @@ version."
     ms); longest wait 9.5 ms (as test 6's 9.6-9.8), 159 waits over 6.5 ms. To watch.
   - Not tried yet: adding `song.bin` in python.microbit.org (its source says non-`.py` files are added and
     flashed, just not opened).
+- **Plan tidied (12 Dec):** Kuro: "oh come on - plan - 1 is all done". The finished effects and fitting work moved
+  from "Next" to "Done"; pitch slides are now Next item 1. From now on finished steps go to "Done" straight away.
 - **Committed and pushed** (Kuro: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
   `6b18c79`. Both repos' GitHub security protections checked: all the free ones on.
 - **Extras for the single version: visual effects** (Kuro: "if it's hooked up to OLED or LED strips, we can use

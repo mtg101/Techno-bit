@@ -17,22 +17,9 @@ Kuro (10 Dec): "We're going to park the band version for now. The new focus is t
 
 ### Next (in this order, unless Kuro picks another)
 
-1. [ ] **Effects in the player.** One small test song per effect, checked on the PC, then on a board.
-   - [x] The player counts **ticks** (`speed` a row), as `.xm` does; with no effects it plays exactly as before
-         (12 Dec).
-   - [x] The effects that act at one moment (12 Dec): `B` jump, `C` set volume, `D` pattern break, `F` speed/bpm,
-         `EC` note cut, `ED` note delay. On a board: no slower than before. Waiting for Kuro's ears.
-   - [x] Effects that change a note while it plays (12 Dec): volume slide (`A`) and arpeggio (`0`; the chord's
-         other notes are drawn before the song starts). On a board: works. Kuro: "yeah sound good".
-   - [ ] Pitch slides (`1`, `2`, `3`): a sliding note needs a new loop drawn as it moves, which may be too slow.
-         A test of their own first.
-   - [x] **The player didn't fit any more** (12 Dec: 101% of the board's 20 KB with the example song). Fixed
-         with tabs: the board copies are indented with a tab a level instead of 4 spaces (Kuro: "tabs yes"),
-         both `single/tools/make_editor_copy.py` and our flasher. Now 83%.
-   - [x] **Songs compiled for the board** (12 Dec; Kuro: "damn so little memory. Maybe we 'compile' our text
-         file song into something more compact?", then "yep" to packed bytes): `single/tools/compile_song.py`
-         checks `song.py` and packs it into `song.bin` as `.xm` packs patterns (~0.5 KB a 64-row pattern instead
-         of 4.4); the player reads `song.bin`. Player + example song: 58% of the board's 20 KB.
+1. [ ] **Pitch slides** (`1` up, `2` down, `3` slide to a note): the last effects. A sliding note's pitch changes
+   every tick, so it needs a new loop drawn as it moves, which may be too slow for the board. A test of its own
+   first, on the PC, then on a board.
 2. [ ] **Instruments defined by the song, like a tracker file** (Kuro, 12 Dec: "we want the song to be able to
    define its own instruments, just like tracker files"). In format v1 a song's instrument only picks a sound the
    player already knows (`square`, `kick`, `snare`, `hat`), and the drums are drawn by code in the player.
@@ -52,9 +39,8 @@ Kuro (10 Dec): "We're going to park the band version for now. The new focus is t
    size, the memory (each pattern takes ~1.5 KB of RAM once read) and how the player copes with a busy song.
 4. [ ] **The tracker web page** (GitHub Pages): a grid of 4 channels, 1-256 rows a pattern (as in the format),
    tracker keyboard, order list, `bpm` and `speed`; a preview that sounds like the board (a JavaScript copy of
-   the player: same sample rate, bit depth and mixing); save the song as `song.py` and compiled as `song.bin` (a JavaScript copy of `compile_song.py`), and download
-   the player; a
-   meter that warns when a song won't fit. It comes after 1-3 because its preview copies whatever the player does.
+   the player: same sample rate, bit depth and mixing); save the song as `song.py` and compiled as `song.bin` (a JavaScript copy of
+   `compile_song.py`), and download the player; a meter that warns when a song won't fit. It comes after 1-3 because its preview copies whatever the player does.
 
 **To watch:** the memory clear-outs (one every ~1.3 s) make one frame up to 8.8 ms late. The speaker's frames in
 hand cover that now, but a busier song (effects, envelopes) could tip it over. The fix if so: small clear-outs of
@@ -95,9 +81,15 @@ song once the arpeggio's per-tick work came in.
   text file that follows `.xm` (rows, `bpm` + `speed`, the full cell: note, instrument, volume, effect), kept in
   `song.py` as a string so python.microbit.org can open it. The player (`single/player/main.py`) reads it and
   plays notes, note-offs, instruments and the volume column. Kuro: "sounds good".
-- **Fitting the board (12 Dec):** `single/tools/make_editor_copy.py` makes `single/player/editor/` (no comments,
-  same line numbers) for python.microbit.org; `C:\bin\microbit_flash.py main.py song.py` strips comments itself
-  when the files don't fit.
+- **Effects (12 Dec), all but the pitch slides:** the player counts ticks (`speed` a row), as `.xm` does, and
+  plays `0` arpeggio, `A` volume slide, `B` jump, `C` set volume, `D` pattern break, `F` speed/bpm, `EC` note cut,
+  `ED` note delay. Each checked with its own test song on the PC, then heard on a board. Kuro: "sounds good",
+  "yeah sound good".
+- **Fitting the board (12 Dec):** songs are compiled: `single/tools/compile_song.py` checks `song.py` and packs it
+  into `song.bin` as `.xm` packs patterns (~0.5 KB a 64-row pattern instead of 4.4), and the player reads
+  `song.bin`. The player goes on the board without comments and indented with tabs: `single/tools/
+  make_editor_copy.py` makes `single/player/editor/` for python.microbit.org, and `C:\bin\microbit_flash.py
+  main.py song.bin` does the same by itself when files don't fit. Player + example song: 58% of the 20 KB.
 
 ### Possible extras: visual effects on an OLED or LED strips
 

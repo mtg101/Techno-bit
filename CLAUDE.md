@@ -142,8 +142,9 @@ and Drunken Sailor candidates, Arirang (K-pop style; dropped Dec 2026).
 
 ## Where things stand
 
-See `PLAN.md`. In short (10 Dec 2026): the band's six tunes are tested on the real boards, and the band is parked.
-The focus is the single-board MicroPython player: phase 1 is a small test program on a real board (MicroPython
-version, whether `AudioFrame`s add, free memory, gaps between steps), and it decides how far the rest goes. The
+See `PLAN.md`. In short (12 Dec 2026): the band's six tunes are tested on the real boards, and the band is parked.
+The focus is the single-board MicroPython player: phase 1 passed (12 Dec: `single/test_6_four_voices.py` plays 4
+voices cleanly; notes are exact loops started by a song clock, drums are one-shots); next is phase 2, the song
+format. Listening tests for Kuro go on a local web page (players, questions, a copy-answers button). The
 band's next ideas (a tune-making app, NeoPixel strips) wait under "Parked" in `PLAN.md`. The one-off scripts that generated each tune's `.xm` were not kept: the
 `.xm` files in `band/mods/` are the master copies.

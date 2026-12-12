@@ -7,15 +7,35 @@ This is different from [the band](../band/), where each micro:bit plays one trac
 sounds into one, so this version is written in MicroPython (for example in the editor at
 [python.microbit.org](https://python.microbit.org/)).
 
-**Where things stand:** just starting. The first step is a small test program on a real board, to find out whether
-the micro:bit can mix 4 voices fast enough and with enough memory to spare. The plan is in [PLAN.md](../PLAN.md).
+**Where things stand:** the micro:bit can do it. Test 6 plays 4 voices (lead, bass, harmony and drums) cleanly,
+with plenty of memory to spare. Next is deciding how a song is stored. The plan is in [PLAN.md](../PLAN.md).
+
+## How it works, in short
+
+- The speaker plays 7,812 samples (numbers from 0 to 255) a second, handed to it 32 at a time in an
+  `AudioFrame`. 128 is silence.
+- **A note** is a short loop of samples that holds a whole number of the note's cycles (A4: 71 samples hold 4
+  cycles). The player reads 32 samples at a time from it and goes round and round, so a note can be held as long as
+  you like.
+- **A drum** is a "one-shot": its whole sound, drawn once (a kick's falling pitch, a snare's fading noise), played
+  through once.
+- **Mixing:** each frame, the voices' 32 samples are added together.
+- **The song clock:** every note starts where it would be if it had been playing since the song began. Otherwise two
+  voices playing the same note can start half a cycle apart and cancel each other out.
 
 ## The tests
 
-| Test | What it finds out |
-|---|---|
-| [test_1_board.py](test_1_board.py) | No sound yet: which MicroPython is on the board, how much memory is free, what an `AudioFrame` (a list of sound samples) can do, and how fast plain Python can mix 4 voices |
+Each test taught us something, so they're kept in order:
+
+| Test | What it tries | What we found |
+|---|---|---|
+| [test_1_board.py](test_1_board.py) | No sound yet: which MicroPython is on the board, how much memory is free, what an `AudioFrame` can do, how fast mixing is | Adding frames is about 20 times faster than plain Python: fast enough for 4 voices |
+| [test_2_two_voices.py](test_2_two_voices.py) | A lead and a bass playing Korobeiniki together | Steady, no gaps, but long notes click every step, like a drum |
+| [test_3_held_notes.py](test_3_held_notes.py) | Held notes that jump back to a "loop point" | Works for some notes, not others (B4 is 18% out) |
+| [test_4_phase_table.py](test_4_phase_table.py) | Each note drawn starting at many points in its cycle | A rough wobble you can hear |
+| [test_5_exact_loops.py](test_5_exact_loops.py) | Exact loops and the song clock | Clean |
+| [test_6_four_voices.py](test_6_four_voices.py) | 4 voices: lead, bass, harmony and drums | Clean, with 49 KB of memory to spare |
 
 To run one: open [python.microbit.org](https://python.microbit.org/), load the file (**Open...**), plug in a
-micro:bit V2 and **Send to micro:bit**, then **Show serial** to read what it prints. It also scrolls a short summary
-across the LEDs.
+micro:bit V2 and **Send to micro:bit**, then **Show serial** to read what it prints. Tests 2-6 play through the
+speaker; the LEDs show which part is playing.

@@ -3,7 +3,7 @@
 What's next, in order. When a step is done, tick it here and note it in `NOTES.md`, which is the history of what
 we decided and why; this file only looks forward.
 
-Last updated: 10 December 2026.
+Last updated: 12 December 2026.
 
 ---
 
@@ -41,23 +41,31 @@ each note's samples once and keep them (about 0.8 KB per note per voice).
 
 ### Phase 1: the player test (do this first: it decides how far the rest can go)
 
-- [ ] **One small MicroPython test file** that prints, on a real board (written 10 Dec as
-      `single/test_1_board.py`; waiting for Kuro's run on a board):
+- [x] **One small MicroPython test file** that prints, on a real board (`single/test_1_board.py`; run on a
+      board 12 Dec: v2.1.2, ~60 KB free, frames add and scale, mixing 4 voices the frame way takes ~3.5 ms per
+      100 ms step, by hand ~71 ms; details in `NOTES.md`. Drawing time and gaps are left for the next test):
   - the MicroPython version;
   - whether `AudioFrame`s can be added (`+`) and scaled (`*`). (The source says yes, in every version, though
     it isn't documented; but a frame is always 32 samples, so we mix about 25 frames per step. Without it,
     mixing falls back to slow Python loops and maybe only 2-3 voices);
   - the free memory (`gc.mem_free()`) after the notes are drawn;
   - per step: how long drawing and mixing took, and whether there was a gap between steps.
-- [ ] 2 voices (bass and a square lead) from a pattern written into the program; then 4.
 - [x] **Which MicroPython to use: v2.1.2**, the newest release (Oct 2023). Done 10 Dec: `C:\bin\uflash.bat`
       runs our own `C:\bin\microbit_flash.py`, which flashes with v2.1.2 (uflash itself only puts a 2021 beta
       on); a board flashed from VS Code says `release='2.1.2'`.
-- [ ] Feed `audio.play` from a generator (a function that hands over one step's frame at a time) so steps follow
-      on without a gap or click.
-- [ ] Carry the remainder: samples per step are rarely a whole number, so carry the leftover from step to step so
-      the tempo doesn't drift.
-- [ ] **Pass:** 64 sixteenth-note rows at 150 BPM, 4 voices, no gaps on a real board, memory to spare.
+- [x] 2 voices from a pattern written into the program (test 2, 12 Dec): steady, no gaps, but held notes
+      "sounded like drums" (a click each step where a held note restarted its cycle).
+- [x] Held notes without the click, and two voices on the same note without cancelling (12 Dec): loop points
+      (test 3) and a phase table (test 4) didn't work; **exact loops + a song clock** (test 5) did: "sounds clean,
+      no hiccups", 3 KB for 9 notes.
+- [x] Feed `audio.play` from a generator, one frame at a time (tests 2-6).
+- [x] Carry the remainder: steps of 24 or 25 frames, counted in quarter-samples, so the tempo never drifts.
+- [x] **Pass (12 Dec): 64 sixteenth-note rows at 150 BPM, 4 voices, no gaps on a real board, memory to spare.**
+      Test 6 (`single/test_6_four_voices.py`): lead, bass, harmony and drums (one-shot kick, snare, hat); 6.8 KB
+      of sounds, 49 KB free. Kuro: "no hiccups, and it sounded good enough for now".
+      To watch: the memory clear-outs (one every ~1.3 s) make one frame up to 8.8 ms late; the speaker's frames
+      in hand cover that now, but a busier song could tip it over. The fix if so: small clear-outs of our own
+      at safe moments.
 
 ### Later phases (only once phase 1 passes)
 

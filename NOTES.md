@@ -8,7 +8,12 @@ Last updated: 10 December 2026.
 
 ---
 
-## Summary: where we are (10 Dec)
+## Summary: where we are (12 Dec)
+
+**12 Dec: phase 1 passes.** One micro:bit plays 4 voices (lead, bass, harmony, drums) cleanly: notes are
+**exact loops** (a short run of samples holding a whole number of cycles), started by a **song clock** (so two
+voices on the same note never cancel), drums are one-shots; tests 1-6 in `single/`. Details below, from
+"Test 1 run on a board".
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -66,6 +71,139 @@ version."
   plan updated, and a parked idea there: a repo of their own for the PC's micro:bit tools.
   **Tried on the board:** Kuro: "i flashed from the breadboard project and it works". Over USB the board said
   `release='2.1.2'` (built 2023-10-30), holding one file, `main.py`, 8,186 characters (= `strips.py`).
+- **Test 1 run on a board (12 Dec).** Kuro: "yes, flash it and read the results". Claude flashed
+  `single/test_1_board.py` with `C:\bin\microbit_flash.py` (drive F:, "Flashed OK"), then read the output over
+  USB serial (COM10), using Ctrl-C + Ctrl-D to run it again. The board drops characters from its serial text, so it
+  was run 3 times and read across the runs (every number agreed). Results:
+  - MicroPython **2.1.2** (built 2023-10-30, MicroPython v1.18 underneath).
+  - Memory: **60,576 bytes free** at the start (4,064 used); 55,696 at the end.
+  - `AudioFrame`: always **32 samples**; no `duration=` and no `get_rate()` (as the source said).
+    `a + b` = 172, `a - b` = 228, `a * 0.5` = 164 for a = 200, b = 100: exactly as the source said (distance
+    from 128, capped 0-255). So `+` **doesn't divide**: the voices must be drawn quiet enough (or scaled) that 4
+    added together don't clip.
+  - Mixing 4 voices the frame way (copy + 3 `+=`, 25 frames): **about 3.3-3.8 ms per 100 ms step**, about 0.13-0.15
+    ms per frame (one is needed every 4.1 ms). Plenty of room.
+  - Mixing by hand in plain Python: **about 71 ms per step**. Most of the step, before drawing anything: too slow.
+  - So the frame way is the way. Not measured yet: how long drawing a note's samples takes, and whether steps
+    play without a gap (needs sound: the next test).
+- **Test 2, two voices with sound (12 Dec): `single/test_2_two_voices.py`.** Kuro: "yes, write it and flash it
+  when done". The first 4 bars of Korobeiniki (traditional), 64 sixteenth steps at 150 BPM, played twice: a square
+  lead and a pumping octave bass, each drawn once as 25 frames (800 samples) at 128 +- 60, so two never clip.
+  Mixed per frame (copy lead, `+=` bass) into two output frames used in turn, handed to `audio.play` by a
+  generator; the step length kept exact by counting quarter-samples (3125 a step, 128 a frame: 24 or 25 frames).
+  Results on the board (serial clean this time):
+  - 8 notes drawn in 248 ms (about 31 ms a note), using 11,776 bytes; 47,152 free after.
+  - 3,125 frames played: exactly right (128 steps x 781.25 samples / 32). Playing took 12,719 ms for a 12.8 s
+    tune: `audio.play` probably returns while the last frames are still in its buffer (not checked).
+  - Longest time making a frame: 0.65 ms (of 4.1 ms). Longest wait between the speaker's asks: 7.1 ms; more than
+    one frame's 4.1 ms, but frames are buffered, so not necessarily a gap: the ears decide. ~1.3 KB was allocated
+    while playing (probably a `range` per step), so a garbage collection may be behind that 7.1 ms.
+  - Run again: the same numbers (7.1 ms longest wait again, so something regular, not a one-off).
+  - Kuro listened: "beat steady, no stutter or gaps, clicks? don't think so - just sounded like drums during the
+    long notes". The "drums" are probably the expected clicks: a held note restarts its cycle every step
+    (100 ms), and a tick 10 times a second sounds like a hi-hat. To confirm by ear and fix (see `PLAN.md`).
+- **Test 3, loop points for held notes (12 Dec): `single/test_3_held_notes.py`.** Kuro: "yes, write test 3 and
+  flash it". Plays the 4 bars twice the old way (LEDs "1"), then twice with held notes carrying on and looping
+  back at a loop point (LEDs "2"). The playing loop now uses `while`, not `range()`.
+  - Memory used while playing: **160 bytes** (test 2: ~1.3 KB). But the longest wait between the speaker's asks
+    is still ~7.2 ms, so that wasn't garbage collection: it's in the audio system, and Kuro heard no gaps.
+  - First run: the closest loop point, any length. B4 picked frame 24, a 1-frame loop: a 2.2% jump 244 times a
+    second, so it would be out of tune. Changed to loops of at least 8 frames (`LOOP_MIN`): then B4 is 18.3% off,
+    D5 5.7%, E3 7.7% (E4, C5, E5 0.1-0.2%).
+  - Worked out on the PC for every note C3-B6: with 25 frames, many notes have no good loop point. A clean loop
+    (within 1%) needs 25 frames for 15 notes, but 60-90 frames (~3-4 KB each) for many others, and never for D3,
+    F3, C6. The trouble is a frame is always 32 samples: notes whose cycle nearly fits a frame a whole number of
+    times (B4 is 2.02 cycles a frame) have frame starts that hardly move through the cycle.
+  - So loop points look like the wrong tool here. The idea to try next: a **phase table** (see `PLAN.md`).
+- **Test 4, the phase table (12 Dec): `single/test_4_phase_table.py`.** Kuro: "yes, write test 4 with the phase
+  table and flash it". Each note is drawn as one frame per starting phase, about one per sample in its cycle
+  (at most 32: E3 and A3 get 32, E5 12, F#5 11). Each voice keeps its phase (0-65535) and moves it on by
+  `step x 32` every frame; the frame played is the one starting nearest the phase. Parts: 1 = the old way, 2 = the
+  phase table, 3 = B4, D5, F#5 held 1.6 s each over a held E3.
+  - Simulated on the PC first, for every note C3-B6 over 2 s: the wave's edges land on average less than half a
+    sample from a perfect square wave's (worst 0.49, D3), and the error doesn't grow.
+  - On the board: 9 notes in 222 ms, **10,016 bytes** (test 3: 11,904 for 8), 47,552 free; frames made in at most
+    0.86 ms; 176 bytes used while playing; frame counts exact. The ~7.1 ms longest wait is still there in every part.
+  - Serial: right after flashing, one read got only "soft reboot" and then the port went silent (not even Ctrl-C);
+    flashing again and reading from boot got everything. Unexplained; the program itself is fine.
+  - Kuro listened: "2 sounded better than 1 but had a could of glithces, 3 was just noise"; then, after a replay:
+    "first pattern is fine, when it repeast it glitches... end of 2nd bar and of 4th?"
+  - Part 3 rendered on the PC exactly as the board makes it, against a perfect square wave at 7,812.5 Hz: the
+    phase table's difference is 13-19% of the signal for B4, D5, F#5 and 6% for E3. The table's frames start up to
+    half a step from the true phase, so edges wobble by about a sample, in a pattern repeating 244 times a second.
+    Two WAVs made for Kuro to compare (table vs perfect), in Claude's scratchpad (not kept).
+  - Part 2 (both passes) rendered on the PC: the end of bar 2 (steps 30-31) is identical in both passes; the end
+    of bar 4 (step 62, held lead A4 + struck bass A4) is a little louder in pass 2, not cancelled. So the maths
+    gives no glitch there.
+  - The board now writes down each long wait (pass, step). Waits of 5-6 ms are normal: the speaker's asks come
+    unevenly and average 4.1 ms. Over 6.5 ms (`LONG_WAIT`): about 20 a part, scattered evenly through both passes
+    and all three parts, never over 7.2 ms, nothing special at the end of bars 2 and 4. So the waits don't explain
+    the glitches either.
+  - Kuro on the PC WAVs: table "jarring - not nice to listen to"; perfect "rough but i get it"; part 2 rendered on
+    the PC "has the glitches i heard in it". So the glitches come from the maths, not the board. But per step the
+    two passes are equally wrong (1,295 wrong lead samples in each), so nothing happens only in pass 2: most
+    likely the glitches are the table's roughness on held notes, noticed more the second time.
+  - Why the table is so bad with square waves: a frame starting a fraction of a sample off puts samples on the
+    wrong side of the wave's jump, each wrong by the wave's full height. A smoother wave suffers far less.
+  - Five versions rendered on the PC for Kuro to compare (part 2 then part 3): A square perfect, B square table
+    (now), C square table with twice the frames, D "soft" square (only the harmonics under half the sample rate,
+    "band-limited") perfect, E soft square table. Difference from their own perfect version: B 11.7%, C 5.3%
+    (double memory), E 3.7% (same memory as B).
+  - Kuro: "all the non perfect ones gltich in the same way". So the glitches are the phase table itself: its error
+    isn't random but rises and falls in the same pattern inside every note (e.g. always worst at frame 17 of a
+    bass A4), whatever the wave or the number of frames. The phase table is dropped.
+  - **New idea: exact loops.** Per note, find a short run of samples holding almost exactly a whole number of
+    cycles (A4: 71 samples = 3.999 cycles), store it plus 32 more samples, and read each frame from a position
+    that moves on 32 and wraps at the loop's end. On the PC: every note tried loops within 0.3% of a cycle, pitch
+    within 1.6 cents (C3, the worst), at most ~270 bytes a note. Rendered F (hard square) and G (soft square) for
+    Kuro. To check on the board: can `AudioFrame.copyfrom` read from a `memoryview` at a position, and without
+    making garbage.
+  - Kuro: "i'm only half paying attention here as I work on the CCp porjetc - so show me tests as a local webpage
+    or something". The listening test is now one local page (players, questions, a copy-answers button).
+  - Kuro: "wait up - the perfects have the gltch too". So a "find the glitch" page: play a version, press
+    Glitch! (or G); it shows live which pass/bar/step is playing and notes it. Kuro's presses, all versions:
+    pass 2, bar 2 around step 4 and bar 4 around steps 12-15 ("F wasn't as glitchy as the others").
+  - **Found: two voices on the same note cancelling.** Pass 2, step 18: the lead holds A4 and the bass strikes A4
+    exactly half a cycle out, so they cancel: loudness 15 instead of 74. Pass 1 is fine because steps alternate
+    24 and 25 frames, and in pass 2 that falls one frame differently (32 samples = 1.8 cycles of A4), so the
+    same two notes meet at a different point in their cycles. Not the phase table at all: every version had it.
+  - **Fix: a song clock.** Every note starts where it would be if it had been playing since the song began
+    (with exact loops: position = samples so far in the song, mod the loop length). Two voices on the same note
+    are then always in step and add up; octaves line up too. On the PC (H): steps 18, 58, 62 equally loud in both
+    passes (120 = two voices), and no sounding step quieter than one voice (60).
+  - Kuro's second round of presses: ~8.7 s and ~12.25 s. Allowing ~0.45 s reaction time, both glitches match:
+    pass 2 step 18 (8.2 s, loudness 15 instead of 74) and **step 54** (11.8 s, the same: lead holding A4, bass
+    striking A4, loudness 15 instead of 74). In H both are 120 in both passes.
+  - Kuro on H: "h sounds clean".
+- **Test 5, exact loops + song clock on the board (12 Dec): `single/test_5_exact_loops.py`.** Each note: the
+  loop length (32-400 samples) closest to a whole number of cycles, drawn with whole-number maths (sample i is high
+  when `(i x cycles) % length` is in the first half), 32 extra samples on the end; read each frame with
+  `copyfrom(memoryview[at:at+32])`; the bass goes through a spare frame because `+=` needs a frame. Checked on the
+  PC first with a pretend `audio` module: part 1 is H, sample for sample (100,000 samples).
+  On the board:
+  - `copyfrom` takes a memoryview slice and copies the right samples.
+  - 9 notes in 249 ms using **3,120 bytes** (phase table: 10,016); 53,136 free.
+  - But each slice is a new 32-byte object: 2 a frame = ~15.6 KB of garbage a second, so MicroPython clears it
+    out by itself every ~3.4 s. A clear-out took 2.4 ms in the quick check; while playing, 4 frames in part 1
+    took over 2 ms, the worst **6.8 ms** (a frame lasts 4.1 ms), with the longest wait 8.1 ms. Might be audible
+    as a hiccup every few seconds: waiting for Kuro's ears.
+  - Run again: the same (4 slow frames in part 1, worst 6.7 ms). Kuro: "sounds clean, no hiccups". So the
+    speaker's few frames in hand cover a clear-out. **Holding notes is solved: exact loops + song clock.** With 4
+    voices there'll be twice the garbage (clear-outs every ~1.7 s) and more work per frame: to watch.
+- **Test 6, four voices with drums (12 Dec): `single/test_6_four_voices.py`.** Kuro: "with drums, write test 6
+  and flash it". Lead (38), bass (38), harmony stabs on the off-beats (20: G4, E4, G#4, E4, checked against the
+  melody for semitone rubs), drums (28): 124 together, so no clipping. Drums are one-shots drawn once: kick = a
+  square wave falling 180 -> 45 Hz over 0.12 s, fading; snare = 0.1 s of fading noise; hat = 0.04 s. Kick on
+  the beats, snare on 2 and 4, hats on the off-beats. The four voices are mixed in a `while` loop (voice 0
+  copied, 1-3 through a spare frame and `+=`). On the PC (pretend `audio`): 3,125 frames, no clipping (10-249).
+  On the board:
+  - 15 sounds drawn in 852 ms using 6,784 bytes; 49,376 free.
+  - 10 frames over 2.5 ms (the clear-outs, about one every 1.3 s), the worst **8.8 ms**; longest wait 9.6-9.8 ms.
+    Worse than test 5 (6.8 ms): waiting for Kuro's ears.
+  - The serial went silent again right after flashing (as in test 4); flashing again and reading from the start
+    worked, and after that a restart over serial worked too.
+  - Kuro: "no hiccups, and it sounded good enough for now". **Phase 1 passes** (64 sixteenth-note rows at 150
+    BPM, 4 voices, no gaps on a real board, memory to spare). Next: phase 2, the song format.
 - **Committed and pushed** (Kuro: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
   `6b18c79`. Both repos' GitHub security protections checked: all the free ones on.
 - **Extras for the single version: visual effects** (Kuro: "if it's hooked up to OLED or LED strips, we can use

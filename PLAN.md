@@ -17,42 +17,28 @@ Kuro (10 Dec): "We're going to park the band version for now. The new focus is t
 
 ### Next (in this order, unless Kuro picks another)
 
-1. [ ] **Pitch slides** (`1` up, `2` down, `3` slide to a note): the last effects. A sliding note's pitch changes
-   every tick, so it needs a new loop drawn as it moves, which may be too slow for the board. A test of its own
-   first, on the PC, then on a board.
-2. [ ] **Instruments defined by the song, like a tracker file** (Kuro, 12 Dec: "we want the song to be able to
-   define its own instruments, just like tracker files"). In format v1 a song's instrument only picks a sound the
-   player already knows (`square`, `kick`, `snare`, `hat`), and the drums are drawn by code in the player.
-   Instead, the song describes each sound itself, the way an `.xm` carries its own samples:
-   - **a wave:** square (with duty), triangle, saw, noise, or a drawn wave (a list of about 32 numbers);
-   - **envelopes:** lists of points for volume, pitch, arpeggio and duty, one point per tick (as in `.xm`, where
-     `speed` is ticks per row). So a kick becomes "a square wave whose pitch falls fast and whose volume fades",
-     written in the song, not in the player;
-   - **the player has no sounds built in:** it only knows how to draw waves and follow envelopes;
-   - **presets** (Kuro, 11 Dec) become ready-made instrument definitions that the tracker page drops into a song:
-     drum kits (kick, snare, hats, crash...), and melody instruments named after real ones (trumpet, piano,
-     guitar...) "even if they're not very like it". Many more than these examples.
-   This changes the format (version 2): first settle with Kuro how an instrument is written in
-   `single/docs/song_format.md`, then the player.
-3. [ ] **A real song.** A whole tune (out of copyright), several patterns long: compiled, about 0.5 KB a
-   pattern, and about 8 KB of the board's files are free beside the player, so ~16 different patterns. Checks the
-   size, the memory (each pattern takes ~1.5 KB of RAM once read) and how the player copes with a busy song.
-4. [ ] **The tracker web page** (GitHub Pages): a grid of 4 channels, 1-256 rows a pattern (as in the format),
-   tracker keyboard, order list, `bpm` and `speed`; a preview that sounds like the board (a JavaScript copy of
-   the player: same sample rate, bit depth and mixing); save the song as `song.py` and compiled as `song.bin` (a JavaScript copy of
-   `compile_song.py`), and download the player; a meter that warns when a song won't fit. It comes after 1-3 because its preview copies whatever the player does.
+1. [ ] **The tracker web page** (GitHub Pages): a grid of 4 channels, 1-256 rows a pattern (as in the format),
+   tracker keyboard, order list, `bpm` and `speed`; a preview that sounds like the board (a JavaScript copy of the
+   player: same sample rate, bit depth and mixing); save the song as `song.py` and compiled as `song.bin` (a
+   JavaScript copy of `compile_song.py`), and download the player; a meter that warns when a song won't fit. It
+   comes after the player because its preview copies whatever the player does.
 
-**To watch:** the memory clear-outs (one every ~1.3 s) make one frame up to 8.8 ms late. The speaker's frames in
-hand cover that now, but a busier song (effects, envelopes) could tip it over. The fix if so: small clear-outs of
-our own at safe moments. With effects (12 Dec): the longest wait between the speaker's asks reached 9.5 ms with
-the three-pattern demo (test 6: 9.6-9.8 ms, no hiccups heard), and waits over 6.5 ms went from ~40 to ~160 a
-song once the arpeggio's per-tick work came in.
+**To watch:** the memory clear-outs (one every ~1.3 s) make one frame a few milliseconds late. The speaker's
+frames in hand cover that so far (the longest gap between frames, 9.8 ms with instruments, is about what test 6 had
+with no hiccups), but a busier song could tip it over. The fix if so: small clear-outs of our own at safe moments.
+Measured on a board (12 Dec, with instruments): a tick's work averages 0.9 ms of its 16.7 ms, at most 4 ms; the
+song plays in exact real time. (The count of "waits over 6.5 ms" isn't a sign of lateness: the speaker asks for
+frames unevenly, which showed even in test 2.)
 
 ### After that
 
-5. **Polish the page:** build a ready-to-flash `.hex` in the browser; send it to the board over WebSerial;
+- **Parked (12 Dec, Kuro: "park pitch slides, sort out instruments and test song"):** pitch slides (`1` up, `2`
+  down, `3` slide to a note), the last effects. A sliding note's pitch changes every tick, so it needs a new loop
+  drawn as it moves, which may be too slow for the board: a test of its own first.
+
+4. **Polish the page:** build a ready-to-flash `.hex` in the browser; send it to the board over WebSerial;
    mute/solo, copy/paste, transpose; a drawn-wave editor.
-6. **Help** (Kuro, 11 Dec), for students who've never seen a tracker:
+5. **Help** (Kuro, 11 Dec), for students who've never seen a tracker:
    - trackers explained: rows, channels, patterns, the order list, how time runs down the page;
    - hover help on every button and field;
    - the notes and the effects explained (what `C-4` means, what each effect code does), ideally with a
@@ -60,7 +46,7 @@ song once the arpeggio's per-tick work came in.
    - a library of example tunes to open, play and take apart. **Copyright, as for the band:** only
      out-of-copyright melodies (composer dead 70+ years, or traditional), arranged by us, and/or new tunes
      made with AI. Credit sources.
-7. **Import `.mod` and `.xm` files** (Kuro, 11 Dec): open a ProTracker `.mod` or FastTracker `.xm`.
+6. **Import `.mod` and `.xm` files** (Kuro, 11 Dec): open a ProTracker `.mod` or FastTracker `.xm`.
    - The notes and patterns mostly carry over; effects only where ours match (the rest dropped, with a list
      of what was dropped).
    - Their instruments are recorded samples, and the board has none. So the page plays each sample, and the
@@ -68,7 +54,7 @@ song once the arpeggio's per-tick work came in.
    - Channels: mods often have more than 4; the student picks which 4 to keep (or the page suggests the
      busiest).
    - `band/tools/xm.py` already reads `.xm` files in Python: a guide for the JavaScript version.
-   - Copyright: importing someone's mod to play with is fine for practice, but the example library (6) and
+   - Copyright: importing someone's mod to play with is fine for practice, but the example library (5) and
      anything shared stays out-of-copyright or our own.
 
 ### Done (the details and Kuro's words are in `NOTES.md`)
@@ -85,6 +71,17 @@ song once the arpeggio's per-tick work came in.
   plays `0` arpeggio, `A` volume slide, `B` jump, `C` set volume, `D` pattern break, `F` speed/bpm, `EC` note cut,
   `ED` note delay. Each checked with its own test song on the PC, then heard on a board. Kuro: "sounds good",
   "yeah sound good".
+- **Instruments from the song (12 Dec), format version 2:** each instrument is a wave (square with a duty,
+  triangle, saw, noise, or drawn with up to 32 numbers from 0 to 15) and volume, pitch (whole semitones) and duty
+  envelopes, one number a tick, with an optional loop. The player has no sounds built in: it draws every loop an
+  instrument can need before the song starts, and each tick picks the loop and the volume. Squares at full volume
+  play exactly as before; on a board a tick's work averages 0.9 ms of its 16.7. Listening test 6, old drums
+  against new: Kuro "can't really tell the difference".
+- **A real song (12 Dec):** `single/songs/korobeiniki.py`, the band's Korobeiniki tracks 1-4 (16 patterns, a
+  64-step order list, ~7 minutes), made by `single/tools/band_to_song.py`, with the band's ten sounds as
+  instruments. 5.3 KB compiled. It plays on a board (Kuro: "it's playing music") once the sounds were made
+  smaller (loops chosen by pitch error, one shared noise loop: 21 -> 13 KB) and a flasher bug that changed bytes
+  in `song.bin` was fixed.
 - **Fitting the board (12 Dec):** songs are compiled: `single/tools/compile_song.py` checks `song.py` and packs it
   into `song.bin` as `.xm` packs patterns (~0.5 KB a 64-row pattern instead of 4.4), and the player reads
   `song.bin`. The player goes on the board without comments and indented with tabs: `single/tools/

@@ -15,12 +15,13 @@ Last updated: 12 December 2026.
 voices on the same note never cancel), drums are one-shots; tests 1-6 in `single/`. Details below, from
 "Test 1 run on a board".
 
-**12 Dec: song format v1, the player, effects, compiled songs.** Songs are written in our own text format that
-follows `.xm` (`single/docs/song_format.md`), in `song.py`: the master copy. `single/tools/compile_song.py`
-checks it and packs it into `song.bin` (about a tenth of the size), which `single/player/main.py` reads and plays
-on a board, with all the effects but the pitch slides. On the board the player loses its comments and is
-tab-indented (`single/player/editor/`, or our flasher does it): player + a song ~58% of the 20 KB of files.
-Next (in `PLAN.md`): pitch slides, instruments defined by the song, a real song, then the tracker page.
+**12 Dec: song format v2, the player, effects, compiled songs.** Songs are written in our own text format that
+follows `.xm` (`single/docs/song_format.md`), in `song.py`: the master copy. Each song describes its own
+instruments (version 2): a wave and volume/pitch/duty envelopes, one number a tick; the player has no sounds
+built in. `single/tools/compile_song.py` checks the song and packs it into `song.bin` (about a tenth of the size),
+which `single/player/main.py` reads and plays on a board, with all the effects but the pitch slides (parked). On
+the board the player loses its comments and is tab-indented (`single/player/editor/`, or our flasher does it):
+player + a song ~61% of the 20 KB of files. Next (in `PLAN.md`): a real song, then the tracker page.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -395,6 +396,67 @@ version."
     flashed, just not opened).
 - **Plan tidied (12 Dec):** Kuro: "oh come on - plan - 1 is all done". The finished effects and fitting work moved
   from "Next" to "Done"; pitch slides are now Next item 1. From now on finished steps go to "Done" straight away.
+- **Instruments in the song: format version 2 (12 Dec).** Kuro: "and we still don't have instruments in our sog
+  format? park pitch slides, sort out instruments and test song...". Pitch slides parked (under "After that").
+  Claude's draft followed FamiTracker / the Game Boy; Kuro's answers: "1 - keep simple and our pages tracker will
+  work with it" (envelopes one number a tick, not `.xm`'s points-and-times), "2 - semitones it is" (pitch only in
+  whole semitones: finer pitch is the pitch-slide problem), "3 - sounds cool" (drawn waves of up to 32 numbers 0-15,
+  as the Game Boy's wave channel), "4 - as recommended" (`===` stops at once; a release part could come later).
+  - **Format:** `instrument NN name`, then `wave square [duty] | triangle | saw | noise | 2-32 numbers 0-15`, and
+    optional `volume` (0-64), `pitch` (-48..48 semitones), `duty` (1-99, squares only) envelopes, one number a
+    tick, the last holding, `|` marking a loop. Noise on C-4 and up is plain hiss; each octave lower holds each
+    random sample twice as long. Effective volume = the voice's volume (column, C, A) x the volume envelope.
+    `TECHNOBIT SONG 2`; the compiler turns a version 1 song away with a message. The example song's drums became
+    instruments: kick = square, `volume 56 48 40 32 24 16 8 0`, `pitch -6 ... -30` (the old 180 -> 45 Hz fall,
+    played on C-4); snare = noise `volume 56 39 25 14 6 2 0`; hat = noise `volume 56 19 2 0`.
+  - **Compiler:** reads the instrument lines (an instrument's lines end at the first other line), checks them
+    (10 broken songs: no wave, an unknown wave, a point of 16, volume 70, pitch -60, duty on noise, two loops, a
+    loop at the end, a wave line with no instrument, an old v1 instrument line), packs them as numbers (wave,
+    duty/points, 3 envelopes as count/loop/values, pitch + 64). The example: 587 bytes compiled.
+  - **Player:** no sounds built in, no one-shots: `draw_wave` (square/triangle/saw/drawn as exact loops),
+    `draw_noise` (1,024-sample loop), every loop an instrument can need drawn up front (each note x pitch steps x
+    arpeggio steps x duties), keyed by instrument, note and duty. Each tick a voice works out its envelopes at its
+    age (ticks since its note started) and picks its loop; the arpeggio's own switching code went (the general
+    pick replaces it).
+  - **Checked on the PC:** squares at full volume play exactly as before (the 7 effect tests, the arpeggio test,
+    the small song with a 25% square: all identical to the saved runs). New features measured tick by tick:
+    triangle/saw/drawn shapes, a looping volume envelope (31, 15, 7, 23, 7, 23...), a looping pitch envelope (A4,
+    A5, A4...), a duty envelope (52%, 26%, 12% high), a held pitch step, noise on C-5 (hiss) and C-2 (held 4).
+    The editor copy plays the same; 61% of the board's 20 KB.
+  - **On the board:** the example song (22 sounds drawn in 0.9 s, 44 KB free, 6,250 frames in exact real time).
+    Waits over 6.5 ms rose to 572: so a voice now only picks its loop again when it can have changed (a new note,
+    a row's first tick, a pitch or duty envelope, an arpeggio): 460. A measuring copy timed each tick's work: 0.9
+    ms on average of a 16.7 ms tick, at most 4 ms, 98 of 1,536 ticks over 1.5 ms. The "waits over 6.5 ms" count
+    turns out not to mean lateness (the speaker asks unevenly; test 2 showed a regular 7 ms gap doing almost
+    nothing): the song keeps exact time.
+  - **Listening test 6** (`listen6.html` in the scratchpad): old and new drums, alone and in the song. Kuro:
+    "i can't really tell the difference". Drums as instruments pass.
+- **The test song: Korobeiniki from the band (12 Dec).** Kuro: "just take the first four tracks from kourbeki".
+  - `single/tools/band_to_song.py`: a band `.xm`'s tracks 1-4 -> `single/songs/<name>.py`, keeping the band's
+    instrument numbers so cells copy across; `===` on row 0 of any empty voice (the band stops all sound at each
+    pattern's end); `bpm 150`, `speed 12` (a 200 ms row, 12 ticks of 17 ms). The band's MakeCode sounds (wave,
+    start/end pitch, start/end volume, length) became instruments: tone = square; kick = triangle (nearest to
+    MakeCode's sine) pitch +12 -> -7 over 6 ticks; snare, clap (volume fluttering for the tremolo), hat, open hat,
+    crash = noise with fades of 10, 7, 4, 16 and 49 ticks; tom = triangle +8 -> -1; pew = square +30 -> +5;
+    Hoover = saw +9 -> 0, 13 ticks (MakeCode's vibrato left out). The two-pitch sounds share one instrument: the
+    high one is the low one moved up by exactly the gap between their notes.
+  - Korobeiniki: 16 patterns, a 64-step order list, ~7 minutes; 36,574 bytes of text, 5,311 compiled.
+  - **On the board, try 1:** read only 3 patterns, then `KeyError`. **A flasher bug:** since it took several
+    files (12 Dec), it turned `\r` into `\n` in every file, binary ones too, so each byte 13 in `song.bin` (here
+    pattern 13 in the order list) became 10. The earlier compiled songs had no 13s. Fixed: only `.py` files get
+    their line endings tidied. Checked: a file of every byte value 0-255 reads back exactly from the hex; a `.py`
+    with Windows line endings still loses its `\r`s; a program on its own gives the same hex as before. Copied
+    to the breadboard project, with a devlog entry.
+  - **Try 2:** all 16 patterns read, then `MemoryError` drawing the sounds (80 sounds, 21.3 KB of samples, plus
+    10 KB of pattern lists and MicroPython's overhead per object).
+  - **Smaller sounds:** `find_loop` now judges a loop by how far out of tune it would play (its distance from a
+    whole number of cycles shared over the cycles it holds), with `GOOD_ENOUGH = 0.001` (0.1%): worst 1.7 cents
+    over every note C-2 to B-7, the same as before (1.6), but the shortest loop that's good enough is shorter:
+    notes 16.0 -> 12.2 KB. Measured first: the old rule loosened to 0.01 saved as much but cost up to 15 cents.
+    All noise instruments share one noise loop per hold (each keeps its own envelope): 5.3 -> 1 KB. And a
+    `gc.collect()` between reading the song and drawing. Sounds: 21.3 -> 13.3 KB. PC checks unchanged (effect
+    timing and loudness, arpeggio notes, every instrument feature).
+  - **Try 3:** it plays. Kuro: "it's playing music".
 - **Committed and pushed** (Kuro: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
   `6b18c79`. Both repos' GitHub security protections checked: all the free ones on.
 - **Extras for the single version: visual effects** (Kuro: "if it's hooked up to OLED or LED strips, we can use

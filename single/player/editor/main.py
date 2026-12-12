@@ -22,6 +22,8 @@
 
 
 
+
+
 import gc
 import time
 import random
@@ -32,11 +34,11 @@ RATE = 7812.5
 FRAME = 32
 VOICES = 4
 LONGEST = 400
-GOOD_ENOUGH = 0.003
+GOOD_ENOUGH = 0.001
 LOUDEST = 31
 LOOPS = 0
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 
 
 NOTHING = 0
@@ -56,6 +58,14 @@ def frequency(code):
 
 song = {"title": "", "by": "", "bpm": 125, "speed": 6, "restart": 0, "order": b"", "message": []}
 instruments = {}
+
+
+
+SQUARE = 0
+TRIANGLE = 1
+SAW = 2
+NOISE = 3
+DRAWN = 4
 patterns = {}
 
 
@@ -99,17 +109,38 @@ def read_song(filename):
 		line, i = read_text(data, i)
 		song["message"].append(line)
 
+
+
 	count = data[i]
 	i = i + 1
 	for k in range(count):
 		number = data[i]
-		text, i = read_text(data, i + 1)
-		parts = text.split()
-		settings = {}
-		for setting in parts[2:]:
-			name, value = setting.split("=")
-			settings[name] = int(value)
-		instruments[number] = [parts[0], parts[1], settings]
+		wave = data[i + 1]
+		i = i + 2
+		shape = 0
+		if wave == SQUARE:
+			shape = data[i]
+			i = i + 1
+		elif wave == DRAWN:
+			shape = data[i + 1:i + 1 + data[i]]
+			i = i + 1 + data[i]
+		envelopes = []
+		for e in range(3):
+			n = data[i]
+			if n == 0:
+				envelopes.append(None)
+				i = i + 1
+				continue
+			loop = data[i + 1]
+			if loop == 255:
+				loop = -1
+			values = list(data[i + 2:i + 2 + n])
+			if e == 1:
+				for j in range(n):
+					values[j] = values[j] - 64
+			envelopes.append([values, loop])
+			i = i + 2 + n
+		instruments[number] = [wave, shape] + envelopes
 
 	count = data[i]
 	i = i + 1
@@ -147,7 +178,14 @@ def read_song(filename):
 
 
 
+
+
+NOISE_LENGTH = 1024
+
+
 def find_loop(freq):
+
+
 
 	period = RATE / freq
 	best = [0, 0]
@@ -156,7 +194,7 @@ def find_loop(freq):
 		cycles = int(length / period + 0.5)
 		if cycles < 1:
 			continue
-		off = abs(length / period - cycles)
+		off = abs(length / period - cycles) / cycles
 		if off < best_off:
 			best = [length, cycles]
 			best_off = off
@@ -165,76 +203,87 @@ def find_loop(freq):
 	return best
 
 
-def draw_square(freq, loud, duty):
+def draw_wave(wave, shape, freq):
 
 
 	length, cycles = find_loop(freq)
 	samples = bytearray(length + FRAME)
 	for i in range(length + FRAME):
-		if (i * cycles) % length * 100 < length * duty:
-			samples[i] = 128 + loud
+		q = (i * cycles) % length
+		if wave == SQUARE:
+
+			if q * 100 < length * shape:
+				samples[i] = 128 + LOUDEST
+			else:
+				samples[i] = 128 - LOUDEST
+			continue
+		if wave == TRIANGLE:
+			up = 4 * q / length
+			if up < 2:
+				value = up - 1
+			else:
+				value = 3 - up
+		elif wave == SAW:
+			value = 2 * q / length - 1
 		else:
-			samples[i] = 128 - loud
-	return [samples, length, memoryview(samples), True]
+
+			value = (shape[q * len(shape) // length] - 7.5) / 7.5
+		samples[i] = int(128.5 + LOUDEST * value)
+	return [samples, length, memoryview(samples)]
 
 
-def one_shot(seconds):
+def draw_noise(hold):
 
-	frames = int(seconds * RATE / FRAME) + 1
-	samples = bytearray(frames * FRAME + FRAME)
-	for i in range(len(samples)):
-		samples[i] = 128
-	return [samples, frames * FRAME, memoryview(samples), False]
-
-
-def draw_kick(loud):
-
-	drum = one_shot(0.12)
-	samples = drum[0]
-	count = int(0.12 * RATE)
-	freq = 180.0
-	drop = (45 / 180) ** (1 / count)
-	phase = 0.0
-	for i in range(count):
-		fade = 1 - i / count
-		if phase < 0.5:
-			samples[i] = 128 + int(loud * fade)
-		else:
-			samples[i] = 128 - int(loud * fade)
-		phase = phase + freq / RATE
-		if phase >= 1:
-			phase = phase - 1
-		freq = freq * drop
-	return drum
+	samples = bytearray(NOISE_LENGTH + FRAME)
+	level = 128
+	for i in range(NOISE_LENGTH):
+		if i % hold == 0:
+			level = 128 + random.randint(-LOUDEST, LOUDEST)
+		samples[i] = level
+	for i in range(FRAME):
+		samples[NOISE_LENGTH + i] = samples[i]
+	return [samples, NOISE_LENGTH, memoryview(samples)]
 
 
-def draw_noise(seconds, loud):
+def noise_hold(code):
 
-	drum = one_shot(seconds)
-	samples = drum[0]
-	count = int(seconds * RATE)
-	for i in range(count):
-		fade = 1 - i / count
-		samples[i] = 128 + int(random.randint(-loud, loud) * fade * fade)
-	return drum
+	if code >= 49:
+		return 1
+	return int(2 ** ((49 - code) / 12) + 0.5)
 
 
 def draw_silence():
 	samples = bytearray(FRAME * 2)
 	for i in range(FRAME * 2):
 		samples[i] = 128
-	return [samples, FRAME, memoryview(samples), True]
+	return [samples, FRAME, memoryview(samples)]
 
 
 SILENCE = draw_silence()
 sounds = {}
 
 
+def sound_key(number, code, duty):
+	return (number * 128 + code) * 128 + duty
+
+
+def envelope_at(envelope, t):
+
+	values = envelope[0]
+	n = len(values)
+	if t < n:
+		return values[t]
+	if envelope[1] < 0:
+		return values[n - 1]
+	return values[envelope[1] + (t - n) % (n - envelope[1])]
+
+
 def draw_sounds():
 
 
 
-	needed = []
+
+	played = {}
 	current = [0] * VOICES
 	last = [0] * VOICES
 	for p in song["order"]:
@@ -249,36 +298,42 @@ def draw_sounds():
 			elif code != NOTHING:
 				last[v] = code
 			if current[v] and last[v]:
-				codes = []
-				if code != NOTHING and code != STOP:
-					codes.append(code)
+				key = current[v] * 128 + last[v]
+				if key not in played:
+					played[key] = [0]
 				if pattern[4][i] == 1:
 					for up in (pattern[5][i] >> 4, pattern[5][i] & 15):
-						if last[v] + up < STOP:
-							codes.append(last[v] + up)
-				for c in codes:
-					key = current[v] * 128 + c
-					if key not in needed:
-						needed.append(key)
+						if up not in played[key]:
+							played[key].append(up)
 	random.seed(1)
-	drums = {}
-	for key in sorted(needed):
+	noises = {}
+	for key in sorted(played):
 		number = key // 128
-		name, sound, settings = instruments[number]
-		loud = LOUDEST * settings.get("volume", 64) // 64
-		if sound == "square":
-			sounds[key] = draw_square(frequency(key % 128), loud, settings.get("duty", 50))
-		else:
-			if number not in drums:
-				if sound == "kick":
-					drums[number] = draw_kick(loud)
-				elif sound == "snare":
-					drums[number] = draw_noise(0.1, loud)
-				elif sound == "hat":
-					drums[number] = draw_noise(0.04, loud)
-				else:
-					raise ValueError("unknown sound: " + sound)
-			sounds[key] = drums[number]
+		wave, shape, volume, pitch, duty = instruments[number]
+		steps = [0]
+		if pitch:
+			steps = pitch[0]
+		duties = [0]
+		if wave == SQUARE:
+			duties = [shape]
+			if duty:
+				duties = duty[0]
+		for up in played[key]:
+			for step in steps:
+				code = key % 128 + up + step
+				if code < 1 or code > 96:
+					continue
+				for d in duties:
+					k = sound_key(number, code, d)
+					if k in sounds:
+						continue
+					if wave == NOISE:
+						hold = noise_hold(code)
+						if hold not in noises:
+							noises[hold] = draw_noise(hold)
+						sounds[k] = noises[hold]
+					else:
+						sounds[k] = draw_wave(wave, d if wave == SQUARE else shape, frequency(code))
 
 
 
@@ -313,7 +368,8 @@ def play():
 	scale = [1.0] * VOICES
 	slide = [0] * VOICES
 	note = [0] * VOICES
-	shifted = [False] * VOICES
+	sounding = [0] * VOICES
+	age = [0] * VOICES
 	position = 0
 	loops = 0
 	extra = spare
@@ -348,12 +404,8 @@ def play():
 							note[v] = 0
 						elif code != NOTHING and instrument[v]:
 							note[v] = code
-							sound = sounds[instrument[v] * 128 + code]
-							playing[v] = sound
-							if sound[3]:
-								at[v] = clock % sound[1]
-							else:
-								at[v] = 0
+							sounding[v] = instrument[v]
+							age[v] = 0
 							volume[v] = 64
 						if pattern[3][i] != NO_VOLUME:
 							volume[v] = pattern[3][i]
@@ -380,28 +432,42 @@ def play():
 								volume[v] = min(volume[v] + (slide[v] >> 4), 64)
 							else:
 								volume[v] = max(volume[v] - (slide[v] & 15), 0)
-					if effect == 1 and note[v]:
-
-						up = 0
-						if tick % 3 == 1:
-							up = amount >> 4
-						elif tick % 3 == 2:
-							up = amount & 15
-						sound = sounds.get(instrument[v] * 128 + note[v] + up)
-						if sound and sound[3] and playing[v] is not sound:
-							playing[v] = sound
-							at[v] = clock % sound[1]
-						shifted[v] = True
-					elif tick == 0 and shifted[v]:
-
-						sound = sounds.get(instrument[v] * 128 + note[v])
-						if note[v] and sound and sound[3] and playing[v] is not sound:
-							playing[v] = sound
-							at[v] = clock % sound[1]
-						shifted[v] = False
 					if effect == 15 and amount >> 4 == 12 and tick == amount & 15:
 						volume[v] = 0
-					scale[v] = volume[v] / 64
+					if note[v]:
+						wave, shape, vol_env, pitch_env, duty_env = instruments[sounding[v]]
+
+
+
+
+
+						if age[v] == 0 or tick == 0 or pitch_env or duty_env or effect == 1:
+							code = note[v]
+							if pitch_env:
+								code = code + envelope_at(pitch_env, age[v])
+							if effect == 1:
+								if tick % 3 == 1:
+									code = code + (amount >> 4)
+								elif tick % 3 == 2:
+									code = code + (amount & 15)
+							duty = 0
+							if wave == SQUARE:
+								duty = shape
+								if duty_env:
+									duty = envelope_at(duty_env, age[v])
+							sound = sounds.get(sound_key(sounding[v], code, duty), SILENCE)
+							if playing[v] is not sound:
+								playing[v] = sound
+								at[v] = clock % sound[1]
+
+
+						loud = volume[v] * 64
+						if vol_env:
+							loud = volume[v] * envelope_at(vol_env, age[v])
+						scale[v] = loud / 4096
+						age[v] = age[v] + 1
+					else:
+						scale[v] = volume[v] / 64
 					v = v + 1
 
 				owed = owed + TICK_OWES
@@ -426,20 +492,16 @@ def play():
 						a = at[v]
 						if v == 0:
 							out.copyfrom(sound[2][a:a + FRAME])
-							if volume[0] < 64:
+							if scale[0] < 1:
 								out *= scale[0]
 						else:
 							extra.copyfrom(sound[2][a:a + FRAME])
-							if volume[v] < 64:
+							if scale[v] < 1:
 								extra *= scale[v]
 							out += extra
 						a = a + FRAME
 						if a >= sound[1]:
-							if sound[3]:
-								a = a - sound[1]
-							else:
-								playing[v] = SILENCE
-								a = 0
+							a = a - sound[1]
 						at[v] = a
 						v = v + 1
 					clock = clock + FRAME
@@ -484,6 +546,7 @@ for line in song["message"]:
 	print("  " + line)
 print("bpm " + str(song["bpm"]) + ", speed " + str(song["speed"]) + "; " + str(len(patterns))
 	+ " patterns, " + str(len(song["order"])) + " in the order list, " + str(len(instruments)) + " instruments")
+gc.collect()
 draw_sounds()
 took = time.ticks_diff(time.ticks_ms(), start)
 gc.collect()

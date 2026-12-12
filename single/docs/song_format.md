@@ -1,6 +1,6 @@
 # The Techno:bit song format
 
-**Status: version 1, agreed 12 Dec 2026.** The player ([../player/main.py](../player/main.py)) plays it, with
+**Status: version 2, agreed 12 Dec 2026** (version 2 added instruments that describe their own sound). The player ([../player/main.py](../player/main.py)) plays it, with
 most of the effects so far (see [Effects](#effects)). The tracker page comes later.
 
 A Techno:bit song is a text file you can read: it looks like a tracker, with time running down the page, one row
@@ -15,7 +15,7 @@ The song is a file called `song.py`. The song itself is plain text inside a Pyth
 ```python
 # A Techno:bit song: the text between the triple quotes. tools/compile_song.py makes song.bin from it.
 SONG = """
-TECHNOBIT SONG 1
+TECHNOBIT SONG 2
 title Korobeiniki
 ...
 """
@@ -35,13 +35,14 @@ The file is made of lines. Blank lines are ignored, and a line starting with `#`
 the player skips it). Each other line starts with a word that says what it is:
 
 ```
-TECHNOBIT SONG 1                   the first line, always: this is a Techno:bit song, format version 1
+TECHNOBIT SONG 2                   the first line, always: this is a Techno:bit song, format version 2
 title Korobeiniki                  the song's name
 by Kuro's coding club              who made it
 message Traditional Russian tune.  a message to show; there can be several message lines
 bpm 150                            the tempo, as in .xm files
 speed 6                            ticks a row, as in .xm files (together: how long a row lasts)
-instrument 01 lead square volume=64
+instrument 01 lead                 an instrument (see below)
+  wave square 50
 ...
 order 00 00 01 00                  the patterns, in the order they play
 restart 00                         where in the order list to go back to at the end
@@ -64,30 +65,57 @@ row, which effects like slides will use later. `speed 12` makes every row twice 
 
 ### Instruments
 
+An instrument says what a voice sounds like: which **wave** it plays, and how its **volume**, **pitch** and
+**duty** change while a note plays. Every sound in a song is made this way, drums included: the player has no
+sounds built in. (This is how chiptune trackers like FamiTracker work, and the Game Boy's wave channel.)
+
 ```
-instrument 01 lead  square volume=64
-instrument 02 bass  square volume=64
-instrument 03 stab  square volume=40 duty=25
-instrument 04 kick  kick   volume=56
-instrument 05 snare snare  volume=56
-instrument 06 hat   hat    volume=56
+instrument 01 lead
+  wave square 50
+  volume 64 60 56 52 48 44 40
+
+instrument 04 kick
+  wave square
+  volume 56 48 40 32 24 16 8 0
+  pitch -6 -9 -13 -16 -20 -23 -27 -30
 ```
 
-Each instrument has a number (01 to 99), a name (one word, for people), a sound, and settings written as
-`name=value`. New settings can be added later without changing the rest of the format.
+`instrument`, a number (01 to 99) and a name (one word, for people) start an instrument; the lines after it
+describe it. They're indented here to show they belong to it, but the spaces don't matter. Every instrument needs
+a `wave` line; the others are optional.
 
-| Sound | What it is | Settings |
+**The wave:**
+
+| Line | What it is |
+|---|---|
+| `wave square 50` | A square wave, high for 50% of each cycle (the duty). `wave square 25` or `12` sounds thinner and buzzier. Without a number, 50 |
+| `wave triangle` | A triangle wave: soft and round, like a flute or the NES's bass |
+| `wave saw` | A sawtooth wave: bright and brassy |
+| `wave noise` | Noise: for drums, wind, explosions. On `C-4` and above it's plain hiss; lower notes make it rougher and darker |
+| `wave 15 15 13 10 7 4 2 0` | A wave you draw: 2 to 32 numbers from 0 to 15, one cycle of the wave, as on the Game Boy |
+
+**The envelopes:** how something changes while the note plays, **one number a tick** (a row is `speed` ticks:
+at `speed 6`, 6 numbers last one row). When the numbers run out, the last one holds for as long as the note
+goes on. A `|` before a number marks a **loop**: when the numbers run out, they go round again from there.
+
+| Line | Numbers | What it does |
 |---|---|---|
-| `square` | A square wave, as in all the tests | `volume` (0-64), `duty`: how much of each cycle is high, in % (50 = a plain square) |
-| `kick` | A drum: a square wave whose pitch falls fast as it fades | `volume` |
-| `snare` | A drum: a short burst of fading noise | `volume` |
-| `hat` | A drum: a very short burst of fading noise | `volume` |
+| `volume 64 48 32 16 0` | 0 to 64 | The volume, each tick (64 = the loudest a voice can be). Without it, 64 all the time |
+| `pitch 0 0 12 12` | -48 to 48 | Semitones up or down from the note played, each tick (12 = an octave). Without it, the note as played |
+| `duty 50 25 12` | 1 to 99 | For `wave square`: the duty, each tick. Without it, the duty on the `wave` line |
 
-Later (not in version 1): `triangle`, `saw`, `noise`, waves you draw yourself, and envelopes (how the volume or
-pitch changes while a note plays).
+So:
 
-`volume=64` is the loudest a voice can be while still leaving room for the other three: four voices all at 64
-add up to just under the most the speaker can take.
+- `volume 64 60 56 52 48 44 40` fades a little each tick, then holds at 40.
+- `volume 40 30 20 10 0` is a short blip: silent after 4 ticks.
+- `pitch | 0 0 12 12` jumps up an octave and back, round and round, as long as the note plays.
+- `pitch -6 -9 -13 -16 -20 -23 -27 -30` drops more than two octaves in 8 ticks: a kick drum's "boom".
+
+The volume column (`v32`) and the `C` and `A` effects still work: they set the voice's volume, and the
+instrument's volume envelope is a share of that (both at 64 = full).
+
+Why 64: a voice at 64 is the loudest that still leaves room for the other three: four voices
+all at 64 add up to just under the most the speaker can take.
 
 ### The order list
 
@@ -136,7 +164,8 @@ part is always written, with dots when it's empty:
 
 So `E-5 01 ... ...` plays E5 with instrument 01, and `... .. v32 ...` turns whatever's playing down to half.
 
-A drum is played with a note too, normally `C-4` (for now the note doesn't change a drum's sound).
+A drum is an instrument like any other, so it's played with a note: our songs play drums on `C-4`. The note
+matters: a kick played lower booms lower.
 
 The spaces are only there to line things up for people: the player only needs at least one space between the
 parts.
@@ -168,18 +197,30 @@ played later, so songs written now will keep working:
 Lead, bass, harmony stabs and drums: the 4 bars of Korobeiniki that test 6 played, as one pattern played twice.
 
 ```
-TECHNOBIT SONG 1
+TECHNOBIT SONG 2
 title Korobeiniki
 message A traditional Russian tune.
 bpm 150
 speed 6
 
-instrument 01 lead  square volume=64
-instrument 02 bass  square volume=64
-instrument 03 stab  square volume=40
-instrument 04 kick  kick   volume=56
-instrument 05 snare snare  volume=56
-instrument 06 hat   hat    volume=56
+instrument 01 lead
+  wave square 50
+instrument 02 bass
+  wave square 50
+instrument 03 stab
+  wave square 50
+  volume 40
+instrument 04 kick
+  wave square 50
+  volume 56 48 40 32 24 16 8 0
+  pitch -6 -9 -13 -16 -20 -23 -27 -30
+instrument 05 snare
+  wave noise
+  volume 56 39 25 14 6 2 0
+instrument 06 hat
+  wave noise
+  volume 56 19 2 0
+
 
 order 00 00
 restart 00
@@ -275,13 +316,18 @@ What's in `song.bin`, byte by byte (a "byte" is a number from 0 to 255):
 | Bytes | What |
 |---|---|
 | 6 | `TBSONG`: this is a compiled Techno:bit song |
-| 1 | the version of this packed form (1); a player too old for it says so |
+| 1 | the version of this packed form (2); a player too old for it says so |
 | 1 each | `bpm`, `speed`, `restart` |
 | 1, then that many | how long the order list is, then the pattern numbers in it |
 | text | the title, then who it's `by`. Each piece of text is a byte for how long it is, then its letters |
 | 1, then text each | how many `message` lines, then each line |
-| 1, then each | how many instruments, then each one: its number, then its text as in the song (`lead square volume=64`) |
+| 1, then each | how many instruments, then each one as below |
 | 1, then each | how many patterns, then each one: its number, its number of rows less 1 (so 256 fits in a byte), then every cell, row by row, voice by voice |
+
+Each **instrument** is its number; its wave (0 square, 1 triangle, 2 saw, 3 noise, 4 drawn), then for a square
+its duty, or for a drawn wave how many points and the points; then its three envelopes, in the order volume,
+pitch, duty. Each envelope is how many numbers (0 if the instrument doesn't have it), where its loop starts (255
+for no loop), then the numbers. A pitch is packed as the pitch plus 64, so it's never below 0: `-6` is 58.
 
 Each cell starts with a byte of **flags** saying which of its four parts follow; an empty cell is just that byte,
 0. Add up: 1 = a note, 2 = an instrument, 4 = a volume, 8 = an effect. So a cell with a note and an instrument
@@ -294,7 +340,7 @@ is `3`, then the note's code, then the instrument's number. The parts, when they
 | Volume | 1 | 0 to 64 |
 | Effect | 2 | which effect: its character's value plus 1 (`0` is 1 ... `F` is 16); then its two hex digits as one number (`A04` is 11, 4; `EC3` is 15, 195) |
 
-The example above is 4,991 bytes as text and 652 bytes compiled.
+The example above is 5,105 bytes as text and 587 bytes compiled.
 
 ## Decided (12 Dec 2026)
 
@@ -306,5 +352,10 @@ The example above is 4,991 bytes as text and 652 bytes compiled.
   B-7. One difference: instruments go up to 99 (not 128), so the instrument column stays two characters.
 - **The full `.xm` cell:** note, instrument, volume, effect (Kuro: "we want effects and stuff"). The player
   plays them a few at a time (see [Effects](#effects)); the format has room for them all now.
+- **Instruments describe their own sound** (version 2; Kuro: "we want the song to be able to define its own
+  instruments, just like tracker files"): a wave, and envelopes of **one number a tick** (Kuro: "keep simple and
+  our pages tracker will work with it"); pitch in whole semitones ("semitones it is"); drawn waves of up to 32
+  numbers from 0 to 15, as on the Game Boy ("sounds cool"); `===` still stops a note at once (a "let go" part
+  of an envelope could come later).
 - **Compiled for the micro:bit** (Kuro: "Maybe we 'compile' our text file song into something more compact?"):
   the text stays the master copy; the board gets `song.bin`, about a tenth of the size.

@@ -21,15 +21,19 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TEXT_VERSION = 1      # the newest text format this compiler reads ("TECHNOBIT SONG 1")
-PACKED_VERSION = 1    # the packed format it writes (the player checks this)
+TEXT_VERSION = 2      # the text format this compiler reads ("TECHNOBIT SONG 2")
+PACKED_VERSION = 2    # the packed format it writes (the player checks this)
 MAGIC = b"TBSONG"     # the first 6 bytes of every song.bin
 
 VOICES = 4
 NOTE_NAMES = ["C-", "C#", "D-", "D#", "E-", "F-", "F#", "G-", "G#", "A-", "A#", "B-"]
 STOP = 97             # note code for "===" (1-96 are the notes C-0 to B-7, 0 is "...")
-SOUNDS = ["square", "kick", "snare", "hat"]
-SETTINGS = {"volume": (0, 64), "duty": (1, 99)}
+WAVES = ["square", "triangle", "saw", "noise"]  # in song.bin: 0-3; a drawn wave is 4
+DRAWN = 4
+# The envelopes, in the order they're packed: their lowest and highest numbers.
+ENVELOPES = [("volume", 0, 64), ("pitch", -48, 48), ("duty", 1, 99)]
+PITCH_OFFSET = 64     # a pitch is packed as pitch + 64, so it's never below 0
+NO_LOOP = 255
 EFFECT_CHARS = "0123456789ABCDEF"
 PLAYED = ["0", "A", "B", "C", "D", "F", "EC", "ED"]  # the effects the player plays so far
 
@@ -56,9 +60,32 @@ def note_code(text):
 
 
 def number(text, low, high, what):
-    if not text.isdigit() or not low <= int(text) <= high:
+    digits = text[1:] if text[:1] == "-" else text
+    if not digits.isdigit() or not low <= int(text) <= high:
         raise SongError("{} should be a number from {} to {}, not '{}'".format(what, low, high, text))
     return int(text)
+
+
+def envelope(parts, low, high, what):
+    """'64 48 | 32 16' -> [[64, 48, 32, 16], 2]: the numbers, and where the loop starts (None: no loop)."""
+    values = []
+    loop = None
+    for part in parts:
+        if part.startswith("|"):
+            if loop is not None:
+                raise SongError("only one | in an envelope")
+            loop = len(values)
+            part = part[1:]
+            if part == "":
+                continue
+        values.append(number(part, low, high, what))
+    if not values:
+        raise SongError("{} needs at least one number".format(what))
+    if len(values) > 255:
+        raise SongError("{} has more than 255 numbers".format(what))
+    if loop is not None and loop >= len(values):
+        raise SongError("a | needs numbers after it")
+    return [values, loop]
 
 
 def read_text(path):
@@ -70,6 +97,7 @@ def read_text(path):
     inside = False
     first = True
     pattern = None
+    instrument = None     # the instrument whose lines we're reading
     for n, line in enumerate(lines, 1):
         try:
             if '"""' in line:
@@ -84,11 +112,17 @@ def read_text(path):
                 continue
             parts = line.split()
             word = parts[0]
+            if word not in ("instrument", "wave", "volume", "pitch", "duty"):
+                instrument = None  # any other line ends the instrument
             if first:
                 if parts[:2] != ["TECHNOBIT", "SONG"] or len(parts) != 3:
                     raise SongError("the first line should be TECHNOBIT SONG and a version number")
-                if number(parts[2], 1, 99, "the version") > TEXT_VERSION:
+                version = number(parts[2], 1, 99, "the version")
+                if version > TEXT_VERSION:
                     raise SongError("song format {} is too new for this compiler".format(parts[2]))
+                if version < TEXT_VERSION:
+                    raise SongError("this is a version {} song: version 2 changed how instruments are written "
+                                    "(see docs/song_format.md, Instruments)".format(version))
                 first = False
             elif word in ("title", "by"):
                 song[word] = line[len(word) + 1:]
@@ -103,17 +137,41 @@ def read_text(path):
             elif word == "order":
                 song["order"] = [number(p, 0, 255, "a pattern number") for p in parts[1:]]
             elif word == "instrument":
-                if len(parts) < 4:
-                    raise SongError("an instrument needs a number, a name and a sound")
+                if len(parts) != 3:
+                    raise SongError("an instrument line is a number and a name: instrument 01 lead")
                 num = number(parts[1], 1, 99, "an instrument number")
-                if parts[3] not in SOUNDS:
-                    raise SongError("unknown sound '{}': the sounds are {}".format(parts[3], ", ".join(SOUNDS)))
-                for setting in parts[4:]:
-                    name, _, value = setting.partition("=")
-                    if name not in SETTINGS:
-                        raise SongError("unknown setting '{}'".format(name))
-                    number(value, SETTINGS[name][0], SETTINGS[name][1], name)
-                song["instruments"][num] = " ".join(parts[2:])
+                if num in song["instruments"]:
+                    raise SongError("instrument {:02d} is written twice".format(num))
+                instrument = {"name": parts[2], "line": n, "wave": None, "volume": None, "pitch": None,
+                              "duty": None}
+                song["instruments"][num] = instrument
+            elif word == "wave":
+                if instrument is None:
+                    raise SongError("a wave line belongs under an instrument line")
+                if len(parts) < 2:
+                    raise SongError("which wave? square, triangle, saw, noise, or 2-32 numbers from 0 to 15")
+                if parts[1] == "square":
+                    duty = number(parts[2], 1, 99, "the duty") if len(parts) > 2 else 50
+                    if len(parts) > 3:
+                        raise SongError("wave square takes one number: the duty")
+                    instrument["wave"] = [0, duty]
+                elif parts[1] in WAVES:
+                    if len(parts) > 2:
+                        raise SongError("wave {} takes no numbers".format(parts[1]))
+                    instrument["wave"] = [WAVES.index(parts[1])]
+                else:
+                    if not parts[1].isdigit():
+                        raise SongError("there's no wave called '{}': square, triangle, saw, noise, or 2-32 "
+                                        "numbers from 0 to 15".format(parts[1]))
+                    points = [number(p, 0, 15, "a point of a drawn wave") for p in parts[1:]]
+                    if not 2 <= len(points) <= 32:
+                        raise SongError("a drawn wave has 2 to 32 numbers, not {}".format(len(points)))
+                    instrument["wave"] = [DRAWN] + points
+            elif word in ("volume", "pitch", "duty"):
+                if instrument is None:
+                    raise SongError("a {} line belongs under an instrument line".format(word))
+                low, high = [(lo, hi) for name, lo, hi in ENVELOPES if name == word][0]
+                instrument[word] = envelope(parts[1:], low, high, word)
             elif word == "pattern":
                 rows = 64
                 for setting in parts[2:]:
@@ -165,6 +223,12 @@ def read_text(path):
             raise SongError("{}, line {}: {}".format(os.path.basename(path), n, e))
     if first:
         raise SongError("{}: no song found between the triple quotes".format(os.path.basename(path)))
+    for num, inst in song["instruments"].items():
+        where = "{}, line {}: instrument {:02d}".format(os.path.basename(path), inst["line"], num)
+        if inst["wave"] is None:
+            raise SongError(where + " has no wave line")
+        if inst["duty"] and inst["wave"][0] != 0:
+            raise SongError(where + " has a duty line, but only wave square has a duty")
     if not song["order"]:
         raise SongError("{}: no order list".format(os.path.basename(path)))
     for p in song["order"]:
@@ -195,8 +259,23 @@ def pack(song):
         out += packed_text(line)
     out.append(len(song["instruments"]))
     for num in sorted(song["instruments"]):
+        inst = song["instruments"][num]
         out.append(num)
-        out += packed_text(song["instruments"][num])
+        wave = inst["wave"]
+        out.append(wave[0])                        # 0 square, 1 triangle, 2 saw, 3 noise, 4 drawn
+        if wave[0] == 0:
+            out.append(wave[1])                    # the duty
+        elif wave[0] == DRAWN:
+            out.append(len(wave) - 1)              # how many points, then the points
+            out += bytes(wave[1:])
+        for name, low, high in ENVELOPES:          # volume, pitch, duty: each how many numbers (0 = none),
+            env = inst[name]                       # where the loop starts (255 = none), then the numbers
+            if env is None:
+                out.append(0)
+                continue
+            values, loop = env
+            out += bytes([len(values), NO_LOOP if loop is None else loop])
+            out += bytes(v + PITCH_OFFSET if name == "pitch" else v for v in values)
     out.append(len(song["patterns"]))
     for num in sorted(song["patterns"]):
         rows = song["patterns"][num]

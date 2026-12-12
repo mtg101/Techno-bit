@@ -2,18 +2,29 @@
 # The song is the text between the triple quotes; the format is in docs/song_format.md. For the micro:bit,
 # compile it into song.bin (from the single/ folder): python tools/compile_song.py
 SONG = """
-TECHNOBIT SONG 1
+TECHNOBIT SONG 2
 title Korobeiniki
 message A traditional Russian tune.
 bpm 150
 speed 6
 
-instrument 01 lead  square volume=64
-instrument 02 bass  square volume=64
-instrument 03 stab  square volume=40
-instrument 04 kick  kick   volume=56
-instrument 05 snare snare  volume=56
-instrument 06 hat   hat    volume=56
+instrument 01 lead
+  wave square 50
+instrument 02 bass
+  wave square 50
+instrument 03 stab
+  wave square 50
+  volume 40
+instrument 04 kick
+  wave square 50
+  volume 56 48 40 32 24 16 8 0
+  pitch -6 -9 -13 -16 -20 -23 -27 -30
+instrument 05 snare
+  wave noise
+  volume 56 39 25 14 6 2 0
+instrument 06 hat
+  wave noise
+  volume 56 19 2 0
 
 order 00 00
 restart 00

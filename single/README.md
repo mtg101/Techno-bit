@@ -8,9 +8,10 @@ sounds into one, so this version is written in MicroPython (for example in the e
 [python.microbit.org](https://python.microbit.org/)).
 
 **Where things stand:** the micro:bit can do it. The player in [player/](player/) plays a song of 4 voices (lead,
-bass, harmony and drums) cleanly, with most of the effects, and a whole song fits on the board. How a song is
-written down: [docs/song_format.md](docs/song_format.md). Next: pitch slides, songs that define their own
-instruments (like tracker files), a real song, then a tracker web page for writing songs. The plan is in
+bass, harmony and drums) cleanly, with most of the effects, and a whole song fits on the board. Each song
+describes its own instruments, like a tracker file. How a song is written down:
+[docs/song_format.md](docs/song_format.md). The first whole song is in [songs/](songs/). Next: a tracker web page for
+writing songs. The plan is in
 [PLAN.md](../PLAN.md).
 
 ## The player
@@ -19,14 +20,17 @@ instruments (like tracker files), a real song, then a tracker web page for writi
 from test 6, written in the [song format](docs/song_format.md). The player reads the song, draws its sounds (about
 a second), then plays it with a ♪ on the LEDs. Like a tracker, it goes round the song until you press **B**.
 
-It plays notes, note-offs, instruments and the volume column, and most of the effects: arpeggio (`0`),
+Every sound comes from the song's own **instruments**: a wave (square, triangle, saw, noise, or one you draw
+with up to 32 numbers, as on the Game Boy) and envelopes that change its volume, pitch and duty a tick at a time.
+The player has no sounds built in: even the kick, snare and hat are instruments in the song. It plays notes,
+note-offs, the volume column, and most of the effects: arpeggio (`0`),
 volume slide (`A`), jump (`B`), set volume (`C`), pattern break (`D`), note cut and note delay (`EC`, `ED`),
 speed and bpm (`F`). Pitch slides come later. The [song format](docs/song_format.md#effects) lists which.
 
 **Fitting the board:** the micro:bit has only about 20 KB for all its files, so neither file goes on as it is:
 
 - **The song is compiled.** `song.py` is text, for people: 5 KB for one pattern. On the PC,
-  [tools/compile_song.py](tools/compile_song.py) packs it into `song.bin` (652 bytes), and that's what the player
+  [tools/compile_song.py](tools/compile_song.py) packs it into `song.bin` (587 bytes), and that's what the player
   reads. It also checks the song and says which line has a mistake. Change `song.py`, then compile it again:
   `python tools/compile_song.py` (from this folder).
 - **The player loses its comments.** With all its explanations it's 22 KB. Without them, and indented with tabs
@@ -46,6 +50,21 @@ whether everything is up to date. (Our own flash script, `C:\bin\microbit_flash.
 comments out and indents with tabs by itself when files don't fit, so from VS Code the explained player can be
 flashed as it is, with `player/song.bin`.)
 
+## Songs
+
+[songs/korobeiniki.py](songs/korobeiniki.py) is the first whole song: the band's Korobeiniki (tracks 1-4, which
+make the whole tune), 16 patterns played in a 64-step order list, about 7 minutes. Its ten instruments copy the
+band's sounds: a square for the notes, and the kick, snare, clap, hats, crash, tom, "pew" zap and Hoover stab made
+from waves and envelopes. As text it's 36 KB; compiled, 5.3 KB, so it fits beside the player.
+
+[tools/band_to_song.py](tools/band_to_song.py) made it from `band/mods/korobeiniki.xm`, and can do the same for
+the band's other tunes: `python tools/band_to_song.py manic_miner`. To play a song, compile it into a file called
+`song.bin` and put that on the micro:bit with the player:
+
+```
+python tools/compile_song.py songs/korobeiniki.py song.bin
+```
+
 ## How it works, in short
 
 - The speaker plays 7,812 samples (numbers from 0 to 255) a second, handed to it 32 at a time in an
@@ -53,8 +72,11 @@ flashed as it is, with `player/song.bin`.)
 - **A note** is a short loop of samples that holds a whole number of the note's cycles (A4: 71 samples hold 4
   cycles). The player reads 32 samples at a time from it and goes round and round, so a note can be held as long as
   you like.
-- **A drum** is a "one-shot": its whole sound, drawn once (a kick's falling pitch, a snare's fading noise), played
-  through once.
+- **Instruments:** before the song starts, the player draws every loop an instrument can need: each note it
+  plays, at every step of its pitch envelope and every duty of its duty envelope. While playing, each tick (a
+  sixth of a row at `speed 6`), a voice just switches to the right loop and sets its volume from the volume
+  envelope. A drum is an instrument whose volume ends at 0: a kick is a square wave whose pitch drops a few
+  semitones a tick; a snare is noise that fades.
 - **Mixing:** each frame, the voices' 32 samples are added together.
 - **The song clock:** every note starts where it would be if it had been playing since the song began. Otherwise two
   voices playing the same note can start half a cycle apart and cancel each other out.

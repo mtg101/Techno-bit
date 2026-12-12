@@ -13,12 +13,14 @@
 #     AudioFrame. 128 is silence.
 #   - A NOTE is an EXACT LOOP: a short run of samples holding (almost exactly) a whole number of the
 #     note's cycles. Each frame copies the next 32 samples from it, going round and round.
-#   - A DRUM is a ONE-SHOT: its whole sound, drawn once, played through once.
+#   - INSTRUMENTS come from the song: a wave (square, triangle, saw, noise or one drawn by hand), and
+#     envelopes that change its volume, pitch and duty a tick at a time. Every sound an instrument can
+#     make is drawn before the song starts. A drum is an instrument whose volume envelope ends at 0.
 #   - MIXING: each frame, voice 0 is copied in and voices 1-3 are added (+=).
 #   - The SONG CLOCK: a note starts where it would be if it had been playing since the song began, so
 #     two voices on the same note never cancel each other out.
 #
-# Plays notes, note-offs, instruments, the volume column, and these effects: 0xy arpeggio, Axy volume slide,
+# Plays notes, note-offs, instruments and their envelopes, the volume column, and these effects: 0xy arpeggio, Axy volume slide,
 # Bxx jump, Cxx set volume, Dxx pattern break, Fxx speed or bpm, ECx note cut, EDx note delay. Other effects
 # are read but not played yet.
 
@@ -32,11 +34,11 @@ RATE = 7812.5        # samples a second: the micro:bit's speaker always plays at
 FRAME = 32           # samples in one AudioFrame (always 32)
 VOICES = 4
 LONGEST = 400        # the longest loop we look for, in samples
-GOOD_ENOUGH = 0.003  # a loop this close to a whole number of cycles (0.3% of a cycle) will do
+GOOD_ENOUGH = 0.001  # a loop whose pitch is this close (0.1%, under 2 cents: too little to hear) will do
 LOUDEST = 31         # how far a voice at volume 64 swings above and below 128: four together = 124, no clip
 LOOPS = 0            # 0: play until B is pressed. A number: stop after going round the song that many times
 
-FORMAT_VERSION = 1   # the newest compiled song format (song.bin) this player understands
+FORMAT_VERSION = 2   # the newest compiled song format (song.bin) this player understands
 
 # Note codes, one byte a cell: 0 = nothing new ("..."), 1-96 = the notes C-0 to B-7, 97 = stop ("===").
 NOTHING = 0
@@ -55,7 +57,15 @@ def frequency(code):
 # song").
 
 song = {"title": "", "by": "", "bpm": 125, "speed": 6, "restart": 0, "order": b"", "message": []}
-instruments = {}  # number -> [name, sound, settings]
+instruments = {}  # number -> [wave, its duty or drawn points, volume, pitch, duty]: the last three are
+                  # envelopes, each [numbers, where the loop starts (-1: no loop)], or None if the song has none
+
+# Waves, as numbered in song.bin.
+SQUARE = 0
+TRIANGLE = 1
+SAW = 2
+NOISE = 3
+DRAWN = 4
 patterns = {}     # number -> [rows, notes, instruments, volumes, effects, amounts]: each a bytearray,
                   # 4 bytes (voices) a row
 
@@ -98,18 +108,39 @@ def read_song(filename):
     for k in range(count):
         line, i = read_text(data, i)
         song["message"].append(line)
-    # The instruments: each a number, then its text, as in the song: "lead square volume=64".
+    # The instruments: each its number, its wave (and the square's duty, or a drawn wave's points), then its
+    # volume, pitch and duty envelopes: each how many numbers (0: none), where its loop starts (255: none),
+    # then the numbers (a pitch is packed as pitch + 64, so it's never below 0).
     count = data[i]
     i = i + 1
     for k in range(count):
         number = data[i]
-        text, i = read_text(data, i + 1)
-        parts = text.split()
-        settings = {}
-        for setting in parts[2:]:
-            name, value = setting.split("=")
-            settings[name] = int(value)
-        instruments[number] = [parts[0], parts[1], settings]
+        wave = data[i + 1]
+        i = i + 2
+        shape = 0
+        if wave == SQUARE:
+            shape = data[i]
+            i = i + 1
+        elif wave == DRAWN:
+            shape = data[i + 1:i + 1 + data[i]]
+            i = i + 1 + data[i]
+        envelopes = []
+        for e in range(3):
+            n = data[i]
+            if n == 0:
+                envelopes.append(None)
+                i = i + 1
+                continue
+            loop = data[i + 1]
+            if loop == 255:
+                loop = -1
+            values = list(data[i + 2:i + 2 + n])
+            if e == 1:
+                for j in range(n):
+                    values[j] = values[j] - 64
+            envelopes.append([values, loop])
+            i = i + 2 + n
+        instruments[number] = [wave, shape] + envelopes
     # The patterns: each a number, how many rows (less 1, so 256 fits in a byte), then every cell, row by row.
     count = data[i]
     i = i + 1
@@ -144,11 +175,18 @@ def read_song(filename):
 
 
 # --- Drawing the sounds ---
-# A sound is a list: [its samples, its length, a memoryview of the samples, True if it loops (a note) or
-# False if it plays once (a drum)].
+# Every sound is drawn before the song starts, so playing only copies samples. A sound is a list: [its
+# samples, its length, a memoryview of the samples]. Each is a loop, played round and round: a note's loop
+# holds a whole number of its cycles; noise is a long run of random samples. A drum is a sound like any other,
+# whose volume envelope ends at 0.
+
+NOISE_LENGTH = 1024  # samples in a noise loop (about a seventh of a second)
+
 
 def find_loop(freq):
-    # The loop length (32-400 samples) closest to a whole number of cycles: [length, cycles].
+    # The loop length (32-400 samples) that holds closest to a whole number of cycles: [length, cycles].
+    # "off" is how far out of tune that loop would play the note: how far it is from a whole number of
+    # cycles, shared out over the cycles it holds. The shortest loop that's GOOD_ENOUGH saves memory.
     period = RATE / freq
     best = [0, 0]
     best_off = 1.0
@@ -156,7 +194,7 @@ def find_loop(freq):
         cycles = int(length / period + 0.5)
         if cycles < 1:
             continue
-        off = abs(length / period - cycles)
+        off = abs(length / period - cycles) / cycles
         if off < best_off:
             best = [length, cycles]
             best_off = off
@@ -165,76 +203,87 @@ def find_loop(freq):
     return best
 
 
-def draw_square(freq, loud, duty):
-    # A note: an exact loop of a square wave, high for "duty" % of each cycle, with 32 extra samples on
-    # the end so a frame never has to wrap round in the middle.
+def draw_wave(wave, shape, freq):
+    # A note: an exact loop of the wave, with 32 extra samples on the end so a frame never has to wrap round
+    # in the middle. For each sample, q says where it is in its cycle, out of "length" (0 = the start).
     length, cycles = find_loop(freq)
     samples = bytearray(length + FRAME)
     for i in range(length + FRAME):
-        if (i * cycles) % length * 100 < length * duty:
-            samples[i] = 128 + loud
+        q = (i * cycles) % length
+        if wave == SQUARE:
+            # High for "shape" % of each cycle (the duty), low for the rest.
+            if q * 100 < length * shape:
+                samples[i] = 128 + LOUDEST
+            else:
+                samples[i] = 128 - LOUDEST
+            continue
+        if wave == TRIANGLE:
+            up = 4 * q / length        # 0 to 4 over a cycle: up from -1 to 1, then down again
+            if up < 2:
+                value = up - 1
+            else:
+                value = 3 - up
+        elif wave == SAW:
+            value = 2 * q / length - 1  # a ramp from -1 up to 1, then a drop
         else:
-            samples[i] = 128 - loud
-    return [samples, length, memoryview(samples), True]
+            # A drawn wave: its points (0-15) spread over one cycle, 7.5 in the middle.
+            value = (shape[q * len(shape) // length] - 7.5) / 7.5
+        samples[i] = int(128.5 + LOUDEST * value)
+    return [samples, length, memoryview(samples)]
 
 
-def one_shot(seconds):
-    # An empty one-shot drum, long enough for "seconds", rounded up to whole frames.
-    frames = int(seconds * RATE / FRAME) + 1
-    samples = bytearray(frames * FRAME + FRAME)
-    for i in range(len(samples)):
-        samples[i] = 128
-    return [samples, frames * FRAME, memoryview(samples), False]
+def draw_noise(hold):
+    # Noise: random samples, each held for "hold" samples (1 = plain hiss; more = rougher and darker).
+    samples = bytearray(NOISE_LENGTH + FRAME)
+    level = 128
+    for i in range(NOISE_LENGTH):
+        if i % hold == 0:
+            level = 128 + random.randint(-LOUDEST, LOUDEST)
+        samples[i] = level
+    for i in range(FRAME):
+        samples[NOISE_LENGTH + i] = samples[i]
+    return [samples, NOISE_LENGTH, memoryview(samples)]
 
 
-def draw_kick(loud):
-    # A square wave whose pitch falls from 180 Hz to 45 Hz, fading out, over 0.12 seconds.
-    drum = one_shot(0.12)
-    samples = drum[0]
-    count = int(0.12 * RATE)
-    freq = 180.0
-    drop = (45 / 180) ** (1 / count)  # multiply the pitch by this every sample
-    phase = 0.0
-    for i in range(count):
-        fade = 1 - i / count
-        if phase < 0.5:
-            samples[i] = 128 + int(loud * fade)
-        else:
-            samples[i] = 128 - int(loud * fade)
-        phase = phase + freq / RATE
-        if phase >= 1:
-            phase = phase - 1
-        freq = freq * drop
-    return drum
-
-
-def draw_noise(seconds, loud):
-    # Random samples that fade out: a snare (longer) or a hi-hat (shorter).
-    drum = one_shot(seconds)
-    samples = drum[0]
-    count = int(seconds * RATE)
-    for i in range(count):
-        fade = 1 - i / count
-        samples[i] = 128 + int(random.randint(-loud, loud) * fade * fade)
-    return drum
+def noise_hold(code):
+    # Noise on C-4 (code 49) and above is plain hiss; each octave lower holds each sample twice as long.
+    if code >= 49:
+        return 1
+    return int(2 ** ((49 - code) / 12) + 0.5)
 
 
 def draw_silence():
     samples = bytearray(FRAME * 2)
     for i in range(FRAME * 2):
         samples[i] = 128
-    return [samples, FRAME, memoryview(samples), True]
+    return [samples, FRAME, memoryview(samples)]
 
 
 SILENCE = draw_silence()
-sounds = {}  # instrument number x 128 + note code -> its sound
+sounds = {}  # sound_key(instrument, note code, duty) -> its sound
+
+
+def sound_key(number, code, duty):
+    return (number * 128 + code) * 128 + duty
+
+
+def envelope_at(envelope, t):
+    # An envelope's number at tick t of a note: past the end, the last number holds, or the loop goes round.
+    values = envelope[0]
+    n = len(values)
+    if t < n:
+        return values[t]
+    if envelope[1] < 0:
+        return values[n - 1]
+    return values[envelope[1] + (t - n) % (n - envelope[1])]
 
 
 def draw_sounds():
     # Which instrument plays which note? Walk through the order list, keeping track of each voice's
-    # instrument (a ".." means the voice's last one) and note, and draw each sound that's needed, once.
-    # An arpeggio (0xy) also needs the voice's note x and y semitones up.
-    needed = []
+    # instrument (a ".." means the voice's last one) and note. An arpeggio (0xy) also needs the note x and y
+    # semitones up. Then each instrument also needs every step of its pitch envelope, and every duty of its
+    # duty envelope: draw each sound that's needed, once.
+    played = {}  # instrument x 128 + note code -> the arpeggio steps it's played with (0 = the note itself)
     current = [0] * VOICES
     last = [0] * VOICES
     for p in song["order"]:
@@ -249,36 +298,42 @@ def draw_sounds():
             elif code != NOTHING:
                 last[v] = code
             if current[v] and last[v]:
-                codes = []
-                if code != NOTHING and code != STOP:
-                    codes.append(code)
+                key = current[v] * 128 + last[v]
+                if key not in played:
+                    played[key] = [0]
                 if pattern[4][i] == 1:
                     for up in (pattern[5][i] >> 4, pattern[5][i] & 15):
-                        if last[v] + up < STOP:
-                            codes.append(last[v] + up)
-                for c in codes:
-                    key = current[v] * 128 + c
-                    if key not in needed:
-                        needed.append(key)
-    random.seed(1)  # the noise drums come out the same every time
-    drums = {}      # a drum sounds the same on any note: draw it once
-    for key in sorted(needed):
+                        if up not in played[key]:
+                            played[key].append(up)
+    random.seed(1)  # the noise comes out the same every time
+    noises = {}     # hold -> its noise, shared by every noise instrument and note with that hold
+    for key in sorted(played):
         number = key // 128
-        name, sound, settings = instruments[number]
-        loud = LOUDEST * settings.get("volume", 64) // 64
-        if sound == "square":
-            sounds[key] = draw_square(frequency(key % 128), loud, settings.get("duty", 50))
-        else:
-            if number not in drums:
-                if sound == "kick":
-                    drums[number] = draw_kick(loud)
-                elif sound == "snare":
-                    drums[number] = draw_noise(0.1, loud)
-                elif sound == "hat":
-                    drums[number] = draw_noise(0.04, loud)
-                else:
-                    raise ValueError("unknown sound: " + sound)
-            sounds[key] = drums[number]
+        wave, shape, volume, pitch, duty = instruments[number]
+        steps = [0]
+        if pitch:
+            steps = pitch[0]
+        duties = [0]
+        if wave == SQUARE:
+            duties = [shape]
+            if duty:
+                duties = duty[0]
+        for up in played[key]:
+            for step in steps:
+                code = key % 128 + up + step
+                if code < 1 or code > 96:
+                    continue
+                for d in duties:
+                    k = sound_key(number, code, d)
+                    if k in sounds:
+                        continue
+                    if wave == NOISE:
+                        hold = noise_hold(code)
+                        if hold not in noises:
+                            noises[hold] = draw_noise(hold)
+                        sounds[k] = noises[hold]
+                    else:
+                        sounds[k] = draw_wave(wave, d if wave == SQUARE else shape, frequency(code))
 
 
 # --- Playing ---
@@ -312,8 +367,9 @@ def play():
     volume = [64] * VOICES        # each voice's volume, 0-64
     scale = [1.0] * VOICES        # the same as a fraction, worked out each tick
     slide = [0] * VOICES          # each voice's last volume slide amount (for A00)
-    note = [0] * VOICES           # each voice's note code (0: none), for arpeggios
-    shifted = [False] * VOICES    # True while an arpeggio has moved a voice off its own note
+    note = [0] * VOICES           # each voice's note code (0: none)
+    sounding = [0] * VOICES       # the instrument each voice's note was started with
+    age = [0] * VOICES            # ticks since each voice's note started: where its envelopes are
     position = 0                  # where we are in the order list
     loops = 0
     extra = spare  # our own name for the spare frame: "extra *= ..." below would hide "spare" otherwise
@@ -347,14 +403,10 @@ def play():
                             at[v] = 0
                             note[v] = 0
                         elif code != NOTHING and instrument[v]:
-                            note[v] = code
-                            sound = sounds[instrument[v] * 128 + code]
-                            playing[v] = sound
-                            if sound[3]:
-                                at[v] = clock % sound[1]  # a note: where it would be since the song began
-                            else:
-                                at[v] = 0  # a drum: from its start
-                            volume[v] = 64  # a new note starts at its instrument's full volume...
+                            note[v] = code  # its sound is picked below, with the envelopes
+                            sounding[v] = instrument[v]
+                            age[v] = 0
+                            volume[v] = 64  # a new note starts at full volume...
                         if pattern[3][i] != NO_VOLUME:
                             volume[v] = pattern[3][i]  # ...unless the volume part says otherwise
                         if effect == 13:
@@ -380,28 +432,42 @@ def play():
                                 volume[v] = min(volume[v] + (slide[v] >> 4), 64)
                             else:
                                 volume[v] = max(volume[v] - (slide[v] & 15), 0)
-                    if effect == 1 and note[v]:
-                        # 0xy: arpeggio. Ticks 0, 1, 2, 0, 1, 2...: the note, x semitones up, y up.
-                        up = 0
-                        if tick % 3 == 1:
-                            up = amount >> 4
-                        elif tick % 3 == 2:
-                            up = amount & 15
-                        sound = sounds.get(instrument[v] * 128 + note[v] + up)
-                        if sound and sound[3] and playing[v] is not sound:
-                            playing[v] = sound
-                            at[v] = clock % sound[1]
-                        shifted[v] = True
-                    elif tick == 0 and shifted[v]:
-                        # The row after an arpeggio: back to the voice's own note.
-                        sound = sounds.get(instrument[v] * 128 + note[v])
-                        if note[v] and sound and sound[3] and playing[v] is not sound:
-                            playing[v] = sound
-                            at[v] = clock % sound[1]
-                        shifted[v] = False
                     if effect == 15 and amount >> 4 == 12 and tick == amount & 15:
                         volume[v] = 0  # ECx: cut the note at tick x
-                    scale[v] = volume[v] / 64
+                    if note[v]:
+                        wave, shape, vol_env, pitch_env, duty_env = instruments[sounding[v]]
+                        # This tick's sound: the note, plus the instrument's pitch envelope, plus an
+                        # arpeggio (0xy: ticks 0, 1, 2, 0, 1, 2... add 0, x, y semitones), with the duty
+                        # envelope's duty. Every one was drawn before the song started. Only worked out
+                        # when it might have changed: a new note, a new row (an arpeggio may have ended),
+                        # or an instrument whose pitch or duty moves, or an arpeggio.
+                        if age[v] == 0 or tick == 0 or pitch_env or duty_env or effect == 1:
+                            code = note[v]
+                            if pitch_env:
+                                code = code + envelope_at(pitch_env, age[v])
+                            if effect == 1:
+                                if tick % 3 == 1:
+                                    code = code + (amount >> 4)
+                                elif tick % 3 == 2:
+                                    code = code + (amount & 15)
+                            duty = 0
+                            if wave == SQUARE:
+                                duty = shape
+                                if duty_env:
+                                    duty = envelope_at(duty_env, age[v])
+                            sound = sounds.get(sound_key(sounding[v], code, duty), SILENCE)
+                            if playing[v] is not sound:
+                                playing[v] = sound
+                                at[v] = clock % sound[1]  # where it would be if it had played since the song began
+                        # The volume: the voice's volume (the volume column, C and A effects) times the
+                        # instrument's volume envelope, both out of 64.
+                        loud = volume[v] * 64
+                        if vol_env:
+                            loud = volume[v] * envelope_at(vol_env, age[v])
+                        scale[v] = loud / 4096
+                        age[v] = age[v] + 1
+                    else:
+                        scale[v] = volume[v] / 64
                     v = v + 1
                 # The frames this tick owes.
                 owed = owed + TICK_OWES
@@ -426,20 +492,16 @@ def play():
                         a = at[v]
                         if v == 0:
                             out.copyfrom(sound[2][a:a + FRAME])
-                            if volume[0] < 64:
+                            if scale[0] < 1:
                                 out *= scale[0]
                         else:
                             extra.copyfrom(sound[2][a:a + FRAME])
-                            if volume[v] < 64:
+                            if scale[v] < 1:
                                 extra *= scale[v]
                             out += extra
                         a = a + FRAME
                         if a >= sound[1]:
-                            if sound[3]:
-                                a = a - sound[1]  # a note: round its loop again
-                            else:
-                                playing[v] = SILENCE  # a drum: finished
-                                a = 0
+                            a = a - sound[1]  # round its loop again
                         at[v] = a
                         v = v + 1
                     clock = clock + FRAME
@@ -484,6 +546,7 @@ for line in song["message"]:
     print("  " + line)
 print("bpm " + str(song["bpm"]) + ", speed " + str(song["speed"]) + "; " + str(len(patterns))
       + " patterns, " + str(len(song["order"])) + " in the order list, " + str(len(instruments)) + " instruments")
+gc.collect()  # clear away what reading left behind (the whole file was read in), so the sounds have room
 draw_sounds()
 took = time.ticks_diff(time.ticks_ms(), start)
 gc.collect()

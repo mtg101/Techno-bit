@@ -580,6 +580,8 @@ version."
     louder. **Decided: the player stays as it is** (`LOUDEST = 31`, no `set_volume`; the louder copies were only
     test copies). Loudness on this speaker comes from brightness (square waves, octaves 4-6, bright bass), and
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
+- **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
+  to hear our loudest. Kuro: "well it sounds quiet but - it works".
 - **The examples: all 64-row old-school tracks (12 Dec).** Kuro: "example: demo frere jaque - don't need that - and
   let's remake the canon and koriotetris into proper 64 row veersions".
   - Frère Jacques and the band's 32-row Korobeiniki and Canon moved to `_to_delete/single_songs/`.

@@ -17,9 +17,7 @@ Kuro (10 Dec): "We're going to park the band version for now. The new focus is t
 
 ### Next (in this order, unless Kuro picks another)
 
-1. [ ] **Put the tracker on GitHub Pages**, so students can open it from a link (Kuro's OK first: it makes the
-   page public on the web).
-2. [ ] **Louder, with hardware:** the speaker is already as loud as it gets (tested 12 Dec). The sound also goes
+1. [ ] **Louder, with hardware:** the speaker is already as loud as it gets (tested 12 Dec). The sound also goes
    out on pin 0: try a powered speaker or an amplifier board there, and note what works for the club.
 
 **To watch:** the memory clear-outs (one every ~1.3 s) make one frame a few milliseconds late. The speaker's
@@ -57,6 +55,9 @@ frames unevenly, which showed even in test 2.)
      anything shared stays out-of-copyright or our own.
 
 ### Done (the details and Kuro's words are in `NOTES.md`)
+
+- **The tracker on GitHub Pages (12 Dec):** https://mtg101.github.io/Techno-bit/tracker/ (Kuro: "yes put it on github pages"). Served
+  from `main` as the files are (`.nojekyll`), so a push updates it.
 
 - **Kuro tried the tracker (12 Dec):** "ok so that rocks - tracker works". Then, from Kuro: the grid follows the
   music as it plays; the Examples menu (five 64-row old-school tracks: Korobeiniki and Canon arranged from the

@@ -5,8 +5,10 @@ It works like the classic trackers (ProTracker, FastTracker): tracks side by sid
 notes typed on the computer keyboard as if it were a piano, patterns and an order list. Its instruments are
 made from waves, not recordings, because that's what a micro:bit can play.
 
-**To use it:** open [index.html](index.html) in a browser (Chrome, Edge or Firefox). Nothing to install. Your song
-is kept in the browser between visits, but save it as a file too.
+**To use it:** open **[https://mtg101.github.io/Techno-bit/tracker/](https://mtg101.github.io/Techno-bit/tracker/)** in a browser (Chrome, Edge or Firefox). Nothing to
+install. Or open [index.html](index.html) from a copy of this project: it works straight from the disk. Your song
+is kept in the browser between visits, but save it as a file too. The first time you open the page, it opens
+Korobeiniki, ready to play: press **▶ Song**. **New** starts an empty song.
 
 **Examples** (top of the page) opens a song to play and take apart: five 64-row tracks in old-school styles
 (Korobeiniki, Canon, Neon Grid, Pixel Quest, Starfield). They're the songs in [single/songs/](../single/songs/). A link can open one: `index.html?example=0` opens the

@@ -170,7 +170,8 @@ volume/pitch/duty envelopes, one number a tick; the player has no sounds built i
 song.bin` (when files don't fit it strips comments and indents with tabs). PC checks: run the player with
 pretend `audio`/`microbit` modules and compare every sample with a saved run. `single/songs/korobeiniki.py` is the first whole song (the
 band's tracks 1-4, by `tools/band_to_song.py`). **The tracker page** (`tracker/`, first version 12 Dec): a tracker
-in the browser that edits, plays and saves our songs. Its `song.js` and `player.js` are JavaScript copies of
+in the browser that edits, plays and saves our songs, online at https://mtg101.github.io/Techno-bit/tracker/ (GitHub Pages, from `main`:
+a push updates it). Its `song.js` and `player.js` are JavaScript copies of
 `compile_song.py` and the player's sound: **change them together** with the Python, then run
 `python tools/check_tracker.py` (from `single/`: same bytes, same samples). Test the page headless (Chrome
 `--headless=new` driven over its debugging port), never on Kuro's screen. Next, in `PLAN.md`. Listening tests for Kuro go on a local

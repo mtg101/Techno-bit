@@ -582,6 +582,15 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **The page opens with Korobeiniki (12 Dec).** Kuro: "page should default to koreobeki example bing loaded". On a
+  first visit (nothing kept in the browser) `load()` in `tracker.js` opens the Korobeiniki example instead of an
+  empty song; a song kept from an earlier visit still comes back, and **New** still starts empty. Headless Chrome
+  with a fresh profile: Korobeiniki loaded (song.bin 4,503 bytes), the rest of the page test passed, no errors.
+- **The tracker on GitHub Pages (12 Dec).** Kuro: "yes put it on github pages". Pages switched on for the repo,
+  served from `main`, `/`, with an empty `.nojekyll` so GitHub serves the files as they are (no Jekyll build: our
+  docs could trip it, and the page needs none). The tracker: https://mtg101.github.io/Techno-bit/tracker/ (the site's root has no page
+  of its own). Built in about 30 s; the page and `examples.js` answer 200; headless Chrome on the live page opened
+  Korobeiniki from `?example=0`, played it and followed it. Every push to `main` updates it.
 - **The examples: all 64-row old-school tracks (12 Dec).** Kuro: "example: demo frere jaque - don't need that - and
   let's remake the canon and koriotetris into proper 64 row veersions".
   - Frère Jacques and the band's 32-row Korobeiniki and Canon moved to `_to_delete/single_songs/`.

@@ -99,8 +99,10 @@ function load() {
             view.step = saved.step === undefined ? 1 : saved.step;
             return;
         }
-    } catch (e) { /* nothing saved, or something unreadable: start a new song */ }
-    song = newSong();
+    } catch (e) { /* nothing saved, or something unreadable: start with the first example */ }
+    // The first visit: Korobeiniki, ready to play (New starts an empty song).
+    const first = EXAMPLES.find(ex => ex.file === "korobeiniki.py") || EXAMPLES[0];
+    song = first ? Song.readText(first.text, first.file) : newSong();
 }
 
 // Is the song good? The same checks as compile_song.py: write it as text and read it back.

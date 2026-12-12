@@ -21,7 +21,12 @@ instruments (version 2): a wave and volume/pitch/duty envelopes, one number a ti
 built in. `single/tools/compile_song.py` checks the song and packs it into `song.bin` (about a tenth of the size),
 which `single/player/main.py` reads and plays on a board, with all the effects but the pitch slides (parked). On
 the board the player loses its comments and is tab-indented (`single/player/editor/`, or our flasher does it):
-player + a song ~61% of the 20 KB of files. Next (in `PLAN.md`): a real song, then the tracker page.
+player + a song ~61% of the 20 KB of files. Korobeiniki (from the band) is the first whole song, and plays.
+
+**12 Dec: the tracker page, first version.** `tracker/index.html`: a tracker in the browser (tracks, order list,
+instruments with an editor, sets of instruments, effects explained, play, save and open, a meter). Its sound and
+its `song.bin` are exactly the player's and the compiler's (`single/tools/check_tracker.py`). Next (in
+`PLAN.md`): Kuro tries it; then GitHub Pages.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -456,7 +461,102 @@ version."
     All noise instruments share one noise loop per hold (each keeps its own envelope): 5.3 -> 1 KB. And a
     `gc.collect()` between reading the song and drawing. Sounds: 21.3 -> 13.3 KB. PC checks unchanged (effect
     timing and loudness, arpeggio notes, every instrument feature).
-  - **Try 3:** it plays. Kuro: "it's playing music".
+  - **Try 3:** it plays. Kuro: "it's playing music". (Kuro then unplugged the board to stop it, so the end-of-song
+    report wasn't read.)
+- **Committed and pushed** (Kuro: "commit and sync both"): Techno:bit `2b09dfd`, breadboard `83e580d`.
+- **The tracker page, first version (12 Dec).** Kuro: "so we are finally ready for a pages io tracker?". My first
+  list was mostly checks; Kuro: "look i just need a tracker as... didn't i describe this earlier? trakcs,
+  instrumwnts, sets of instruments, fx, etc?". Yes (11 Dec: presets, help, imports), and the plan's step had lost
+  the instruments part when it was rewritten: put back. "bascically we're making pro/fasttracker in our webpage,
+  using our own fomat and the like yeah?": yes, with 4 tracks, instruments made from waves, our effects and our
+  file format. "can you just get to mvp please".
+  - **`tracker/`**, plain HTML and JavaScript, no libraries, no build step: open `index.html` from disk. No ES
+    modules (they don't load from `file://`): each script makes one global (`Song`, `Player`, `SETS`).
+  - **`song.js`** is `compile_song.py` in JavaScript (read and check, pack), plus a writer that lays a song out as
+    `song.py`. **`player.js`** is the player's `draw_sounds` and `play` in JavaScript, at 7,812.5 samples a second,
+    mixing as the pretend `AudioFrame` does (each step cut to 0-255). Noise uses mulberry32, seeded 1, instead of
+    MicroPython's random numbers.
+  - **Checked exactly:** all 20 v2 songs we have (the example, Korobeiniki, the effect and instrument tests):
+    `song.js` packs the same bytes as `compile_song.py`, and the text it writes compiles to them again; `player.js`
+    makes every sample the same as the player run on the PC (noise swapped for triangle in both), 3.2 million for
+    Korobeiniki. Made permanent as `single/tools/check_tracker.py`, with a test song of its own that uses every
+    effect and wave (the scratch tests would be lost): 3 songs, 4 seconds. Checked it fails when it should: a note
+    cut moved one tick late in `player.js` -> "sound DIFFERENT" for the test song only.
+  - **The page:** the grid (notes by key position, `e.code`, so any keyboard layout works; `1` or `` ` `` = `===`;
+    digits and hex typed into the other columns; Insert/Backspace push and pull a track's rows; Ctrl+C/V a track;
+    undo/redo of every change; mute), the order list, the instrument editor (wave, duty, a drawn wave drawn with
+    the mouse, envelopes typed in the song format with bar pictures; a bad envelope turns red), the sets, the
+    status line explaining whatever's under the cursor, the effects table, play (song, pattern looped, from the
+    cursor; the playing row is followed), save `song.py` / `song.bin` / the player, open a `song.py`, and the
+    song kept in the browser between visits (`localStorage`).
+  - **Playing:** the page renders the whole song with `player.js`, then plays it as one sound. Each sample is held
+    twice at 15,625 a second (not every browser takes a sound at 7,812.5). Korobeiniki (7 minutes) takes 0.23 s.
+    Changes show next time you press play.
+  - **The meter:** the compiled size; the board's file space (the player's board copy + `song.bin`, counted in
+    128-byte chunks as `make_editor_copy.py` does: Korobeiniki 85%); and the memory for sounds + patterns
+    (patterns at 20 bytes a row): up to 24 KB "fits" (Korobeiniki 23.0 KB plays), to 31 KB "might not fit: try it
+    on a board", over that "too big" (try 2 ran out at about 31 KB).
+  - **The sets** (`sets.js`), written in the song format and read with its checks: "Drum kit: basic" (12: kick,
+    boom kick, snare, fat snare, hat, open hat, clap, crash, tom, rim, cowbell, shaker), "Drum kit: the band" (the
+    10 from `band_to_song.py`), "Melody" (13: lead, thin lead, buzz, piano, trumpet, guitar, organ, flute, bell,
+    strings, reed, major and minor chord), "Bass" (6), "Game sounds" (7). The organ, bell, reed and sine-bass
+    waves are drawn: a few sine harmonics added up and scaled to 0-15. Not listened to by Kuro yet.
+  - **`make_editor_copy.py`** now also writes `tracker/board_player.js` (the board copy as a JavaScript string,
+    for **Save player** and the meter), and `--check` checks it too.
+  - **Tested headless** (Chrome `--headless=new`, driven over its debugging port by a Node script; nothing on
+    Kuro's screen): typing notes, `===`, volume and effect; undo/redo; adding a set; opening and playing
+    Korobeiniki (the cursor follows; the audio runs); a bad envelope shown red; no errors in the page. Screenshots
+    found two things, fixed: boxes meant to be hidden showed (the style sheet's `display: block` beat `hidden`),
+    and the order list wrapped.
+- **Sample tunes for testing (12 Dec).** Kuro: "i need some sample tunes to test - i'm not writing it! i'll just
+  test some simple notes to check the editing works". `band_to_song.py` turned the band's other five tunes into
+  songs: Canon, Ode to Joy, Midnight Diner, Manic Miner, Major General, now all six in `single/songs/` with their
+  `.bin`. Manic Miner needed the band's instrument 11, its tape-loading noise (MakeCode: noise at 1,000 / 1,600 /
+  2,000 Hz with a warble, full volume, 1 s, played on C-4 / G-4 / C-5). Our noise is plain hiss on C-4 and up, so
+  the three would sound the same: the instrument (`tape`: noise, volume 40, pitch -24) plays them two octaves
+  down, where each holds its samples 4, 3 or 2 times: rough, rougher, roughest. It's only added to songs whose
+  tracks 1-4 use it, so Korobeiniki converts byte for byte as before. All six fit, by the tracker's meter: files
+  75-85%, memory 18-23 KB. `check_tracker.py` (now 8 songs): all the same bytes and samples. Not yet played on
+  a board, apart from Korobeiniki.
+- **Examples on the page (12 Dec).** Kuro: "the webpage needs the exmaple songs on it somehwere ... we do need
+  samples song sinstruments fx etc for our page".
+  - An **Examples** menu at the top of the tracker. A page opened from disk can't read other files, so
+    `make_editor_copy.py` now also writes `tracker/examples.js`: every song in `single/songs/` as text (each
+    checked by `compile_song.py`), the demo first; `--check` covers it. 269 KB. Opening one is undoable.
+  - **A demo song, `single/songs/frere_jacques.py`:** *Frère Jacques* (traditional) arranged by us as a 2-part
+    round, 6 patterns, bpm 120, ~50 s. Instruments copied from the sets: piano, flute, trumpet, lead, pluck bass,
+    kick, snare, hat, open hat, clap, crash, organ. Effects: `0` (chords played as arpeggios in the intro, then
+    quietly behind the tune), `C` (`C10`: those chords at 16), `A` (the last note fades, `A02`), `EC` (the open
+    hat cut), `ED` (a flam at the end of a snare fill), `F` (it slows down at the end, `F07`, `F09`; `F06` puts the
+    speed back on patterns 00 and 01, since the song restarts at 01: first written without the one on 01, found by
+    timing pattern 02 the second time round). 3,248 bytes compiled, memory 22.1 KB (fits). Made by a one-off script
+    (not kept: the song is the master copy).
+  - Tested headless: each of the 7 examples opens from the menu and plays; no errors.
+  - Kuro: "the demo?", "oik launch iyt": a link can now open an example (`index.html?example=0`, undoable);
+    opened in Kuro's default browser (Chrome) with the demo loaded. (Sound can't start by itself: ▶ Song.)
+- **64-row examples (12 Dec).** Kuro: "ok but these are all 32 row - let's keep tetris and canon with 32 - but
+  let's make some proper 64 row old school tracks as examples".
+  - Three new tunes of our own (the plan allows new tunes made with AI: no copyright question), 4 channels, 64
+    rows, each in a different old-school style and showing different instruments and effects:
+    - **Neon Grid** (A minor, bpm 125): Amiga demoscene. Drums on one channel (kick, hat, snare, hat...), octave
+      bass, chords as arpeggios (`037`, `038`... close together in octave 4), a saw lead with fades (`A02`), snare
+      fills, a breakdown fading in on the volume column and cut short after 32 rows by `D00`. 65 s, 19.6 KB.
+    - **Pixel Quest** (C major, bpm 150): 8-bit game music. A pulse lead (square 25 with a duty envelope), chord
+      stabs cut short (`EC2`), a root-fifth-octave bass, a triangle kick, a "coin" in the intro, an arpeggio
+      flourish (`038`) on a long note. 45 s, 16.1 KB.
+    - **Starfield** (D minor, bpm 112): slow synthwave. Saw strings (slow attack) as arpeggios, a saw bass in
+      eighths with accents on the volume column (`v64`/`v36`), a square lead that scoops up into each note, a flam
+      (`ED3`), a breakdown with the tune an octave down at half volume (`C20`). 69 s, 16.4 KB.
+    Written with a small one-off composing script (not kept: the songs are the master copies). None clips.
+  - Ode to Joy, Midnight Diner, Manic Miner and Major General left the examples: moved to `_to_delete/`
+    (`band_to_song.py` remakes them).
+  - Kuro also asked: "oh so jesus on es... that's just an amiga demo... can we have that music as an exmaple?".
+    No: *Jesus on E's* (LSD, 1992) is under copyright, and sampled other records. A style can't be copyrighted,
+    so an original tune in that early-90s rave style can be added if Kuro wants.
+  - `check_tracker.py` (8 songs) all the same; every example opens and plays in the page.
+- **The grid follows the music (12 Dec).** Kuro: "64 rows is longer than brower can shwo - it needs to autoscroll as
+  it plays". While playing, the grid scrolls to keep the playing row in the middle. Checked headless: Neon Grid's
+  rows 19, 40, 61, then the next pattern's row 18, each on screen.
 - **Committed and pushed** (Kuro: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
   `6b18c79`. Both repos' GitHub security protections checked: all the free ones on.
 - **Extras for the single version: visual effects** (Kuro: "if it's hooked up to OLED or LED strips, we can use

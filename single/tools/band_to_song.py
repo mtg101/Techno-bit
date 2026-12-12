@@ -70,6 +70,17 @@ instrument 10 hoover
   pitch 9 8 7 6 5 4 3 2 1 0
 """.format(crash=" ".join(str(42 - 42 * t // 48) for t in range(49)))
 
+# Manic Miner's tape-loading noise: noise at full volume for a second, played on C-4, G-4 or C-5 (low, middle,
+# high screech). Our noise is plain hiss on C-4 and above, so all three would sound the same: two octaves down
+# (C-2, G-2, C-3) each holds its samples a different time (4, 3, 2), rougher to smoother. Only in songs that use it.
+TAPE_NOISE = """\
+instrument 11 tape
+  # noise 1000 / 1600 / 2000 Hz with a warble, 1 s, on C-4 / G-4 / C-5
+  wave noise
+  volume 40
+  pitch -24
+"""
+
 
 def cell_text(cell):
     """An .xm cell (note, instrument, ...) -> our cell: note, instrument, volume, effect."""
@@ -97,6 +108,8 @@ def convert(name):
              "speed {}".format(tune["speed"]),
              ""]
     lines += BAND_KIT.rstrip("\n").split("\n")
+    if any(row[v][1] == 11 for pattern in tune["patterns"] for row in pattern for v in range(VOICES)):
+        lines += TAPE_NOISE.rstrip("\n").split("\n")
     lines += ["", "order " + " ".join("{:02d}".format(p) for p in tune["order"]), "restart 00"]
     for number, pattern in enumerate(tune["patterns"]):
         lines += ["", "pattern {:02d} rows={}".format(number, len(pattern))]

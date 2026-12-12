@@ -7,6 +7,10 @@ with tabs instead of 4 spaces (1 byte a level instead of 4: Python only needs in
 editors show a tab as wide as 4 spaces). Every line stays where it was (blank where a comment was), so the
 line numbers in error messages still match the explained player.
 
+The tracker page (tracker/) offers the same copy for download, and counts its size in its meter, so this also
+writes it into tracker/board_player.js. And it puts the songs in songs/ into tracker/examples.js, for the page's
+Examples menu (a page opened from disk can't read other files, so they go into it as a script).
+
 Usage (from the single/ folder):
     python tools/make_editor_copy.py          make (or remake) the copy
     python tools/make_editor_copy.py --check  say whether the copy (and player/song.bin) is up to date, without
@@ -17,6 +21,7 @@ Plain Python 3, nothing to install.
 
 import ast
 import io
+import json
 import os
 import sys
 import tokenize
@@ -27,6 +32,10 @@ import compile_song  # noqa: E402 (after the line above, on purpose)
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAYER = os.path.join(HERE, "..", "player")
 EDITOR = os.path.join(PLAYER, "editor")
+TRACKER_COPY = os.path.join(HERE, "..", "..", "tracker", "board_player.js")
+EXAMPLES_COPY = os.path.join(HERE, "..", "..", "tracker", "examples.js")
+SONGS = os.path.join(HERE, "..", "songs")
+FIRST_EXAMPLE = "frere_jacques.py"  # the demo of the instruments and effects goes first in the menu
 FIRST_LINE = "# The player without its comments, made by tools/make_editor_copy.py: read ../main.py for the explanations."
 
 FILE_SPACE = 20 * 1024  # the micro:bit's file system, as the editor counts it
@@ -113,6 +122,28 @@ def make():
     return {"main.py": stripped.encode("utf-8"), "song.bin": song}
 
 
+def tracker_copy(player):
+    """tracker/board_player.js: the board copy of the player, as a piece of JavaScript text for the page."""
+    return ("// The player for the micro:bit, as the tracker page offers it for download. Made by\n"
+            "// single/tools/make_editor_copy.py from single/player/main.py: don't change it here.\n"
+            "const BOARD_PLAYER = " + json.dumps(player.decode("utf-8")) + ";\n").encode("utf-8")
+
+
+def examples_copy():
+    """tracker/examples.js: every song in songs/, as text, for the page's Examples menu."""
+    names = sorted(name for name in os.listdir(SONGS) if name.endswith(".py"))
+    names.sort(key=lambda name: name != FIRST_EXAMPLE)
+    examples = []
+    for name in names:
+        path = os.path.join(SONGS, name)
+        song = compile_song.read_text(path)  # every example must be a good song
+        with open(path, encoding="utf-8") as f:
+            examples.append({"file": name, "title": song["title"], "text": f.read().replace("\r\n", "\n")})
+    return ("// The example songs for the tracker page's menu: the songs in single/songs/. Made by\n"
+            "// single/tools/make_editor_copy.py: don't change it here.\n"
+            "const EXAMPLES = " + json.dumps(examples, indent=0) + ";\n").encode("utf-8")
+
+
 def main(args):
     files = make()
     if "--check" in args:
@@ -125,6 +156,12 @@ def main(args):
             with open(path, "rb") as f:
                 if f.read().replace(b"\r\n", b"\n") != data:  # git may have changed the line endings
                     stale.append(name)
+        if not os.path.exists(TRACKER_COPY) or open(TRACKER_COPY, "rb").read().replace(
+                b"\r\n", b"\n") != tracker_copy(files["main.py"]):
+            stale.append("tracker/board_player.js")
+        if not os.path.exists(EXAMPLES_COPY) or open(EXAMPLES_COPY, "rb").read().replace(
+                b"\r\n", b"\n") != examples_copy():
+            stale.append("tracker/examples.js")
         if stale:
             print("The editor copy is out of date: " + ", ".join(stale) + ". Run: python tools/make_editor_copy.py")
             return 1
@@ -142,6 +179,12 @@ def main(args):
         size = len(data)
         used += chunks(name, data) * CHUNK
         print("Wrote player/editor/{} ({:,} bytes)".format(name, size))
+    with open(TRACKER_COPY, "wb") as f:
+        f.write(tracker_copy(files["main.py"]))
+    print("Wrote tracker/board_player.js (the same player, for the tracker page)")
+    with open(EXAMPLES_COPY, "wb") as f:
+        f.write(examples_copy())
+    print("Wrote tracker/examples.js (the songs in songs/, for the tracker page's Examples menu)")
     print("On the micro:bit they take {:,} of its {:,} bytes ({}%).".format(used, FILE_SPACE, used * 100 // FILE_SPACE))
     if used > FILE_SPACE:
         print("Too big: they won't fit on the micro:bit.")

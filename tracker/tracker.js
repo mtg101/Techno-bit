@@ -1,0 +1,952 @@
+// Techno:bit tracker: the page. The grid, the keys, the order list, the instruments, playing and saving.
+//
+// The song lives in one object (the format is in song.js). Every change goes through change(), which keeps a
+// copy for Undo, redraws the page and saves the song in the browser (so it's still there next time).
+
+"use strict";
+
+const $ = id => document.getElementById(id);
+const RATE = Player.RATE;
+const STORE = "technobit-tracker";
+const FILE_SPACE = 20 * 1024, CHUNK = 128, CHUNK_DATA = 126;  // the micro:bit's files, as make_editor_copy.py counts them
+const FITS = 24 * 1024, MIGHT_FIT = 31 * 1024;  // board memory for sounds + patterns: Korobeiniki's 23 KB plays; about 31 KB didn't
+const two = Song.two;
+
+let song;
+const view = {pos: 0, row: 0, track: 0, field: 0, octave: 4, step: 1, inst: 1, typed: 0};
+const mute = [false, false, false, false];
+let undoStack = [], redoStack = [];
+let clipboard = null;
+
+// --- The song ---
+
+function clone(x) {
+    return JSON.parse(JSON.stringify(x));
+}
+
+function emptyPattern(rows) {
+    return Array.from({length: rows}, () => [null, null, null, null]);
+}
+
+function newSong() {
+    const drums = setInstruments(SETS[0]), melody = setInstruments(SETS[2]), bass = setInstruments(SETS[3]);
+    const s = {title: "", by: "", message: [], bpm: 150, speed: 6, restart: 0, order: [0], instruments: {},
+               patterns: {0: emptyPattern(64)}};
+    [melody[0], bass[0], drums[0], drums[2], drums[4]].forEach((inst, i) => { s.instruments[i + 1] = clone(inst); });
+    return s;
+}
+
+function patNum() { return song.order[view.pos]; }
+function pattern() { return song.patterns[patNum()]; }
+function instNumbers() { return Object.keys(song.instruments).map(Number).sort((a, b) => a - b); }
+function patNumbers() { return Object.keys(song.patterns).map(Number).sort((a, b) => a - b); }
+
+function clampView() {
+    view.pos = Math.max(0, Math.min(view.pos, song.order.length - 1));
+    view.row = Math.max(0, Math.min(view.row, pattern().length - 1));
+    if (!song.instruments[view.inst]) view.inst = instNumbers()[0] || 1;
+}
+
+function change(fn, options) {
+    undoStack.push(JSON.stringify(song));
+    if (undoStack.length > 300) undoStack.shift();
+    redoStack = [];
+    fn();
+    changed(options);
+}
+
+function changed(options) {
+    options = options || {};
+    clampView();
+    renderAll(options);
+    scheduleSave();
+}
+
+function undo() {
+    if (!undoStack.length) return;
+    redoStack.push(JSON.stringify(song));
+    song = JSON.parse(undoStack.pop());
+    changed();
+    status("Undone.");
+}
+
+function redo() {
+    if (!redoStack.length) return;
+    undoStack.push(JSON.stringify(song));
+    song = JSON.parse(redoStack.pop());
+    changed();
+    status("Redone.");
+}
+
+let saveTimer = null;
+function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+        try {
+            localStorage.setItem(STORE, JSON.stringify({song, octave: view.octave, step: view.step}));
+        } catch (e) { /* the browser won't keep it: the song still saves to a file */ }
+    }, 400);
+    clearTimeout(meterTimer);
+    meterTimer = setTimeout(renderMeter, 300);
+}
+
+function load() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORE));
+        if (saved && saved.song && saved.song.order && saved.song.patterns) {
+            song = saved.song;
+            view.octave = saved.octave || 4;
+            view.step = saved.step === undefined ? 1 : saved.step;
+            return;
+        }
+    } catch (e) { /* nothing saved, or something unreadable: start a new song */ }
+    song = newSong();
+}
+
+// Is the song good? The same checks as compile_song.py: write it as text and read it back.
+function check() {
+    try {
+        const s = Song.readText(Song.writeText(song));
+        return {song: s, bin: Song.pack(s)};
+    } catch (e) {
+        return {error: e.message.replace(/^song\.py, line \d+: /, "").replace(/^song\.py: /, "")};
+    }
+}
+
+// --- Drawing the page ---
+
+function renderAll(options) {
+    options = options || {};
+    $("title").value = song.title;
+    $("by").value = song.by;
+    $("bpm").value = song.bpm;
+    $("speed").value = song.speed;
+    $("rows").value = pattern().length;
+    $("restart").value = song.restart;
+    renderOrder();
+    renderTracks();
+    renderGrid();
+    renderInstruments();
+    if (options.editor !== false) renderEditor();
+}
+
+function renderOrder() {
+    const ol = $("order");
+    ol.innerHTML = "";
+    song.order.forEach((p, pos) => {
+        const li = document.createElement("li");
+        li.textContent = two(pos) + ": pattern " + two(p);
+        li.title = "Position " + pos + " plays pattern " + two(p) + " (" + song.patterns[p].length + " rows)";
+        if (pos === view.pos) li.className = "on";
+        li.onclick = () => { view.pos = pos; clampView(); renderAll({editor: false}); $("grid").focus(); };
+        ol.appendChild(li);
+    });
+    const on = ol.querySelector(".on");
+    if (on) on.scrollIntoView({block: "nearest"});
+}
+
+function renderTracks() {
+    const div = $("tracks");
+    div.innerHTML = "";
+    for (let v = 0; v < 4; v++) {
+        const t = document.createElement("div");
+        t.innerHTML = "<span>Track " + (v + 1) + "</span>";
+        const b = document.createElement("button");
+        b.textContent = mute[v] ? "muted" : "mute";
+        b.className = mute[v] ? "muted" : "";
+        b.title = "Mute or unmute this track (from the next time you press play)";
+        b.onclick = () => { mute[v] = !mute[v]; renderTracks(); $("grid").focus(); };
+        t.appendChild(b);
+        div.appendChild(t);
+    }
+}
+
+function fieldTexts(cell) {
+    const c = cell || [0, 0, null, null];
+    return [Song.noteName(c[0]), c[1] ? two(c[1]) : "..", c[2] === null ? "..." : "v" + two(c[2]), c[3] || "..."];
+}
+
+function renderGrid() {
+    const p = pattern();
+    const html = [];
+    for (let r = 0; r < p.length; r++) {
+        const cls = "r" + (r % 16 === 0 ? " bar" : r % 4 === 0 ? " beat" : "");
+        html.push('<div class="' + cls + '"><span class="n">' + (r < 10 ? "0" : "") + r + "</span>");
+        for (let v = 0; v < 4; v++) {
+            const cell = p[r][v];
+            const texts = fieldTexts(cell);
+            html.push('<span class="c">');
+            texts.forEach((t, f) => {
+                let cls = "f" + f;
+                if (t[0] === ".") cls += " empty";
+                if (f === 1 && cell && cell[1] && !song.instruments[cell[1]]) cls += " bad";
+                html.push('<span class="' + cls + '" data-r="' + r + '" data-v="' + v + '" data-f="' + f + '">' + t + "</span>");
+                if (f < 3) html.push(" ");
+            });
+            html.push("</span>");
+        }
+        html.push("</div>");
+    }
+    $("grid").innerHTML = html.join("");
+    if (play && play.lastRow >= 0) markPlaying(play.rows[play.lastRow]);
+    markCursor();
+}
+
+function markCursor() {
+    const grid = $("grid");
+    const old = grid.querySelector(".cur");
+    if (old) old.classList.remove("cur");
+    const row = grid.children[view.row];
+    if (!row) return;
+    const span = row.querySelectorAll(".c")[view.track].children[view.field];
+    span.classList.add("cur");
+    // Keep the cursor's row in view, with a few rows around it.
+    const top = row.offsetTop - grid.offsetTop, h = row.offsetHeight;
+    if (top - 3 * h < grid.scrollTop) grid.scrollTop = Math.max(0, top - 3 * h);
+    else if (top + 4 * h > grid.scrollTop + grid.clientHeight) grid.scrollTop = top + 4 * h - grid.clientHeight;
+    describeCursor();
+}
+
+function renderInstruments() {
+    const ul = $("instruments");
+    ul.innerHTML = "";
+    for (const n of instNumbers()) {
+        const li = document.createElement("li");
+        li.textContent = two(n) + " " + song.instruments[n].name;
+        if (n === view.inst) li.className = "on";
+        li.title = "Click to pick it: new notes use it, and the editor below changes it";
+        li.onclick = () => { view.inst = n; renderInstruments(); renderEditor(); };
+        ul.appendChild(li);
+    }
+    const on = ul.querySelector(".on");
+    if (on) on.scrollIntoView({block: "nearest"});
+}
+
+function renderEditor() {
+    const inst = song.instruments[view.inst];
+    $("editor").hidden = !inst;
+    if (!inst) return;
+    $("instnum").textContent = "Instrument " + two(view.inst);
+    $("instname").value = inst.name;
+    const wave = inst.wave[0];
+    $("wave").value = wave;
+    $("dutyrow").hidden = wave !== 0;
+    $("envdutyrow").hidden = wave !== 0;
+    $("cvduty").hidden = wave !== 0;
+    $("dutyval").value = wave === 0 ? inst.wave[1] : 50;
+    $("drawnrow").hidden = wave !== Song.DRAWN;
+    if (wave === Song.DRAWN) {
+        $("points").value = inst.wave.length - 1;
+        drawWaveCanvas();
+    }
+    for (const [name] of Song.ENVELOPES) {
+        const input = $("env" + name);
+        input.value = inst[name] ? Song.envelopeText(inst[name]) : "";
+        input.classList.remove("wrong");
+        drawEnvelope(name, inst[name]);
+    }
+    renderTryKeys();
+}
+
+function drawWaveCanvas() {
+    const cv = $("drawn"), g = cv.getContext("2d");
+    const points = song.instruments[view.inst].wave.slice(1);
+    g.clearRect(0, 0, cv.width, cv.height);
+    const w = cv.width / points.length, h = cv.height / 16;
+    g.fillStyle = "#7fc8ff";
+    points.forEach((p, i) => g.fillRect(i * w + 1, cv.height - (p + 1) * h, w - 2, h));
+    g.fillStyle = "#2c303b";
+    g.fillRect(0, cv.height / 2, cv.width, 1);
+}
+
+function drawEnvelope(name, env) {
+    const cv = $("cv" + name), g = cv.getContext("2d");
+    g.clearRect(0, 0, cv.width, cv.height);
+    const [, low, high] = Song.ENVELOPES.find(e => e[0] === name);
+    if (!env) {
+        g.fillStyle = "#6c7282";
+        g.font = "12px system-ui";
+        g.fillText("none", 6, 24);
+        return;
+    }
+    const [values, loop] = env;
+    const n = Math.max(values.length, 16), w = cv.width / n;
+    const y = v => cv.height - 2 - (v - Math.min(low, 0)) / (high - Math.min(low, 0)) * (cv.height - 4);
+    const zero = y(Math.max(low, 0));
+    values.forEach((v, i) => {
+        g.fillStyle = loop !== null && i >= loop ? "#ffb86b" : "#8be08b";
+        const top = Math.min(y(v), zero);
+        g.fillRect(i * w + 1, top, Math.max(1, w - 2), Math.max(1, Math.abs(zero - y(v))));
+    });
+}
+
+function renderTryKeys() {
+    const div = $("trykeys");
+    div.innerHTML = "";
+    for (let k = 0; k <= 12; k++) {
+        const code = view.octave * 12 + k + 1;
+        if (code > 96) break;
+        const b = document.createElement("button");
+        b.textContent = Song.noteName(code);
+        if (Song.noteName(code)[1] === "#") b.className = "black";
+        b.onclick = () => previewInstrument(song.instruments[view.inst], code);
+        div.appendChild(b);
+    }
+}
+
+function renderSets() {
+    const set = SETS[$("sets").value];
+    $("setabout").textContent = set.about;
+    const ul = $("setlist");
+    ul.innerHTML = "";
+    for (const inst of setInstruments(set)) {
+        const li = document.createElement("li");
+        const name = document.createElement("span");
+        name.textContent = inst.name;
+        const t = document.createElement("button");
+        t.textContent = "▶";
+        t.title = "Hear it (" + Song.noteName(set.tryAt) + ")";
+        t.onclick = () => previewInstrument(inst, set.tryAt);
+        const a = document.createElement("button");
+        a.textContent = "+ add";
+        a.title = "Add it to the song's instruments";
+        a.onclick = () => addInstruments([inst]);
+        li.append(name, t, a);
+        ul.appendChild(li);
+    }
+}
+
+function addInstruments(list) {
+    const free = [];
+    for (let n = 1; n <= 99 && free.length < list.length; n++) if (!song.instruments[n]) free.push(n);
+    if (free.length < list.length) {
+        status("A song can have instruments 01 to 99: there isn't room for " + list.length + " more.", true);
+        return;
+    }
+    change(() => {
+        list.forEach((inst, i) => { song.instruments[free[i]] = clone(inst); });
+        view.inst = free[0];
+    });
+    status("Added " + list.map((inst, i) => two(free[i]) + " " + inst.name).join(", ") + ".");
+}
+
+let meterTimer = null;
+function renderMeter() {
+    const result = check();
+    const m = $("meter");
+    if (result.error) {
+        m.innerHTML = '<span class="bad">Won\'t compile: ' + escapeHtml(result.error) + "</span>";
+        return;
+    }
+    const chunks = (name, size) => 1 + Math.max(0, Math.ceil((size - (CHUNK - (3 + name.length) - 1)) / CHUNK_DATA));
+    const playerSize = new TextEncoder().encode(BOARD_PLAYER).length;
+    const files = (chunks("main.py", playerSize) + chunks("song.bin", result.bin.length)) * CHUNK;
+    const filesPct = Math.round(files * 100 / FILE_SPACE);
+    const rows = Object.values(song.patterns).reduce((a, p) => a + p.length, 0);
+    const memory = Player.soundBytes(result.song) + rows * 20;
+    const kb = n => (n / 1024).toFixed(1) + " KB";
+    const filesCls = files <= FILE_SPACE ? "ok" : "bad";
+    const memCls = memory <= FITS ? "ok" : memory <= MIGHT_FIT ? "warn" : "bad";
+    const memText = memory <= FITS ? "fits" : memory <= MIGHT_FIT ? "might not fit: try it on a board" : "too big";
+    m.innerHTML = 'song.bin ' + result.bin.length.toLocaleString() + ' bytes · <span class="' + filesCls +
+        '" title="The player and song.bin together, of the micro:bit\'s 20 KB of files">files ' + filesPct + '%</span> · ' +
+        '<span class="' + memCls + '" title="Memory the board needs for the sounds and patterns. Korobeiniki needs 23 KB and plays; about 31 KB ran out">memory ' +
+        kb(memory) + ": " + memText + "</span>";
+}
+
+function escapeHtml(s) {
+    return s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+}
+
+// --- The status line: what's under the cursor ---
+
+let statusTimer = null;
+function status(text, error) {
+    const s = $("status");
+    s.textContent = text;
+    s.className = error ? "error" : "";
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(describeCursor, error ? 8000 : 3000);
+}
+
+const EFFECTS = [
+    ["0xy", "Arpeggio", "tick by tick: the note, x semitones up, y up, round and round (a chiptune chord). 047 is a major chord"],
+    ["Axy", "Volume slide", "x up or y down on every tick after the row's first. A00 repeats the last slide"],
+    ["Bxx", "Jump", "after this row, go to position xx of the order list"],
+    ["Cxx", "Volume", "set the volume. The amount is hex: C40 = 64, full; C20 = half"],
+    ["Dxx", "Pattern break", "end this pattern after this row; start the next at row xx (D10 = row 10)"],
+    ["ECx", "Cut", "silence the note after x ticks"],
+    ["EDx", "Delay", "start the note x ticks late"],
+    ["Fxx", "Speed or bpm", "under 20 (hex): the speed (ticks a row); 20 and over: the bpm (F96 = 150)"],
+    ["1xx 2xx 3xx", "Pitch slides", "not played yet: the board ignores them for now"],
+];
+
+function explainEffect(fx) {
+    const k = fx[0], xy = parseInt(fx.slice(1), 16), x = xy >> 4, y = xy & 15;
+    switch (k) {
+        case "0": return "arpeggio: the note, then " + x + " and " + y + " semitones up, round and round";
+        case "A": return xy === 0 ? "volume slide: the same as this track's last slide" :
+            x ? "volume slide: up " + x + " a tick" : "volume slide: down " + y + " a tick";
+        case "B": return "after this row, jump to position " + xy + " of the order list";
+        case "C": return "set the volume to " + Math.min(xy, 64) + " of 64";
+        case "D": return "end the pattern after this row; the next one starts at row " + (x * 10 + y);
+        case "E":
+            if (x === 12) return "cut the note after " + y + " ticks";
+            if (x === 13) return "start the note " + y + " ticks late";
+            return "an E effect the player doesn't play: it's ignored";
+        case "F": return xy === 0 ? "F00 does nothing" : xy < 32 ? "speed " + xy + ": " + xy + " ticks a row" : "bpm " + xy;
+        case "1": case "2": case "3": return "a pitch slide: not played yet (the board ignores it)";
+        default: return "an effect the player doesn't play: it's ignored";
+    }
+}
+
+function describeCursor() {
+    const s = $("status");
+    s.className = "";
+    const cell = pattern()[view.row][view.track] || [0, 0, null, null];
+    const where = "Pattern " + two(patNum()) + ", row " + view.row + ", track " + (view.track + 1) + ": ";
+    let text;
+    if (view.field === 0) {
+        text = cell[0] === 0 ? "note: play one with the keyboard (Z S X D C... and Q 2 W 3 E...), 1 for === (stop)" :
+            cell[0] === Song.STOP ? "=== stop: this track goes silent" :
+            "note " + Song.noteName(cell[0]).replace("-", "") + " (C-4 is middle C)";
+    } else if (view.field === 1) {
+        text = !cell[1] ? "instrument: .. means the track's last one; type two digits to choose" :
+            song.instruments[cell[1]] ? "instrument " + two(cell[1]) + ": " + song.instruments[cell[1]].name :
+            "instrument " + two(cell[1]) + " isn't in the song: add it, or change this";
+    } else if (view.field === 2) {
+        text = cell[2] === null ? "volume: ... means no change; type two digits, 00 to 64" : "volume " + cell[2] + " of 64";
+    } else {
+        text = cell[3] ? cell[3] + ": " + explainEffect(cell[3]) : "effect: type three characters, like A04 (Keys and effects, below)";
+    }
+    s.textContent = where + text;
+}
+
+// --- Playing ---
+
+let audioCtx = null;
+let play = null;          // what's playing: {src, start, rows, total, mode, lastRow}
+let previewSrc = null;
+
+function ctx() {
+    if (!audioCtx) audioCtx = new AudioContext();
+    audioCtx.resume();
+    return audioCtx;
+}
+
+function toBuffer(samples) {
+    // The board's samples, each held twice at 15,625 a second (browsers don't all take 7,812.5)
+    const c = ctx();
+    const buffer = c.createBuffer(1, samples.length * 2, RATE * 2);
+    const d = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+        const x = (samples[i] - 128) / 128;
+        d[2 * i] = x;
+        d[2 * i + 1] = x;
+    }
+    return buffer;
+}
+
+function startPlayback(mode) {
+    stopPlayback();
+    const result = check();
+    if (result.error) {
+        status("The song won't play: " + result.error, true);
+        return;
+    }
+    let s = result.song;
+    const options = {mute: mute.slice()};
+    if (mode === "pattern") s = Object.assign({}, s, {order: [patNum()], restart: 0});
+    if (mode === "here") {
+        options.position = view.pos;
+        options.row = view.row;
+    }
+    const out = Player.render(s, options);
+    if (!out.samples.length) return;
+    const c = ctx();
+    const src = c.createBufferSource();
+    src.buffer = toBuffer(out.samples);
+    src.loop = mode === "pattern";
+    const gain = c.createGain();
+    gain.gain.value = 0.8;
+    src.connect(gain).connect(c.destination);
+    const start = c.currentTime + 0.05;
+    src.start(start);
+    play = {src, start, rows: out.rows, total: out.samples.length, mode, lastRow: -1};
+    src.onended = () => { if (play && play.src === src) stopPlayback(); };
+    requestAnimationFrame(followPlay);
+}
+
+function followPlay() {
+    if (!play) return;
+    let at = (audioCtx.currentTime - play.start) * RATE;
+    if (at >= 0) {
+        if (play.mode === "pattern") at = at % play.total;
+        let lo = 0, hi = play.rows.length - 1;
+        while (lo < hi) {
+            const mid = (lo + hi + 1) >> 1;
+            if (play.rows[mid].at <= at) lo = mid;
+            else hi = mid - 1;
+        }
+        if (lo !== play.lastRow) {
+            play.lastRow = lo;
+            const row = play.rows[lo];
+            if (play.mode !== "pattern" && row.position !== view.pos) {
+                view.pos = row.position;   // follow the song to its next pattern
+                clampView();
+                $("rows").value = pattern().length;
+                renderOrder();
+                renderGrid();
+            }
+            markPlaying(row);
+        }
+    }
+    requestAnimationFrame(followPlay);
+}
+
+function markPlaying(row) {
+    const grid = $("grid");
+    const old = grid.querySelector(".r.playing");
+    if (old) old.classList.remove("playing");
+    const showing = play.mode === "pattern" || row.position === view.pos;
+    const el = grid.children[row.row];
+    if (showing && el) {
+        el.classList.add("playing");
+        // Follow the music: keep the playing row in the middle of the grid.
+        grid.scrollTop = Math.max(0, el.offsetTop - grid.offsetTop - grid.clientHeight / 2 + el.offsetHeight / 2);
+    }
+    document.querySelectorAll("#order li").forEach((li, pos) => {
+        li.classList.toggle("playing", play.mode !== "pattern" && pos === row.position);
+    });
+}
+
+function stopPlayback() {
+    if (!play) return;
+    try { play.src.stop(); } catch (e) { /* already stopped */ }
+    play = null;
+    const old = $("grid").querySelector(".r.playing");
+    if (old) old.classList.remove("playing");
+    document.querySelectorAll("#order li.playing").forEach(li => li.classList.remove("playing"));
+}
+
+function previewInstrument(inst, code) {
+    // Play one note of an instrument for a moment: a little song of its own, played by the same player.
+    if (!inst) return;
+    const rowSeconds = song.speed * 2.5 / song.bpm;
+    const rows = Math.max(1, Math.min(256, Math.ceil(0.8 / rowSeconds)));
+    const p = emptyPattern(rows);
+    p[0][0] = [code, 1, null, null];
+    const s = {title: "", by: "", message: [], bpm: song.bpm, speed: song.speed, restart: 0, order: [0],
+               instruments: {1: inst}, patterns: {0: p}};
+    const out = Player.render(s);
+    if (previewSrc) try { previewSrc.stop(); } catch (e) { /* done already */ }
+    const c = ctx();
+    const src = c.createBufferSource();
+    src.buffer = toBuffer(out.samples);
+    const g = c.createGain();
+    const end = c.currentTime + out.samples.length / RATE;
+    g.gain.setValueAtTime(0.8, c.currentTime);
+    g.gain.setValueAtTime(0.8, Math.max(c.currentTime, end - 0.04));
+    g.gain.linearRampToValueAtTime(0, end);
+    src.connect(g).connect(c.destination);
+    src.start();
+    previewSrc = src;
+}
+
+// --- Keys in the pattern ---
+
+// Where each key is on the keyboard (not which letter it makes), so it works on any keyboard layout.
+const NOTE_KEYS = {
+    KeyZ: 0, KeyS: 1, KeyX: 2, KeyD: 3, KeyC: 4, KeyV: 5, KeyG: 6, KeyB: 7, KeyH: 8, KeyN: 9, KeyJ: 10, KeyM: 11,
+    Comma: 12, KeyL: 13, Period: 14, Semicolon: 15, Slash: 16,
+    KeyQ: 12, Digit2: 13, KeyW: 14, Digit3: 15, KeyE: 16, KeyR: 17, Digit5: 18, KeyT: 19, Digit6: 20, KeyY: 21,
+    Digit7: 22, KeyU: 23, KeyI: 24, Digit9: 25, KeyO: 26, Digit0: 27, KeyP: 28,
+};
+
+function editCell(fn) {
+    change(() => {
+        const p = pattern();
+        const c = p[view.row][view.track] ? p[view.row][view.track].slice() : [0, 0, null, null];
+        fn(c);
+        p[view.row][view.track] = Song.isEmptyCell(c) ? null : c;
+    }, {editor: false});
+}
+
+function advance(rows) {
+    const n = pattern().length;
+    view.row = ((view.row + rows) % n + n) % n;
+    view.typed = 0;
+    markCursor();
+}
+
+function move(fn) {
+    fn();
+    view.typed = 0;
+    clampView();
+    markCursor();
+}
+
+function gridKey(e) {
+    const k = e.key, p = pattern();
+    if (k === "ArrowUp") return move(() => { view.row = (view.row - 1 + p.length) % p.length; });
+    if (k === "ArrowDown") return move(() => { view.row = (view.row + 1) % p.length; });
+    if (k === "ArrowLeft") return move(() => {
+        if (--view.field < 0) { view.field = 3; view.track = (view.track + 3) % 4; }
+    });
+    if (k === "ArrowRight") return move(() => {
+        if (++view.field > 3) { view.field = 0; view.track = (view.track + 1) % 4; }
+    });
+    if (k === "Tab") return move(() => { view.track = (view.track + (e.shiftKey ? 3 : 1)) % 4; view.field = 0; });
+    if (k === "PageUp") return move(() => { view.row = Math.max(0, view.row - 16); });
+    if (k === "PageDown") return move(() => { view.row = Math.min(p.length - 1, view.row + 16); });
+    if (k === "Home") return move(() => { view.row = 0; });
+    if (k === "End") return move(() => { view.row = p.length - 1; });
+    if (k === "Delete") {
+        editCell(c => {
+            if (view.field === 0) { c[0] = 0; c[1] = 0; }
+            if (view.field === 1) c[1] = 0;
+            if (view.field === 2) c[2] = null;
+            if (view.field === 3) c[3] = null;
+        });
+        return advance(view.step);
+    }
+    if (k === "Insert") {
+        change(() => {
+            for (let r = p.length - 1; r > view.row; r--) p[r][view.track] = p[r - 1][view.track];
+            p[view.row][view.track] = null;
+        }, {editor: false});
+        return;
+    }
+    if (k === "Backspace") {
+        if (view.row === 0) return;
+        change(() => {
+            for (let r = view.row - 1; r < p.length - 1; r++) p[r][view.track] = p[r + 1][view.track];
+            p[p.length - 1][view.track] = null;
+            view.row--;
+        }, {editor: false});
+        return;
+    }
+    if (view.field === 0) {
+        if (e.code === "Digit1" || e.code === "Backquote") {
+            editCell(c => { c[0] = Song.STOP; c[1] = 0; });
+            return advance(view.step);
+        }
+        if (e.code in NOTE_KEYS) {
+            const code = view.octave * 12 + NOTE_KEYS[e.code] + 1;
+            if (code < 1 || code > 96) return;
+            const inst = song.instruments[view.inst] ? view.inst : 0;
+            editCell(c => { c[0] = code; if (inst) c[1] = inst; });
+            const playWith = inst || (pattern()[view.row][view.track] || [])[1];
+            if (song.instruments[playWith]) previewInstrument(song.instruments[playWith], code);
+            return advance(view.step);
+        }
+        return false;
+    }
+    if (view.field === 1 && /^[0-9]$/.test(k)) {
+        editCell(c => { c[1] = (c[1] % 10) * 10 + Number(k); });
+        if (++view.typed >= 2) advance(view.step);
+        return;
+    }
+    if (view.field === 2 && /^[0-9]$/.test(k)) {
+        editCell(c => {
+            let v = ((c[2] === null ? 0 : c[2]) % 10) * 10 + Number(k);
+            if (v > 64) v = Number(k);
+            c[2] = v;
+        });
+        if (++view.typed >= 2) advance(view.step);
+        return;
+    }
+    if (view.field === 3 && /^[0-9a-fA-F]$/.test(k)) {
+        editCell(c => { c[3] = (c[3] || "000").slice(1) + k.toUpperCase(); });
+        if (++view.typed >= 3) advance(view.step);
+        return;
+    }
+    return false;
+}
+
+document.addEventListener("keydown", e => {
+    const t = e.target;
+    if (t.matches("input, select, textarea")) {
+        if (e.key === "Escape" || (e.key === "Enter" && t.tagName === "INPUT")) { t.blur(); $("grid").focus(); }
+        return;
+    }
+    if (e.ctrlKey || e.metaKey) {
+        const k = e.key.toLowerCase();
+        if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+        else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redo(); }
+        else if (k === "c" && document.activeElement === $("grid")) {
+            e.preventDefault();
+            clipboard = pattern().map(row => clone(row[view.track]));
+            status("Copied track " + (view.track + 1) + " of pattern " + two(patNum()) + ": Ctrl+V pastes it at the cursor.");
+        } else if (k === "v" && document.activeElement === $("grid") && clipboard) {
+            e.preventDefault();
+            change(() => {
+                const p = pattern();
+                clipboard.forEach((cell, i) => { if (view.row + i < p.length) p[view.row + i][view.track] = clone(cell); });
+            }, {editor: false});
+        }
+        return;
+    }
+    if (/^F[1-7]$/.test(e.key)) {
+        e.preventDefault();
+        view.octave = Number(e.key[1]);
+        $("octave").value = view.octave;
+        renderTryKeys();
+        scheduleSave();
+        status("Octave " + view.octave);
+        return;
+    }
+    if (e.key === " ") {
+        e.preventDefault();
+        if (play) stopPlayback();
+        else startPlayback(e.shiftKey ? "here" : "pattern");
+        return;
+    }
+    if (document.activeElement === $("grid") && !e.altKey) {
+        if (gridKey(e) !== false) e.preventDefault();
+    }
+});
+
+// --- Buttons and boxes ---
+
+function download(data, name, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([data], {type: type}));
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function fileName() {
+    return (song.title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "song");
+}
+
+function setUp() {
+    for (let o = 0; o <= 7; o++) $("octave").add(new Option(o, o));
+    for (let s = 0; s <= 8; s++) $("step").add(new Option(s, s));
+    SETS.forEach((set, i) => $("sets").add(new Option(set.name, i)));
+    const table = $("effects");
+    for (const [code, name, what] of EFFECTS) {
+        const tr = table.insertRow();
+        tr.insertCell().textContent = code;
+        tr.insertCell().textContent = name + ": " + what;
+    }
+
+    // Any button gives the keyboard back to the pattern afterwards, so Space and the note keys keep working.
+    document.addEventListener("click", e => {
+        if (e.target.closest("button, #order li, #instruments li")) setTimeout(() => $("grid").focus(), 0);
+    });
+    $("grid").addEventListener("mousedown", e => {
+        const f = e.target.dataset && e.target.dataset.f;
+        if (f === undefined) return;
+        view.row = Number(e.target.dataset.r);
+        view.track = Number(e.target.dataset.v);
+        view.field = Number(f);
+        view.typed = 0;
+        markCursor();
+    });
+
+    $("title").onchange = e => change(() => { song.title = e.target.value.trim(); });
+    $("by").onchange = e => change(() => { song.by = e.target.value.trim(); });
+    $("bpm").onchange = e => change(() => { song.bpm = Math.max(32, Math.min(255, Math.round(Number(e.target.value)) || 125)); });
+    $("speed").onchange = e => change(() => { song.speed = Math.max(1, Math.min(31, Math.round(Number(e.target.value)) || 6)); });
+    $("octave").onchange = e => { view.octave = Number(e.target.value); renderTryKeys(); scheduleSave(); };
+    $("step").onchange = e => { view.step = Number(e.target.value); scheduleSave(); };
+
+    $("new").onclick = () => {
+        if (!confirm("Start a new song? (Undo brings this one back.)")) return;
+        change(() => { song = newSong(); view.pos = 0; view.row = 0; view.inst = 1; });
+        status("A new song: 5 instruments to start with; add more from the sets.");
+    };
+    $("open").onclick = () => $("file").click();
+    EXAMPLES.forEach((ex, i) => $("examples").add(new Option((i === 0 ? "Demo: " : "") + ex.title, i)));
+    $("examples").onchange = e => {
+        const ex = EXAMPLES[e.target.value];
+        e.target.value = "";
+        if (!ex) return;
+        stopPlayback();
+        change(() => { song = Song.readText(ex.text, ex.file); view.pos = 0; view.row = 0; view.inst = instNumbers()[0] || 1; });
+        status("Opened " + ex.title + ". Undo brings back the song you had.");
+        $("grid").focus();
+    };
+    $("file").onchange = e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        file.text().then(text => {
+            try {
+                const s = Song.readText(text, file.name);
+                change(() => { song = s; view.pos = 0; view.row = 0; view.inst = instNumbers()[0] || 1; });
+                status("Opened " + file.name + ".");
+            } catch (err) {
+                status("Couldn't open it: " + err.message, true);
+            }
+        });
+        e.target.value = "";
+    };
+    $("savepy").onclick = () => {
+        const result = check();
+        if (result.error) return status("Fix this first: " + result.error, true);
+        download(Song.writeText(song), fileName() + ".py", "text/plain");
+    };
+    $("savebin").onclick = () => {
+        const result = check();
+        if (result.error) return status("Fix this first: " + result.error, true);
+        download(result.bin, "song.bin", "application/octet-stream");
+        status("Saved song.bin: put it on the micro:bit with the player (main.py).");
+    };
+    $("saveplayer").onclick = () => {
+        download(BOARD_PLAYER, "main.py", "text/plain");
+        status("Saved main.py: the player. Put it on the micro:bit with song.bin.");
+    };
+
+    $("playsong").onclick = () => startPlayback("song");
+    $("playpattern").onclick = () => startPlayback("pattern");
+    $("playhere").onclick = () => startPlayback("here");
+    $("stop").onclick = () => stopPlayback();
+    $("undo").onclick = undo;
+    $("redo").onclick = redo;
+
+    // The order list
+    const newNumber = () => {
+        const used = patNumbers();
+        for (let n = used[used.length - 1] + 1; n <= 255; n++) if (!song.patterns[n]) return n;
+        for (let n = 0; n <= 255; n++) if (!song.patterns[n]) return n;
+        return null;
+    };
+    $("orderadd").onclick = () => change(() => { song.order.splice(view.pos + 1, 0, patNum()); view.pos++; });
+    $("orderdel").onclick = () => {
+        if (song.order.length < 2) return status("The order list needs at least one pattern.", true);
+        change(() => {
+            song.order.splice(view.pos, 1);
+            if (song.restart >= song.order.length) song.restart = song.order.length - 1;
+        });
+    };
+    $("orderdown").onclick = () => {
+        const before = patNumbers().filter(n => n < patNum());
+        if (before.length) change(() => { song.order[view.pos] = before[before.length - 1]; });
+    };
+    $("orderup").onclick = () => {
+        const after = patNumbers().filter(n => n > patNum());
+        if (after.length) return change(() => { song.order[view.pos] = after[0]; });
+        const n = newNumber();
+        if (n === null) return status("A song can have patterns 00 to 255: they're all used.", true);
+        change(() => { song.patterns[n] = emptyPattern(pattern().length); song.order[view.pos] = n; });
+    };
+    const insertPattern = rows => {
+        const n = newNumber();
+        if (n === null) return status("A song can have patterns 00 to 255: they're all used.", true);
+        change(() => { song.patterns[n] = rows; song.order.splice(view.pos + 1, 0, n); view.pos++; view.row = 0; });
+    };
+    $("patnew").onclick = () => insertPattern(emptyPattern(pattern().length));
+    $("patcopy").onclick = () => insertPattern(clone(pattern()));
+    $("rows").onchange = e => {
+        const n = Math.max(1, Math.min(256, Math.round(Number(e.target.value)) || 64));
+        change(() => {
+            const p = pattern();
+            while (p.length > n) p.pop();
+            while (p.length < n) p.push([null, null, null, null]);
+        });
+    };
+    $("restart").onchange = e => change(() => {
+        song.restart = Math.max(0, Math.min(song.order.length - 1, Math.round(Number(e.target.value)) || 0));
+    });
+
+    // The instruments
+    $("instnew").onclick = () => addInstruments([{name: "new", wave: [0, 50], volume: null, pitch: null, duty: null}]);
+    $("instcopy").onclick = () => { if (song.instruments[view.inst]) addInstruments([song.instruments[view.inst]]); };
+    $("instdel").onclick = () => {
+        let uses = 0;
+        for (const p of Object.values(song.patterns)) for (const row of p) for (const c of row) if (c && c[1] === view.inst) uses++;
+        if (uses) return status("Instrument " + two(view.inst) + " plays " + uses + " notes: change them to another instrument first.", true);
+        change(() => { delete song.instruments[view.inst]; });
+    };
+    const inst = () => song.instruments[view.inst];
+    $("instname").onchange = e => change(() => { inst().name = e.target.value.trim().replace(/\s+/g, "_") || "instrument"; });
+    $("wave").onchange = e => change(() => {
+        const w = Number(e.target.value), old = inst().wave;
+        if (w === 0) inst().wave = [0, old[0] === 0 ? old[1] : 50];
+        else if (w === Song.DRAWN) inst().wave = [Song.DRAWN, 8, 11, 13, 15, 15, 13, 11, 8, 7, 4, 2, 0, 0, 2, 4, 7];
+        else inst().wave = [w];
+        if (w !== 0) inst().duty = null;
+    });
+    $("dutyval").onchange = e => change(() => {
+        inst().wave = [0, Math.max(1, Math.min(99, Math.round(Number(e.target.value)) || 50))];
+    });
+    $("points").onchange = e => change(() => {
+        const n = Math.max(2, Math.min(32, Math.round(Number(e.target.value)) || 16));
+        const old = inst().wave.slice(1);
+        inst().wave = [Song.DRAWN].concat(Array.from({length: n}, (_, i) => old[Math.floor(i * old.length / n)]));
+    });
+    let drawing = false;
+    const drawAt = e => {
+        const cv = $("drawn"), box = cv.getBoundingClientRect();
+        const points = inst().wave.length - 1;
+        const i = Math.max(0, Math.min(points - 1, Math.floor((e.clientX - box.left) / box.width * points)));
+        const v = Math.max(0, Math.min(15, 15 - Math.floor((e.clientY - box.top) / box.height * 16)));
+        inst().wave[i + 1] = v;
+        drawWaveCanvas();
+    };
+    $("drawn").addEventListener("mousedown", e => {
+        undoStack.push(JSON.stringify(song));
+        redoStack = [];
+        drawing = true;
+        drawAt(e);
+    });
+    $("drawn").addEventListener("mousemove", e => { if (drawing) drawAt(e); });
+    window.addEventListener("mouseup", () => {
+        if (drawing) {
+            drawing = false;
+            changed();
+        }
+    });
+    for (const [name, low, high] of Song.ENVELOPES) {
+        const input = $("env" + name);
+        const parse = () => {
+            const text = input.value.trim();
+            if (text === "") return null;
+            return Song.envelope(text.split(/\s+/), low, high, name);
+        };
+        input.oninput = () => {
+            try {
+                drawEnvelope(name, parse());
+                input.classList.remove("wrong");
+                describeCursor();
+            } catch (err) {
+                input.classList.add("wrong");
+                status(name + ": " + err.message, true);
+            }
+        };
+        input.onchange = () => {
+            try {
+                const env = parse();
+                change(() => { inst()[name] = env; }, {editor: false});
+            } catch (err) {
+                status(name + ": " + err.message + " (not changed)", true);
+            }
+        };
+    }
+    $("sets").onchange = renderSets;
+    $("setall").onclick = () => addInstruments(setInstruments(SETS[$("sets").value]));
+}
+
+load();
+setUp();
+// A link can open an example: index.html?example=0 opens the first (the demo). Undo brings back the song you had.
+const asked = EXAMPLES[new URLSearchParams(location.search).get("example")];
+if (asked) {
+    undoStack.push(JSON.stringify(song));
+    song = Song.readText(asked.text, asked.file);
+    view.pos = 0;
+    view.row = 0;
+    view.inst = instNumbers()[0] || 1;
+    scheduleSave();
+    setTimeout(() => status("Opened " + asked.title + ": press ▶ Song to hear it. Undo brings back the song you had."), 0);
+}
+clampView();
+$("octave").value = view.octave;
+$("step").value = view.step;
+renderAll();
+renderSets();
+renderMeter();
+$("grid").focus();

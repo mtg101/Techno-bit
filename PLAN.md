@@ -17,11 +17,10 @@ Kuro (10 Dec): "We're going to park the band version for now. The new focus is t
 
 ### Next (in this order, unless Kuro picks another)
 
-1. [ ] **The tracker web page** (GitHub Pages): a grid of 4 channels, 1-256 rows a pattern (as in the format),
-   tracker keyboard, order list, `bpm` and `speed`; a preview that sounds like the board (a JavaScript copy of the
-   player: same sample rate, bit depth and mixing); save the song as `song.py` and compiled as `song.bin` (a
-   JavaScript copy of `compile_song.py`), and download the player; a meter that warns when a song won't fit. It
-   comes after the player because its preview copies whatever the player does.
+1. [ ] **Kuro tries the tracker** (`tracker/index.html`): write a song in it, play it on a board, and say what's
+   awkward or missing. Then fix those.
+2. [ ] **Put the tracker on GitHub Pages**, so students can open it from a link (Kuro's OK first: it makes the
+   page public on the web).
 
 **To watch:** the memory clear-outs (one every ~1.3 s) make one frame a few milliseconds late. The speaker's
 frames in hand cover that so far (the longest gap between frames, 9.8 ms with instruments, is about what test 6 had
@@ -58,6 +57,23 @@ frames unevenly, which showed even in test 2.)
      anything shared stays out-of-copyright or our own.
 
 ### Done (the details and Kuro's words are in `NOTES.md`)
+
+- **The tracker page, first version (12 Dec):** `tracker/`, opened straight from disk. Kuro: "i just need a
+  tracker as... tracks, instruments, sets of instruments, fx, etc", "can you just get to mvp please".
+  - **Tracks:** 4 tracks, tracker keys for notes (by key position, any keyboard layout), typing into the
+    instrument, volume and effect columns, insert/delete rows, copy/paste a track, undo/redo, mute.
+  - **Order list:** repeat, remove, change a position's pattern, new and copied patterns, rows, restart.
+  - **Instruments:** edit the wave (square and duty, triangle, saw, noise, drawn with the mouse) and the
+    volume, pitch and duty envelopes (typed, drawn as bars), and hear them.
+  - **Sets of instruments:** basic drums, the band's sounds, melody (piano-, trumpet-, guitar-ish, organ,
+    flute, bell, strings, chords...), bass, game sounds.
+  - **Effects:** each one explained under the grid as the cursor reaches it, and a table.
+  - **Play:** song, pattern (round and round) or from the cursor, with the row followed on screen.
+  - **Save and open:** `song.py`, `song.bin` and the player (`main.py`); a meter for file space and memory.
+  - **Examples menu:** a demo of the instruments and effects (*Frère Jacques*, a round), three new 64-row tracks
+    (Neon Grid, Pixel Quest, Starfield) and two of the band's tunes (Korobeiniki, Canon).
+  - **Exact:** `song.js` makes the same `song.bin` as `compile_song.py` and `player.js` the same samples as the
+    player, for every song (`single/tools/check_tracker.py`).
 
 - **Phase 1, the sound (12 Dec):** tests 1-6 in `single/`. One micro:bit plays 4 voices cleanly on MicroPython
   v2.1.2: notes are exact loops started by a song clock, drums are one-shots, rows are timed in quarter-samples

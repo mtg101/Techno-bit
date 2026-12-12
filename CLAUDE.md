@@ -43,7 +43,15 @@ single/                    the single-board version (one board, MicroPython; the
   tools/compile_song.py      song.py -> song.bin: checks the song (errors with line numbers) and packs it
   tools/make_editor_copy.py  makes player/editor/; --check says whether it (and player/song.bin) is up to date
   tools/band_to_song.py      a band tune's tracks 1-4 -> songs/<name>.py, the band's sounds as instruments
-  songs/                     whole songs: korobeiniki.py (from the band) and its compiled .bin
+  tools/check_tracker.py     checks tracker/ still matches compile_song.py and main.py exactly (needs Node.js)
+  songs/                     whole songs, each with its .bin: korobeiniki and canon (the band's tracks 1-4, by
+                             band_to_song.py, 32 rows), new 64-row tracks (neon_grid, pixel_quest, starfield) and
+                             frere_jacques (a demo of the instrument sets and every effect); the tracker's
+                             Examples menu (tracker/examples.js, made by make_editor_copy.py: run it after changing them)
+tracker/                   the tracker web page for writing single-board songs (index.html: open it in a browser):
+                             song.js = compile_song.py in JavaScript, player.js = main.py's sound in JavaScript,
+                             sets.js = sets of instruments, tracker.js = the page; board_player.js and
+                             examples.js are made by make_editor_copy.py
 CLAUDE.md, PLAN.md, NOTES.md   for working on the project with Claude: these instructions, what's next, and our
                            running notes (the history)
 _to_delete/                (not part of the project; in .gitignore) things Claude has moved out, for Kuro to
@@ -162,7 +170,11 @@ volume/pitch/duty envelopes, one number a tick; the player has no sounds built i
 `python tools/make_editor_copy.py` (and `--check`). Flash from VS Code with `C:\bin\microbit_flash.py main.py
 song.bin` (when files don't fit it strips comments and indents with tabs). PC checks: run the player with
 pretend `audio`/`microbit` modules and compare every sample with a saved run. `single/songs/korobeiniki.py` is the first whole song (the
-band's tracks 1-4, by `tools/band_to_song.py`). Next, in `PLAN.md`: the tracker page. Listening tests for Kuro go on a local
+band's tracks 1-4, by `tools/band_to_song.py`). **The tracker page** (`tracker/`, first version 12 Dec): a tracker
+in the browser that edits, plays and saves our songs. Its `song.js` and `player.js` are JavaScript copies of
+`compile_song.py` and the player's sound: **change them together** with the Python, then run
+`python tools/check_tracker.py` (from `single/`: same bytes, same samples). Test the page headless (Chrome
+`--headless=new` driven over its debugging port), never on Kuro's screen. Next, in `PLAN.md`. Listening tests for Kuro go on a local
 web page (players, questions, a copy-answers button). The band's next ideas (a tune-making app, NeoPixel strips)
 wait under "Parked" in `PLAN.md`. The one-off scripts that generated each tune's `.xm` were not kept: the `.xm`
 files in `band/mods/` are the master copies.

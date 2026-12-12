@@ -10,8 +10,8 @@ sounds into one, so this version is written in MicroPython (for example in the e
 **Where things stand:** the micro:bit can do it. The player in [player/](player/) plays a song of 4 voices (lead,
 bass, harmony and drums) cleanly, with most of the effects, and a whole song fits on the board. Each song
 describes its own instruments, like a tracker file. How a song is written down:
-[docs/song_format.md](docs/song_format.md). The first whole song is in [songs/](songs/). Next: a tracker web page for
-writing songs. The plan is in
+[docs/song_format.md](docs/song_format.md). The first whole song is in [songs/](songs/). Songs are written in
+[the tracker](../tracker/README.md), a web page that plays them as the micro:bit does. The plan is in
 [PLAN.md](../PLAN.md).
 
 ## The player
@@ -46,7 +46,8 @@ So there are two copies of the player:
 
 The copy is made by [tools/make_editor_copy.py](tools/make_editor_copy.py), which compiles the song for it too:
 run it (from this folder) after changing the player or the song; `python tools/make_editor_copy.py --check` says
-whether everything is up to date. (Our own flash script, `C:\bin\microbit_flash.py main.py song.bin`, takes the
+whether everything is up to date. It also puts the same copy in the [tracker](../tracker/) (`board_player.js`), for
+its **Save player** button. (Our own flash script, `C:\bin\microbit_flash.py main.py song.bin`, takes the
 comments out and indents with tabs by itself when files don't fit, so from VS Code the explained player can be
 flashed as it is, with `player/song.bin`.)
 
@@ -57,9 +58,21 @@ make the whole tune), 16 patterns played in a 64-step order list, about 7 minute
 band's sounds: a square for the notes, and the kick, snare, clap, hats, crash, tom, "pew" zap and Hoover stab made
 from waves and envelopes. As text it's 36 KB; compiled, 5.3 KB, so it fits beside the player.
 
-[tools/band_to_song.py](tools/band_to_song.py) made it from `band/mods/korobeiniki.xm`, and can do the same for
-the band's other tunes: `python tools/band_to_song.py manic_miner`. To play a song, compile it into a file called
-`song.bin` and put that on the micro:bit with the player:
+[tools/band_to_song.py](tools/band_to_song.py) made it from `band/mods/korobeiniki.xm`, and
+[canon.py](songs/canon.py) the same way. It can do the band's other tunes too (`python tools/band_to_song.py
+manic_miner`; Manic Miner gets an eleventh instrument, the band's tape-loading noise). The band's patterns are 32
+rows; the other songs here are 64-row tracks, as on the Amiga:
+
+- [neon_grid.py](songs/neon_grid.py): Amiga demoscene style: chords played as arpeggios, octave bass, drums on one
+  channel, a saw lead.
+- [pixel_quest.py](songs/pixel_quest.py): 8-bit game music: a thin pulse lead, chord stabs cut short, a bouncing
+  bass.
+- [starfield.py](songs/starfield.py): slow synthwave: saw strings, a saw bass with accents, a breakdown.
+- [frere_jacques.py](songs/frere_jacques.py): *Frère Jacques* (traditional) as a round, a demo of the tracker's
+  instrument sets (piano, flute, trumpet, organ...) and of every effect the player plays.
+
+The first three are new tunes, written for Techno:bit. Each song has its compiled `.bin` beside it, and each fits
+on the board. All of them are in the tracker's **Examples** menu ([the tracker](../tracker/README.md)). To play one on the micro:bit, compile it into a file called `song.bin` and put that on with the player:
 
 ```
 python tools/compile_song.py songs/korobeiniki.py song.bin

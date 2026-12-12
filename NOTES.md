@@ -4,7 +4,7 @@ A running record of what we have decided and what is left to do. Claude keeps th
 (until 3 Dec 2026 it was `planning/NOTES.md`; older entries talk about drafts in `planning/` and "promoting").
 The instructions for Claude Code are in `CLAUDE.md`.
 
-Last updated: 10 December 2026.
+Last updated: 12 December 2026.
 
 ---
 
@@ -14,6 +14,12 @@ Last updated: 10 December 2026.
 **exact loops** (a short run of samples holding a whole number of cycles), started by a **song clock** (so two
 voices on the same note never cancel), drums are one-shots; tests 1-6 in `single/`. Details below, from
 "Test 1 run on a board".
+
+**12 Dec: song format v1 and the first player.** Songs are our own text format that follows `.xm`
+(`single/docs/song_format.md`), kept in `song.py`; `single/player/main.py` reads it and plays it on a board
+(everything but effects). `single/player/editor/` is a comment-free copy that fits python.microbit.org's 20 KB;
+our flasher strips comments by itself. Next (in `PLAN.md`): effects, more instruments, a real song, then the
+tracker page.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -284,6 +290,16 @@ version."
   flasher fitted them with no stripping; on the PC the copy plays exactly what the player plays (100,000 samples).
 - **The player on the board, heard (12 Dec):** Kuro: "sounds good - commitpush both". Committed and pushed in
   both projects (Techno:bit and the breadboard's flasher copy).
+- **Docs checked for what's next (12 Dec):** Kuro: "so erm what's next isn't clear in the plan - let's check all
+  our docs are up to date and consistent". `PLAN.md`'s single-board part rewritten: a **Next** list at the top,
+  in a suggested order (effects, more instruments, a real song to check the size, then the tracker page, because
+  its preview copies the player); phases 1 and 2 folded into a short **Done** list (the details stay here); the
+  stale bits fixed (the intro still described the phase table and "scaled down" mixing, the "corrections to the
+  draft" section was history, the open "smaller player file" item is done by the flasher and the editor copy,
+  and the tracker page said "64 rows" and "BPM" where the format now has 1-256 rows and `bpm` + `speed`).
+  Also: `song_format.md` no longer says "nothing reads it yet"; `CLAUDE.md`'s layout lists `single/`'s files and
+  "Where things stand" mentions the player and how to flash it; the top `README.md` and `single/README.md` say
+  what's next.
 - **Committed and pushed** (Kuro: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
   `6b18c79`. Both repos' GitHub security protections checked: all the free ones on.
 - **Extras for the single version: visual effects** (Kuro: "if it's hooked up to OLED or LED strips, we can use

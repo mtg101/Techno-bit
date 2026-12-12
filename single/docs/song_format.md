@@ -1,7 +1,7 @@
 # The Techno:bit song format
 
-**Status: version 1, agreed 12 Dec 2026.** Nothing reads or writes it yet: the player and the tracker page come
-next.
+**Status: version 1, agreed 12 Dec 2026.** The player ([../player/main.py](../player/main.py)) reads it and
+plays everything but the effects (they're read, and played in a later version). The tracker page comes later.
 
 A Techno:bit song is a text file you can read: it looks like a tracker, with time running down the page, one row
 per line and one column per voice. The tracker web page will write it (and turn `.xm` and `.mod` files into it),

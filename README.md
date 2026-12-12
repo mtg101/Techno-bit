@@ -8,7 +8,7 @@ There are two versions:
 | | What it is | Where things stand |
 |---|---|---|
 | [**The band**](band/) | Up to 9 micro:bits play a tune together: each one plays a single track through its own speaker, and a conductor keeps them in time by radio. Written in MakeCode Blocks. Six tunes | Finished and tested on real boards. [Start here](band/README.md) to play it |
-| [**Single**](single/) | One micro:bit plays a whole tune on its own, mixing several voices at once in MicroPython. Later: a tracker web page for writing songs | Early days: a test plays 4 voices (lead, bass, harmony, drums) cleanly on a real board. See [single/](single/README.md) |
+| [**Single**](single/) | One micro:bit plays a whole tune on its own, mixing several voices at once in MicroPython. Later: a tracker web page for writing songs | Early days: a first player reads a song file and plays 4 voices (lead, bass, harmony, drums) cleanly on a real board. Effects, more instruments and the tracker page come next. See [single/](single/README.md) |
 
 ## Demo (the band)
 

@@ -1,5 +1,6 @@
 # A Techno:bit song: Korobeiniki (a traditional Russian tune), the tune from test 6.
-# The player (main.py) reads the text between the triple quotes; the format is in docs/song_format.md.
+# The song is the text between the triple quotes; the format is in docs/song_format.md. For the micro:bit,
+# compile it into song.bin (from the single/ folder): python tools/compile_song.py
 SONG = """
 TECHNOBIT SONG 1
 title Korobeiniki

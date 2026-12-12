@@ -15,11 +15,12 @@ Last updated: 12 December 2026.
 voices on the same note never cancel), drums are one-shots; tests 1-6 in `single/`. Details below, from
 "Test 1 run on a board".
 
-**12 Dec: song format v1 and the first player.** Songs are our own text format that follows `.xm`
-(`single/docs/song_format.md`), kept in `song.py`; `single/player/main.py` reads it and plays it on a board
-(everything but effects). `single/player/editor/` is a comment-free copy that fits python.microbit.org's 20 KB;
-our flasher strips comments by itself. Next (in `PLAN.md`): effects, instruments defined by the song, a real song, then the
-tracker page.
+**12 Dec: song format v1, the player, effects, compiled songs.** Songs are written in our own text format that
+follows `.xm` (`single/docs/song_format.md`), in `song.py`: the master copy. `single/tools/compile_song.py`
+checks it and packs it into `song.bin` (about a tenth of the size), which `single/player/main.py` reads and plays
+on a board, with all the effects but the pitch slides. On the board the player loses its comments and is
+tab-indented (`single/player/editor/`, or our flasher does it): player + a song ~58% of the 20 KB of files.
+Next (in `PLAN.md`): pitch slides, instruments defined by the song, a real song, then the tracker page.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -306,6 +307,92 @@ version."
   describes each sound itself (a wave plus envelopes, one point per tick), the player has no sounds built in, and
   the presets become ready-made definitions the tracker page puts into a song. It means format version 2, to
   settle with Kuro first. Order kept: effects first.
+- **Effects, part 1 (12 Dec):** Kuro: "commit and sync then start on effects". Committed `214d3ac`.
+  - **Ticks first.** The player worked a whole row at a time; effects work on ticks (`speed` a row; a tick is
+    2.5 / bpm seconds, as in `.xm`). Each tick owes 78,125 quarter-samples and a frame pays `bpm` x 128, so the
+    frames per row come out the same as before. Patterns now keep each cell's effect (character 0-F + 1) and
+    amount (the two hex digits). Checked on the PC: with no effects it plays exactly what the old player played
+    (the example song twice round, 200,000 samples; the small test song).
+  - **The effects that act at one moment, as FastTracker 2 / OpenMPT play them:** `Cxx` set volume (hex: `C40` =
+    64); `Bxx` jump after this row; `Dxx` pattern break (read as a plain number, as `.xm` does: `D10` = row 10);
+    `Fxx` speed under 20 hex, bpm from 20 hex (`F00` ignored), acting on this row; `ECx` cut (volume to 0) at
+    tick x; `EDx` the whole cell starts at tick x (x of a row's ticks or more: never plays). A cell's work (note,
+    instrument, volume) can now happen on any tick, for `ED`. A `B` jumping back counts as going round the song
+    (so `LOOPS` stops a song that loops by `B`).
+  - Checked on the PC with one small song per effect, each row at its own volume so the frames show which row
+    is playing: all as expected (e.g. `EC3` = 12 loud frames then 12 silent; `F03` rows = 12 frames; `D02` then
+    `B00` play rows 0, 1, 2, 3 of the next pattern... round twice).
+  - **On the board:** an effects demo (the example song, one pattern: rows 0-31 with `EC2` stabs, `ED3` snares,
+    every other lead note `C20`; `F04` from row 32; `F06` on row 0). Three full patterns (13.5 KB) didn't fit
+    beside the player. Read + drew in 1.1 s, 46 KB free, 5,208 frames exact; 14 frames over 2.5 ms (worst ~4.5
+    ms), longest wait 7.8 ms: the same as the old player (17, 4.5 ms, 7.5 ms). Looking at every cell every tick
+    costs almost nothing. Serial was silent after the first flash again; listening from before the flash worked.
+  - Docs: the format's effects table has a "Played yet?" column; `single/README.md`; the player's own comments.
+    The editor copy regenerated: 13.5 KB (was 11.4), 91% of the 20 KB with the song; it plays the same as the
+    explained player.
+  - Kuro on the demo: "sounds good".
+- **Effects, part 2 (12 Dec): volume slide and arpeggio, on the PC.**
+  - `Axy`: x up or y down on every tick but the row's first, within 0-64; `A00` repeats the voice's last slide
+    (as FastTracker 2). Checked: `v64` + `A08` goes 31, 28, 24, 20, 16, 12 (loudness) a tick at a time; `A00`
+    carries on to 0; `A40` slides up from `v00`; `A0F` stops at 0.
+  - `0xy`: ticks 0, 1, 2, 0, 1, 2...: the note, x up, y up; the row after, back to the voice's own note.
+    `draw_sounds` also draws the chord's other notes (it now tracks each voice's note as it walks the song). A
+    switch picks up the new loop at the song clock, like any note. Checked tick by tick: `047` on A4 = A, C#5,
+    E5 round and round; `037` on C5 = C, D#, G; `000` stays put; the next row is back on the note.
+  - The old songs and the effects demo play exactly as before; the editor copy plays the same as the player.
+  - **The player no longer fits:** without comments 15.5 KB (11.4 before effects); with the example song 20,736
+    of the board's 20,480 bytes (101%). Measured: 5 KB of the 15.5 is indentation (the tick loop's code is 5-7
+    levels deep); 1 space a level would save 3.7 KB; squeezing the song's lining-up spaces only 0.3 KB. Asked
+    Kuro which way to go. Not tried on a board yet for that reason.
+- **Tabs (12 Dec).** Kuro: "tabs yes but... damn so little memory. Maybe we 'compile' our text file song into
+  someting more compact?"
+  - A `with_tabs()` in both `single/tools/make_editor_copy.py` and `C:\bin\microbit_flash.py`: each line's level
+    comes from Python's tokenizer (so 2-space files work too), one tab a level; lines inside a multi-line string
+    are left alone; every line stays where it was; the result must parse to the same program (the tool asserts
+    it; the flasher keeps the spaces if not). The flasher now strips comments *and* tabs on the first fallback,
+    then docstrings. Fixed on the way: a `pass` standing in for a docstring got space indents (would clash with
+    tabs); it now takes the docstring's own indent (saved before the line is blanked: the first try read it
+    after, and a test caught it).
+  - Checked: the editor copy is 11.7 KB (was 15.5), 83% with the song, the same program (AST), and plays the
+    same on the PC. The flasher: a file that fits gives the same hex as before; the player goes on tabbed and
+    is the same program; a made-up 40 KB 2-space file needing docstrings out too still runs (every function,
+    every line in place, a string's spaces kept). Copied to the breadboard project's `tools/windows/`, with a
+    devlog entry and its README's "squeezing" table updated (its plan had 1-space indents as the next squeeze).
+  - **On the board:** effects demo 2 (demo 1 plus `A04` on the lead and `0C0` octave bass in the fast half).
+    MicroPython runs the tabbed code. Read + drew 17 sounds in 1.2 s, 45 KB free, 5,208 frames exact; worst
+    frame 5.0 ms (14 over 2.5 ms, as before); longest wait 7.8 ms (as before) but 175 waits over 6.5 ms (38 with
+    demo 1): the arpeggio's per-tick work sits between frames. To watch.
+  - Kuro on demo 2 (asked "demo?": it had played once while Claude read the timings; restarted over serial):
+    "yeah sound good". Volume slide and arpeggio pass on the board.
+  - **Compiling the song, measured** on the example (one 64-row pattern, 256 cells, 170 with something in them;
+    ~8 KB of the board's files are left beside the player): the text is 4.9 KB a pattern (~1.7 patterns fit);
+    text with only the cells that have something ~1.3 KB a pattern (~6 fit); packed bytes as `.xm` packs them
+    (1 byte for an empty cell, a flags byte + only the parts that are there) ~0.46 KB a pattern (~17 fit). For
+    Kuro to choose.
+- **Songs compiled for the board (12 Dec).** Kuro: "yep" to packed bytes before the pitch slides.
+  - `single/tools/compile_song.py`: reads and checks `song.py` (the text reader moved here from the player), and
+    writes `song.bin`: `TBSONG`, a version byte, bpm/speed/restart, the order list, title/by/message as
+    length-prefixed text, each instrument as its number + its text (so format v2's instruments can change
+    without changing this), then each pattern: number, rows-1, and every cell as a flags byte (1 note, 2
+    instrument, 4 volume, 8 effect) + only those parts, the same numbers the player keeps in its bytearrays.
+    Layout written up in `song_format.md` ("The compiled song"). Errors name the line: checked with 9 broken
+    songs (a wrong note, an undefined instrument, v99, a bad effect, a missing part, rows out of order, an
+    unknown sound, an order list with a missing pattern, a typo in a word).
+  - The player reads `song.bin` (its text reader, `note_code` and the note names gone): 22.0 KB explained (was
+    22.6), 11.0 KB on the board. Example song: 4,991 bytes of text -> 652 compiled; the three-pattern demo
+    13,482 -> 1,823.
+  - Checked on the PC: all 13 saved runs from the text-reading player are identical sample for sample (the
+    example, the small song, both demos, the 7 effect tests, the arpeggio test); the editor copy too.
+  - `make_editor_copy.py` compiles the song itself into `player/editor/song.bin`; `--check` also says if
+    `player/song.bin` is out of date; no `__pycache__` from importing the compiler. `player/editor/song.py`
+    moved to `_to_delete/` (Claude's `git mv` had staged it, with the `_to_delete/` copy: unstaged again).
+    Player + example song: 58% of the board's 20 KB.
+  - **On the board:** effects demo 3, three patterns (00 plain; 01 stabs/late snares/quieter lead; 02 fast with
+    octave bass, fading lead and `D00` at row 31), order 00 01 02 01: didn't fit as text, 1.8 KB compiled. Read
+    + drew 17 sounds in 1.06 s (text: 1.25 s), 43 KB free, 5,208 frames exact; worst frame 4.7 ms (16 over 2.5
+    ms); longest wait 9.5 ms (as test 6's 9.6-9.8), 159 waits over 6.5 ms. To watch.
+  - Not tried yet: adding `song.bin` in python.microbit.org (its source says non-`.py` files are added and
+    flashed, just not opened).
 - **Committed and pushed** (Kuro: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
   `6b18c79`. Both repos' GitHub security protections checked: all the free ones on.
 - **Extras for the single version: visual effects** (Kuro: "if it's hooked up to OLED or LED strips, we can use

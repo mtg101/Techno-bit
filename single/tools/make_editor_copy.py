@@ -1,21 +1,28 @@
 """Make the copy of the player for the micro:bit Python editor (python.microbit.org).
 
-The player, single/player/main.py, is full of explanations: with them it's 16.5 KB, and with a song (5 KB)
-that's more than the micro:bit's 20 KB of file space. The editor doesn't take comments out by itself, so
-this makes a copy without them, in single/player/editor/, with the song next to it. Every line stays where it
-was (blank where a comment was), so the line numbers in error messages still match the explained player.
+The player, single/player/main.py, is full of explanations: with them it's over 20 KB, more than the
+micro:bit's 20 KB of file space. The editor doesn't make files smaller by itself, so this makes a copy without
+the comments, in single/player/editor/, with the song next to it, compiled (song.bin, by compile_song.py). It also indents
+with tabs instead of 4 spaces (1 byte a level instead of 4: Python only needs indents to be consistent, and
+editors show a tab as wide as 4 spaces). Every line stays where it was (blank where a comment was), so the
+line numbers in error messages still match the explained player.
 
 Usage (from the single/ folder):
     python tools/make_editor_copy.py          make (or remake) the copy
-    python tools/make_editor_copy.py --check  say whether the copy is up to date, without changing it
+    python tools/make_editor_copy.py --check  say whether the copy (and player/song.bin) is up to date, without
+                                              changing anything
 
 Plain Python 3, nothing to install.
 """
 
+import ast
 import io
 import os
 import sys
 import tokenize
+
+sys.dont_write_bytecode = True  # no __pycache__ folder from importing the compiler
+import compile_song  # noqa: E402 (after the line above, on purpose)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAYER = os.path.join(HERE, "..", "player")
@@ -39,6 +46,50 @@ def without_comments(text):
     return "\n".join(line.rstrip() for line in lines)
 
 
+def with_tabs(text):
+    """The program indented with a tab for each level instead of spaces (a tab is 1 byte; 4 spaces are 4).
+    Python's own tokenizer finds each line's level, so it works whatever the indent was (4 spaces, 2...).
+    Lines inside a string that runs over several lines are left alone: their spaces are part of the text.
+    Every line stays where it was. Returns the text unchanged if the result isn't the same program."""
+    lines = text.split("\n")
+    depth = 0
+    new_line = True
+    level = {}           # line number -> its level, for the first line of each statement
+    carried_on = {}      # line number -> its level, for the other lines of a statement (inside brackets)
+    inside_string = set()
+    for token in tokenize.generate_tokens(io.StringIO(text).readline):
+        if token.type == tokenize.INDENT:
+            depth += 1
+        elif token.type == tokenize.DEDENT:
+            depth -= 1
+        elif token.type == tokenize.NEWLINE:
+            new_line = True
+        elif token.type not in (tokenize.NL, tokenize.COMMENT, tokenize.ENDMARKER):
+            row = token.start[0]
+            if token.type == tokenize.STRING and token.end[0] > row:
+                inside_string.update(range(row + 1, token.end[0] + 1))
+            if new_line:
+                level[row] = depth
+                new_line = False
+            elif row not in level:
+                carried_on.setdefault(row, depth + 1)
+    for n in range(len(lines)):
+        row = n + 1
+        if row in inside_string or not lines[n].strip():
+            continue
+        if row in level:
+            lines[n] = "\t" * level[row] + lines[n].lstrip(" \t")
+        elif row in carried_on:
+            lines[n] = "\t" * carried_on[row] + lines[n].lstrip(" \t")
+    tabbed = "\n".join(lines)
+    try:
+        if ast.dump(ast.parse(tabbed)) == ast.dump(ast.parse(text)):
+            return tabbed
+    except SyntaxError:
+        pass
+    return text
+
+
 def chunks(name, data):
     """How many chunks a file takes in the micro:bit's file system."""
     first = CHUNK - (3 + len(name)) - 1
@@ -49,43 +100,47 @@ def make():
     """The editor copy's files: {name: text}."""
     with open(os.path.join(PLAYER, "main.py"), encoding="utf-8") as f:
         player = f.read()
-    with open(os.path.join(PLAYER, "song.py"), encoding="utf-8") as f:
-        song = f.read().replace("\r\n", "\n")
+    song = compile_song.pack(compile_song.read_text(os.path.join(PLAYER, "song.py")))
     stripped = without_comments(player)
     # The first line of the player is a comment, so it's blank now: the note about where this copy came from
     # goes there, and the line numbers still match.
     lines = stripped.split("\n")
     assert lines[0] == "", "the player's first line should be a comment"
     lines[0] = FIRST_LINE
-    stripped = "\n".join(lines)
-    compile(stripped, "main.py", "exec")  # it must still be good Python
-    return {"main.py": stripped, "song.py": song}
+    stripped = with_tabs("\n".join(lines))
+    # It must still be good Python, and the same program as the explained player.
+    assert ast.dump(ast.parse(stripped)) == ast.dump(ast.parse(player)), "the copy isn't the same program"
+    return {"main.py": stripped.encode("utf-8"), "song.bin": song}
 
 
 def main(args):
     files = make()
     if "--check" in args:
         stale = []
-        for name, text in files.items():
+        for name, data in files.items():
             path = os.path.join(EDITOR, name)
             if not os.path.exists(path):
                 stale.append(name + " (missing)")
                 continue
-            with open(path, encoding="utf-8") as f:  # reads \r\n as \n: git may have changed the line endings
-                if f.read() != text:
+            with open(path, "rb") as f:
+                if f.read().replace(b"\r\n", b"\n") != data:  # git may have changed the line endings
                     stale.append(name)
         if stale:
             print("The editor copy is out of date: " + ", ".join(stale) + ". Run: python tools/make_editor_copy.py")
             return 1
         print("The editor copy is up to date.")
+        bin_path = os.path.join(PLAYER, "song.bin")
+        if not os.path.exists(bin_path) or open(bin_path, "rb").read() != files["song.bin"]:
+            print("But player/song.bin is out of date. Run: python tools/compile_song.py")
+            return 1
         return 0
     os.makedirs(EDITOR, exist_ok=True)
     used = 0
-    for name, text in files.items():
-        with open(os.path.join(EDITOR, name), "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
-        size = len(text.encode("utf-8"))
-        used += chunks(name, text.encode("utf-8")) * CHUNK
+    for name, data in files.items():
+        with open(os.path.join(EDITOR, name), "wb") as f:
+            f.write(data)
+        size = len(data)
+        used += chunks(name, data) * CHUNK
         print("Wrote player/editor/{} ({:,} bytes)".format(name, size))
     print("On the micro:bit they take {:,} of its {:,} bytes ({}%).".format(used, FILE_SPACE, used * 100 // FILE_SPACE))
     if used > FILE_SPACE:

@@ -17,11 +17,22 @@ Kuro (10 Dec): "We're going to park the band version for now. The new focus is t
 
 ### Next (in this order, unless Kuro picks another)
 
-1. [ ] **Effects in the player: the cheap ones.** Songs can already hold effects (format v1 reads them); the player
-   doesn't play them yet. Start with the ones that change only at a row: set volume (`C`), jump (`B`), break
-   (`D`), tempo/speed (`F`), note cut and delay (`EC`, `ED`). Then the ones that change inside a row: arpeggio
-   (`0`), volume slide (`A`), pitch slides (`1`, `2`, `3`); these redraw or rescale a note while it plays, so
-   check on a board that they keep up. One small test song per effect, checked on the PC, then on a board.
+1. [ ] **Effects in the player.** One small test song per effect, checked on the PC, then on a board.
+   - [x] The player counts **ticks** (`speed` a row), as `.xm` does; with no effects it plays exactly as before
+         (12 Dec).
+   - [x] The effects that act at one moment (12 Dec): `B` jump, `C` set volume, `D` pattern break, `F` speed/bpm,
+         `EC` note cut, `ED` note delay. On a board: no slower than before. Waiting for Kuro's ears.
+   - [x] Effects that change a note while it plays (12 Dec): volume slide (`A`) and arpeggio (`0`; the chord's
+         other notes are drawn before the song starts). On a board: works. Kuro: "yeah sound good".
+   - [ ] Pitch slides (`1`, `2`, `3`): a sliding note needs a new loop drawn as it moves, which may be too slow.
+         A test of their own first.
+   - [x] **The player didn't fit any more** (12 Dec: 101% of the board's 20 KB with the example song). Fixed
+         with tabs: the board copies are indented with a tab a level instead of 4 spaces (Kuro: "tabs yes"),
+         both `single/tools/make_editor_copy.py` and our flasher. Now 83%.
+   - [x] **Songs compiled for the board** (12 Dec; Kuro: "damn so little memory. Maybe we 'compile' our text
+         file song into something more compact?", then "yep" to packed bytes): `single/tools/compile_song.py`
+         checks `song.py` and packs it into `song.bin` as `.xm` packs patterns (~0.5 KB a 64-row pattern instead
+         of 4.4); the player reads `song.bin`. Player + example song: 58% of the board's 20 KB.
 2. [ ] **Instruments defined by the song, like a tracker file** (Kuro, 12 Dec: "we want the song to be able to
    define its own instruments, just like tracker files"). In format v1 a song's instrument only picks a sound the
    player already knows (`square`, `kick`, `snare`, `hat`), and the drums are drawn by code in the player.
@@ -36,18 +47,20 @@ Kuro (10 Dec): "We're going to park the band version for now. The new focus is t
      guitar...) "even if they're not very like it". Many more than these examples.
    This changes the format (version 2): first settle with Kuro how an instrument is written in
    `single/docs/song_format.md`, then the player.
-3. [ ] **A real song, to check the size.** A 64-row pattern with full cells is ~4.4 KB, so only about 3
-   different patterns fit beside the player in the board's 20 KB of files. Write a whole tune (out of copyright)
-   and see. If it's too tight: songs drop their lining-up spaces on the board, or the tracker page saves a packed
-   copy for the board.
+3. [ ] **A real song.** A whole tune (out of copyright), several patterns long: compiled, about 0.5 KB a
+   pattern, and about 8 KB of the board's files are free beside the player, so ~16 different patterns. Checks the
+   size, the memory (each pattern takes ~1.5 KB of RAM once read) and how the player copes with a busy song.
 4. [ ] **The tracker web page** (GitHub Pages): a grid of 4 channels, 1-256 rows a pattern (as in the format),
    tracker keyboard, order list, `bpm` and `speed`; a preview that sounds like the board (a JavaScript copy of
-   the player: same sample rate, bit depth and mixing); save the song as `song.py` and download the player; a
+   the player: same sample rate, bit depth and mixing); save the song as `song.py` and compiled as `song.bin` (a JavaScript copy of `compile_song.py`), and download
+   the player; a
    meter that warns when a song won't fit. It comes after 1-3 because its preview copies whatever the player does.
 
 **To watch:** the memory clear-outs (one every ~1.3 s) make one frame up to 8.8 ms late. The speaker's frames in
 hand cover that now, but a busier song (effects, envelopes) could tip it over. The fix if so: small clear-outs of
-our own at safe moments.
+our own at safe moments. With effects (12 Dec): the longest wait between the speaker's asks reached 9.5 ms with
+the three-pattern demo (test 6: 9.6-9.8 ms, no hiccups heard), and waits over 6.5 ms went from ~40 to ~160 a
+song once the arpeggio's per-tick work came in.
 
 ### After that
 

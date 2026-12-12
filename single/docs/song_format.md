@@ -1,19 +1,19 @@
 # The Techno:bit song format
 
-**Status: version 1, agreed 12 Dec 2026.** The player ([../player/main.py](../player/main.py)) reads it and
-plays everything but the effects (they're read, and played in a later version). The tracker page comes later.
+**Status: version 1, agreed 12 Dec 2026.** The player ([../player/main.py](../player/main.py)) plays it, with
+most of the effects so far (see [Effects](#effects)). The tracker page comes later.
 
 A Techno:bit song is a text file you can read: it looks like a tracker, with time running down the page, one row
-per line and one column per voice. The tracker web page will write it (and turn `.xm` and `.mod` files into it),
-and the micro:bit player reads it.
+per line and one column per voice. The tracker web page will write it (and turn `.xm` and `.mod` files into it).
+For the micro:bit, it's **compiled**: packed into a much smaller file of bytes, `song.bin`, which is what the
+player reads (see [The compiled song](#the-compiled-song-songbin)).
 
 ## Where the song lives: `song.py`
 
-The song goes on the micro:bit next to the player, as a file called `song.py`. The song itself is plain text inside
-a Python string:
+The song is a file called `song.py`. The song itself is plain text inside a Python string:
 
 ```python
-# A Techno:bit song. The player reads the text between the triple quotes.
+# A Techno:bit song: the text between the triple quotes. tools/compile_song.py makes song.bin from it.
 SONG = """
 TECHNOBIT SONG 1
 title Korobeiniki
@@ -26,8 +26,8 @@ Why a `.py` file, when it isn't really Python? Because the micro:bit Python edit
 the board, but you couldn't read it in the editor. Wrapped like this, you can open the song and read it, and
 it's still valid Python.
 
-The player doesn't `import` the song (that would load the whole text into memory at once). It opens the file and
-reads it line by line, turning each pattern into small lists of numbers as it goes.
+`song.py` is the master copy: the one you read and change. The micro:bit gets the compiled `song.bin` made from
+it (below), because the text is too big to fit beside the player.
 
 ## What's in the file
 
@@ -144,22 +144,22 @@ parts.
 ### Effects
 
 Effects are written as in `.xm` files: a character for which effect, then two hex digits (0-9 and A-F) for how
-much. **Version 1 of the player plays no effects yet**, but the format has room for them, so songs written now
-will keep working. The ones the plan has in mind, with their `.xm` codes:
+much. Each one does what it does in `.xm` files. The player plays some of them already; the others are read, and
+played later, so songs written now will keep working:
 
-| Code | Effect | Example |
-|---|---|---|
-| `0xy` | Arpeggio: the note, then x semitones up, then y up, very fast (a chiptune chord) | `047`: a major chord |
-| `1xx` | Slide the pitch up | `110` |
-| `2xx` | Slide the pitch down | `210` |
-| `3xx` | Slide to the note in this cell | `308` |
-| `Axy` | Volume slide: x up or y down each tick | `A04`: fade down |
-| `Bxx` | Jump to position xx in the order list | `B00` |
-| `Cxx` | Set the volume (like the volume part) | `C20` |
-| `Dxx` | End this pattern here; start the next at row xx | `D00` |
-| `ECx` | Cut the note after x ticks | `EC3` |
-| `EDx` | Start the note x ticks late | `ED2` |
-| `Fxx` | Set the speed (under 20 hex) or the bpm (20 hex and over) | `F06`, `F96` |
+| Code | Effect | Example | Played yet? |
+|---|---|---|---|
+| `0xy` | Arpeggio: tick by tick, the note, then x semitones up, then y up, round and round (a chiptune chord). `0C0` jumps an octave | `047`: a major chord | Yes |
+| `1xx` | Slide the pitch up | `110` | Not yet |
+| `2xx` | Slide the pitch down | `210` | Not yet |
+| `3xx` | Slide to the note in this cell | `308` | Not yet |
+| `Axy` | Volume slide: x up or y down on each tick after the row's first. `A00` repeats the voice's last slide | `A04`: fade down | Yes |
+| `Bxx` | After this row, jump to position xx in the order list | `B00` | Yes |
+| `Cxx` | Set the volume. The amount is hex, as in `.xm`: `C40` is full (64), `C20` is half | `C20` | Yes |
+| `Dxx` | End this pattern after this row; start the next one at row xx. Here, as in `.xm`, the digits are read as an ordinary number: `D10` is row 10 | `D00` | Yes |
+| `ECx` | Cut the note after x ticks (its volume goes to 0). `EC0` cuts it at once | `EC3` | Yes |
+| `EDx` | Start the note x ticks late. If x is as many ticks as a row has, or more, the note doesn't play | `ED2` | Yes |
+| `Fxx` | Set the speed (under 20 hex: ticks a row) or the bpm (20 hex and over). It acts on this row straight away and stays until changed | `F06`, `F96` | Yes |
 
 "Ticks" are the small steps inside a row: `speed 6` means 6 ticks a row.
 
@@ -252,11 +252,49 @@ pattern 00 rows=64
 63  === .. ... ...  === .. ... ...  === .. ... ...  C-4 .. ... ...
 ```
 
-## Size
+## The compiled song: `song.bin`
 
-The micro:bit has about 20 KB for all its files, the player included. A 64-row pattern written out like this is
-about 4.4 KB, so a song with 3 different patterns is about 13 KB. Reusing a pattern in the order list costs
-almost nothing. The tracker page will show how much room a song takes.
+The micro:bit has about 20 KB for all its files, and the player takes about 11 KB of it. A 64-row pattern written
+out as text is about 4.4 KB, so only one or two would fit. So the song is **compiled**: packed into bytes, the way
+`.xm` files pack their patterns. A 64-row pattern becomes about 0.5 KB, and a whole song fits. Reusing a pattern
+in the order list costs one byte.
+
+[../tools/compile_song.py](../tools/compile_song.py) does it, from the `single/` folder:
+
+```
+python tools/compile_song.py                  player/song.py -> player/song.bin
+python tools/compile_song.py my_song.py       my_song.py -> my_song.bin
+```
+
+It checks the song as it goes, so a mistake gets an error with its line number on the PC (for example
+`song.py, line 22: 'H-5' isn't a note`) rather than a crash on the micro:bit. Change `song.py`, then compile it
+again. (The tracker page will do this itself when it saves a song.)
+
+What's in `song.bin`, byte by byte (a "byte" is a number from 0 to 255):
+
+| Bytes | What |
+|---|---|
+| 6 | `TBSONG`: this is a compiled Techno:bit song |
+| 1 | the version of this packed form (1); a player too old for it says so |
+| 1 each | `bpm`, `speed`, `restart` |
+| 1, then that many | how long the order list is, then the pattern numbers in it |
+| text | the title, then who it's `by`. Each piece of text is a byte for how long it is, then its letters |
+| 1, then text each | how many `message` lines, then each line |
+| 1, then each | how many instruments, then each one: its number, then its text as in the song (`lead square volume=64`) |
+| 1, then each | how many patterns, then each one: its number, its number of rows less 1 (so 256 fits in a byte), then every cell, row by row, voice by voice |
+
+Each cell starts with a byte of **flags** saying which of its four parts follow; an empty cell is just that byte,
+0. Add up: 1 = a note, 2 = an instrument, 4 = a volume, 8 = an effect. So a cell with a note and an instrument
+is `3`, then the note's code, then the instrument's number. The parts, when they're there:
+
+| Part | Bytes | What |
+|---|---|---|
+| Note | 1 | 1 to 96 for the notes `C-0` to `B-7` (`C-4` is 49), 97 for `===` |
+| Instrument | 1 | its number, 1 to 99 |
+| Volume | 1 | 0 to 64 |
+| Effect | 2 | which effect: its character's value plus 1 (`0` is 1 ... `F` is 16); then its two hex digits as one number (`A04` is 11, 4; `EC3` is 15, 195) |
+
+The example above is 4,991 bytes as text and 652 bytes compiled.
 
 ## Decided (12 Dec 2026)
 
@@ -267,4 +305,6 @@ almost nothing. The tracker page will show how much room a song takes.
   64), every row written out like a tracker; timing by `bpm` and `speed`; a `restart` position; notes C-0 to
   B-7. One difference: instruments go up to 99 (not 128), so the instrument column stays two characters.
 - **The full `.xm` cell:** note, instrument, volume, effect (Kuro: "we want effects and stuff"). The player
-  plays effects later; the format has room for them now.
+  plays them a few at a time (see [Effects](#effects)); the format has room for them all now.
+- **Compiled for the micro:bit** (Kuro: "Maybe we 'compile' our text file song into something more compact?"):
+  the text stays the master copy; the board gets `song.bin`, about a tenth of the size.

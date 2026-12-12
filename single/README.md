@@ -7,35 +7,44 @@ This is different from [the band](../band/), where each micro:bit plays one trac
 sounds into one, so this version is written in MicroPython (for example in the editor at
 [python.microbit.org](https://python.microbit.org/)).
 
-**Where things stand:** the micro:bit can do it. Test 6 plays 4 voices (lead, bass, harmony and drums) cleanly,
-with plenty of memory to spare. How a song is written down is agreed: see
-[docs/song_format.md](docs/song_format.md). The first player that reads a song is in [player/](player/). Next:
-effects, songs that define their own instruments (like tracker files), a real song, then a tracker web page for writing songs. The plan is in
+**Where things stand:** the micro:bit can do it. The player in [player/](player/) plays a song of 4 voices (lead,
+bass, harmony and drums) cleanly, with most of the effects, and a whole song fits on the board. How a song is
+written down: [docs/song_format.md](docs/song_format.md). Next: pitch slides, songs that define their own
+instruments (like tracker files), a real song, then a tracker web page for writing songs. The plan is in
 [PLAN.md](../PLAN.md).
 
 ## The player
 
 [player/main.py](player/main.py) is the player, and [player/song.py](player/song.py) is a song for it: the tune
-from test 6, written in the [song format](docs/song_format.md). Both files go on the micro:bit. The player reads the
-song, draws its sounds (about a second), then plays it with a ♪ on the LEDs. Like a tracker, it goes round the song
-until you press **B**.
+from test 6, written in the [song format](docs/song_format.md). The player reads the song, draws its sounds (about
+a second), then plays it with a ♪ on the LEDs. Like a tracker, it goes round the song until you press **B**.
 
-Version 1 plays notes, note-offs, instruments and the volume column; it reads effects but doesn't play them yet.
+It plays notes, note-offs, instruments and the volume column, and most of the effects: arpeggio (`0`),
+volume slide (`A`), jump (`B`), set volume (`C`), pattern break (`D`), note cut and note delay (`EC`, `ED`),
+speed and bpm (`F`). Pitch slides come later. The [song format](docs/song_format.md#effects) lists which.
 
-**Fitting the board:** the micro:bit has about 20 KB for all its files. The player with all its explanations
-(16.5 KB) and a song (5 KB) is a bit more than that; without the comments, the player is 11.4 KB and fits. So
-there are two copies:
+**Fitting the board:** the micro:bit has only about 20 KB for all its files, so neither file goes on as it is:
+
+- **The song is compiled.** `song.py` is text, for people: 5 KB for one pattern. On the PC,
+  [tools/compile_song.py](tools/compile_song.py) packs it into `song.bin` (652 bytes), and that's what the player
+  reads. It also checks the song and says which line has a mistake. Change `song.py`, then compile it again:
+  `python tools/compile_song.py` (from this folder).
+- **The player loses its comments.** With all its explanations it's 22 KB. Without them, and indented with tabs
+  instead of spaces (a tab is 1 byte, 4 spaces are 4), it's 11 KB.
+
+So there are two copies of the player:
 
 - [player/main.py](player/main.py): the player with all its explanations. **Read this one.**
-- [player/editor/](player/editor/): the same player without its comments, and the song, **for putting on a
-  micro:bit** with the [micro:bit Python editor](https://python.microbit.org/): open `main.py`, then add `song.py`
-  to the project, then **Send to micro:bit**. Every line is where it is in the explained player, so if an error
-  names a line, look it up there.
+- [player/editor/](player/editor/): the same player without its comments, and the compiled song, **for putting
+  on a micro:bit** with the [micro:bit Python editor](https://python.microbit.org/): open `main.py`, then add
+  `song.bin` to the project (the editor can't show it, but it puts it on the board), then **Send to micro:bit**.
+  Every line is where it is in the explained player, so if an error names a line, look it up there.
 
-The copy is made by [tools/make_editor_copy.py](tools/make_editor_copy.py): run it (from this folder) after
-changing the player; `python tools/make_editor_copy.py --check` says whether the copy is up to date. (Our own
-flash script, `C:\bin\microbit_flash.py main.py song.py`, takes the comments out by itself when files don't fit,
-so from VS Code the explained player can be flashed as it is.)
+The copy is made by [tools/make_editor_copy.py](tools/make_editor_copy.py), which compiles the song for it too:
+run it (from this folder) after changing the player or the song; `python tools/make_editor_copy.py --check` says
+whether everything is up to date. (Our own flash script, `C:\bin\microbit_flash.py main.py song.bin`, takes the
+comments out and indents with tabs by itself when files don't fit, so from VS Code the explained player can be
+flashed as it is, with `player/song.bin`.)
 
 ## How it works, in short
 

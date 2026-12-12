@@ -1,8 +1,9 @@
 # Techno:bit single: the player
 #
 # Plays a whole tune on one micro:bit V2: four voices mixed together through the built-in speaker.
-# The tune is in song.py, written in the Techno:bit song format (docs/song_format.md): a text you can
-# read, laid out like a tracker. Put both files on the micro:bit: this one (main.py) and song.py.
+# The tune is written in song.py, in the Techno:bit song format (docs/song_format.md): a text you can read,
+# laid out like a tracker. tools/compile_song.py packs it into song.bin, small enough for the micro:bit.
+# Put both files on the micro:bit: this one (main.py) and song.bin.
 #
 # Button B stops the song. Otherwise, as in .xm files, it plays to the end of its order list, goes back
 # to its "restart" position, and plays on.
@@ -17,7 +18,9 @@
 #   - The SONG CLOCK: a note starts where it would be if it had been playing since the song began, so
 #     two voices on the same note never cancel each other out.
 #
-# Version 1: plays notes, note-offs, instruments and the volume column. Effects are read but not played yet.
+# Plays notes, note-offs, instruments, the volume column, and these effects: 0xy arpeggio, Axy volume slide,
+# Bxx jump, Cxx set volume, Dxx pattern break, Fxx speed or bpm, ECx note cut, EDx note delay. Other effects
+# are read but not played yet.
 
 import gc
 import time
@@ -33,22 +36,12 @@ GOOD_ENOUGH = 0.003  # a loop this close to a whole number of cycles (0.3% of a 
 LOUDEST = 31         # how far a voice at volume 64 swings above and below 128: four together = 124, no clip
 LOOPS = 0            # 0: play until B is pressed. A number: stop after going round the song that many times
 
-FORMAT_VERSION = 1   # the newest song format this player understands
+FORMAT_VERSION = 1   # the newest compiled song format (song.bin) this player understands
 
 # Note codes, one byte a cell: 0 = nothing new ("..."), 1-96 = the notes C-0 to B-7, 97 = stop ("===").
 NOTHING = 0
 STOP = 97
-NOTE_NAMES = ["C-", "C#", "D-", "D#", "E-", "F-", "F#", "G-", "G#", "A-", "A#", "B-"]
 NO_VOLUME = 255      # a volume byte meaning "no change" ("...")
-
-
-def note_code(text):
-    # "E-5" -> 53, "..." -> 0, "===" -> 97
-    if text == "...":
-        return NOTHING
-    if text == "===":
-        return STOP
-    return NOTE_NAMES.index(text[:2]) + int(text[2]) * 12 + 1
 
 
 def frequency(code):
@@ -57,82 +50,97 @@ def frequency(code):
 
 
 # --- Reading the song ---
+# The song is in song.bin: the song you write (song.py, text) packed into bytes by tools/compile_song.py,
+# so a whole song fits beside the player. What each byte means is in docs/song_format.md ("The compiled
+# song").
 
-song = {"title": "", "by": "", "bpm": 125, "speed": 6, "restart": 0, "order": bytearray(0), "message": []}
+song = {"title": "", "by": "", "bpm": 125, "speed": 6, "restart": 0, "order": b"", "message": []}
 instruments = {}  # number -> [name, sound, settings]
-patterns = {}     # number -> [rows, notes, instruments, volumes]: each a bytearray, 4 bytes (voices) a row
-effects_skipped = [0]
+patterns = {}     # number -> [rows, notes, instruments, volumes, effects, amounts]: each a bytearray,
+                  # 4 bytes (voices) a row
+
+# Effects, one byte a cell: 0 = none ("..."), otherwise the effect's character, 0-F, plus 1. The amount is
+# the two hex digits after it, as a number: "A04" -> effect "A" (11), amount 4; "EC3" -> effect "E" (15),
+# amount 0xC3 (as in .xm files, the E effects keep which one in the first digit).
+
+# Each cell in song.bin starts with a byte of flags saying which parts follow (an empty cell is just 0).
+HAS_NOTE = 1
+HAS_INSTRUMENT = 2
+HAS_VOLUME = 4
+HAS_EFFECT = 8
+
+
+def read_text(data, i):
+    # A piece of text in song.bin: a byte for how long it is, then its letters. Returns [the text, where the
+    # next thing starts].
+    n = data[i]
+    return [str(data[i + 1:i + 1 + n], "utf-8"), i + 1 + n]
 
 
 def read_song(filename):
-    # Read the text between the triple quotes, a line at a time.
-    f = open(filename)
-    inside = False
-    first = True
-    pattern = None
-    while True:
-        line = f.readline()
-        if not line:
-            break
-        if '"""' in line:
-            if inside:
-                break
-            inside = True
-            continue
-        if not inside:
-            continue
-        line = line.strip()
-        if line == "" or line[0] == "#":
-            continue  # a blank line or a comment
-        parts = line.split()
-        word = parts[0]
-        if first:
-            # The first line: TECHNOBIT SONG and the format version.
-            if word != "TECHNOBIT" or parts[1] != "SONG":
-                raise ValueError("not a Techno:bit song")
-            if int(parts[2]) > FORMAT_VERSION:
-                raise ValueError("song format " + parts[2] + " is too new for this player")
-            first = False
-        elif word == "title" or word == "by":
-            song[word] = line[len(word) + 1:]
-        elif word == "message":
-            song["message"].append(line[8:])
-        elif word == "bpm" or word == "speed" or word == "restart":
-            song[word] = int(parts[1])
-        elif word == "order":
-            order = bytearray(len(parts) - 1)
-            for i in range(len(order)):
-                order[i] = int(parts[i + 1])
-            song["order"] = order
-        elif word == "instrument":
-            settings = {}
-            for setting in parts[4:]:
-                name, value = setting.split("=")
-                settings[name] = int(value)
-            instruments[int(parts[1])] = [parts[2], parts[3], settings]
-        elif word == "pattern":
-            rows = 64
-            for setting in parts[2:]:
-                if setting[:5] == "rows=":
-                    rows = int(setting[5:])
-            volumes = bytearray(rows * VOICES)
-            for i in range(rows * VOICES):
-                volumes[i] = NO_VOLUME
-            pattern = [rows, bytearray(rows * VOICES), bytearray(rows * VOICES), volumes]
-            patterns[int(parts[1])] = pattern
-        else:
-            # A row: its number, then 4 parts for each voice: note, instrument, volume, effect.
-            row = int(word)
-            for v in range(VOICES):
-                i = row * VOICES + v
-                pattern[1][i] = note_code(parts[1 + v * 4])
-                if parts[2 + v * 4] != "..":
-                    pattern[2][i] = int(parts[2 + v * 4])
-                if parts[3 + v * 4] != "...":
-                    pattern[3][i] = int(parts[3 + v * 4][1:])
-                if parts[4 + v * 4] != "...":
-                    effects_skipped[0] = effects_skipped[0] + 1
+    f = open(filename, "rb")
+    data = f.read()
     f.close()
+    if data[:6] != b"TBSONG":
+        raise ValueError("not a compiled Techno:bit song: make song.bin with tools/compile_song.py")
+    if data[6] > FORMAT_VERSION:
+        raise ValueError("song.bin is too new for this player")
+    song["bpm"] = data[7]
+    song["speed"] = data[8]
+    song["restart"] = data[9]
+    count = data[10]
+    song["order"] = data[11:11 + count]
+    i = 11 + count
+    song["title"], i = read_text(data, i)
+    song["by"], i = read_text(data, i)
+    count = data[i]
+    i = i + 1
+    for k in range(count):
+        line, i = read_text(data, i)
+        song["message"].append(line)
+    # The instruments: each a number, then its text, as in the song: "lead square volume=64".
+    count = data[i]
+    i = i + 1
+    for k in range(count):
+        number = data[i]
+        text, i = read_text(data, i + 1)
+        parts = text.split()
+        settings = {}
+        for setting in parts[2:]:
+            name, value = setting.split("=")
+            settings[name] = int(value)
+        instruments[number] = [parts[0], parts[1], settings]
+    # The patterns: each a number, how many rows (less 1, so 256 fits in a byte), then every cell, row by row.
+    count = data[i]
+    i = i + 1
+    for k in range(count):
+        number = data[i]
+        rows = data[i + 1] + 1
+        i = i + 2
+        cells = rows * VOICES
+        notes = bytearray(cells)
+        insts = bytearray(cells)
+        volumes = bytearray(cells)
+        effects = bytearray(cells)
+        amounts = bytearray(cells)
+        for c in range(cells):
+            volumes[c] = NO_VOLUME
+            flags = data[i]
+            i = i + 1
+            if flags & HAS_NOTE:
+                notes[c] = data[i]
+                i = i + 1
+            if flags & HAS_INSTRUMENT:
+                insts[c] = data[i]
+                i = i + 1
+            if flags & HAS_VOLUME:
+                volumes[c] = data[i]
+                i = i + 1
+            if flags & HAS_EFFECT:
+                effects[c] = data[i]
+                amounts[c] = data[i + 1]
+                i = i + 2
+        patterns[number] = [rows, notes, insts, volumes, effects, amounts]
 
 
 # --- Drawing the sounds ---
@@ -224,9 +232,11 @@ sounds = {}  # instrument number x 128 + note code -> its sound
 
 def draw_sounds():
     # Which instrument plays which note? Walk through the order list, keeping track of each voice's
-    # instrument (a ".." means the voice's last one), and draw each sound that's needed, once.
+    # instrument (a ".." means the voice's last one) and note, and draw each sound that's needed, once.
+    # An arpeggio (0xy) also needs the voice's note x and y semitones up.
     needed = []
     current = [0] * VOICES
+    last = [0] * VOICES
     for p in song["order"]:
         pattern = patterns[p]
         for i in range(pattern[0] * VOICES):
@@ -234,10 +244,22 @@ def draw_sounds():
             if pattern[2][i]:
                 current[v] = pattern[2][i]
             code = pattern[1][i]
-            if code != NOTHING and code != STOP and current[v]:
-                key = current[v] * 128 + code
-                if key not in needed:
-                    needed.append(key)
+            if code == STOP:
+                last[v] = 0
+            elif code != NOTHING:
+                last[v] = code
+            if current[v] and last[v]:
+                codes = []
+                if code != NOTHING and code != STOP:
+                    codes.append(code)
+                if pattern[4][i] == 1:
+                    for up in (pattern[5][i] >> 4, pattern[5][i] & 15):
+                        if last[v] + up < STOP:
+                            codes.append(last[v] + up)
+                for c in codes:
+                    key = current[v] * 128 + c
+                    if key not in needed:
+                        needed.append(key)
     random.seed(1)  # the noise drums come out the same every time
     drums = {}      # a drum sounds the same on any note: draw it once
     for key in sorted(needed):
@@ -273,11 +295,13 @@ LONG_WAIT = 6500
 
 def play():
     # A generator: hands audio.play one mixed frame at a time.
-    # A row lasts speed x 2.5 / bpm seconds. In quarter-samples (so it all stays whole numbers):
-    # speed x 2.5 / bpm x 7812.5 x 4 = speed x 78125 / bpm. So each row adds speed x 78125 to what's
-    # owed, and a frame (32 samples = 128 quarter-samples) pays back bpm x 128 of it.
-    row_owes = song["speed"] * 78125
+    # A row is "speed" TICKS, the small steps that effects happen on. A tick lasts 2.5 / bpm seconds
+    # (as in .xm files). In quarter-samples (so it all stays whole numbers): 2.5 / bpm x 7812.5 x 4 =
+    # 78125 / bpm. So each tick adds 78125 to what's owed, and a frame (32 samples = 128 quarter-samples)
+    # pays back bpm x 128 of it. A tick is about 4 frames, so a tick's frames are 3, 4 or 5.
+    TICK_OWES = 78125
     frame_pays = song["bpm"] * 128
+    speed = song["speed"]
     order = song["order"]
     owed = 0
     flip = 0
@@ -286,91 +310,165 @@ def play():
     at = [0] * VOICES             # where each voice reads next
     instrument = [0] * VOICES     # each voice's last instrument
     volume = [64] * VOICES        # each voice's volume, 0-64
-    scale = [1.0] * VOICES        # the same as a fraction, worked out once a row
+    scale = [1.0] * VOICES        # the same as a fraction, worked out each tick
+    slide = [0] * VOICES          # each voice's last volume slide amount (for A00)
+    note = [0] * VOICES           # each voice's note code (0: none), for arpeggios
+    shifted = [False] * VOICES    # True while an arpeggio has moved a voice off its own note
     position = 0                  # where we are in the order list
     loops = 0
     extra = spare  # our own name for the spare frame: "extra *= ..." below would hide "spare" otherwise
+    r = 0                         # the row to start the next pattern at
     while True:
         pattern = patterns[order[position]]
-        r = 0
+        if r >= pattern[0]:
+            r = 0
+        jump = -1                 # set by a B effect: the order list position to go to after this row
+        break_row = -1            # set by a D effect: the row to start the next pattern at
         while r < pattern[0]:
             if button_b.was_pressed():
                 return
-            # The start of a row: each voice's cell.
-            v = 0
-            while v < VOICES:
-                i = r * VOICES + v
-                if pattern[2][i]:
-                    instrument[v] = pattern[2][i]
-                code = pattern[1][i]
-                if code == STOP:
-                    playing[v] = SILENCE
-                    at[v] = 0
-                elif code != NOTHING and instrument[v]:
-                    sound = sounds[instrument[v] * 128 + code]
-                    playing[v] = sound
-                    if sound[3]:
-                        at[v] = clock % sound[1]  # a note: where it would be since the song began
-                    else:
-                        at[v] = 0  # a drum: from its start
-                    volume[v] = 64  # a new note starts at its instrument's full volume...
-                if pattern[3][i] != NO_VOLUME:
-                    volume[v] = pattern[3][i]  # ...unless the volume part says otherwise
-                scale[v] = volume[v] / 64
-                v = v + 1
-            owed = owed + row_owes
-            n = owed // frame_pays
-            owed = owed - n * frame_pays
-            while n > 0:
-                t = time.ticks_us()
-                if stats[0] > 0:
-                    wait = time.ticks_diff(t, stats[3])
-                    stats[2] = max(stats[2], wait)
-                    if wait > LONG_WAIT:
-                        stats[5] = stats[5] + 1
-                stats[3] = t
-                out = outs[flip]
-                flip = 1 - flip
-                # Mix: voice 0 is copied in, voices 1-3 are added. A voice below full volume is
-                # turned down first ("*=" moves every sample nearer 128).
+            tick = 0
+            while tick < speed:
+                # The cells. Each one starts on tick 0, or later if it has a note delay (EDx).
                 v = 0
                 while v < VOICES:
-                    sound = playing[v]
-                    a = at[v]
-                    if v == 0:
-                        out.copyfrom(sound[2][a:a + FRAME])
-                        if volume[0] < 64:
-                            out *= scale[0]
-                    else:
-                        extra.copyfrom(sound[2][a:a + FRAME])
-                        if volume[v] < 64:
-                            extra *= scale[v]
-                        out += extra
-                    a = a + FRAME
-                    if a >= sound[1]:
-                        if sound[3]:
-                            a = a - sound[1]  # a note: round its loop again
-                        else:
-                            playing[v] = SILENCE  # a drum: finished
-                            a = 0
-                    at[v] = a
+                    i = r * VOICES + v
+                    effect = pattern[4][i]
+                    amount = pattern[5][i]
+                    starts = 0
+                    if effect == 15 and amount >> 4 == 13:
+                        starts = amount & 15  # EDx: start x ticks late
+                    if tick == starts:
+                        if pattern[2][i]:
+                            instrument[v] = pattern[2][i]
+                        code = pattern[1][i]
+                        if code == STOP:
+                            playing[v] = SILENCE
+                            at[v] = 0
+                            note[v] = 0
+                        elif code != NOTHING and instrument[v]:
+                            note[v] = code
+                            sound = sounds[instrument[v] * 128 + code]
+                            playing[v] = sound
+                            if sound[3]:
+                                at[v] = clock % sound[1]  # a note: where it would be since the song began
+                            else:
+                                at[v] = 0  # a drum: from its start
+                            volume[v] = 64  # a new note starts at its instrument's full volume...
+                        if pattern[3][i] != NO_VOLUME:
+                            volume[v] = pattern[3][i]  # ...unless the volume part says otherwise
+                        if effect == 13:
+                            volume[v] = min(amount, 64)  # Cxx: set the volume (hex, as in .xm: C40 = 64)
+                    if tick == 0:
+                        # The effects that act once, at the start of the row.
+                        if effect == 12:
+                            jump = amount  # Bxx: jump to position xx after this row
+                        elif effect == 14:
+                            break_row = (amount >> 4) * 10 + (amount & 15)  # Dxx: as in .xm, D10 = row 10
+                        elif effect == 16 and amount > 0:
+                            if amount < 32:
+                                speed = amount  # Fxx under 20 hex: the speed (ticks a row)
+                            else:
+                                frame_pays = amount * 128  # Fxx from 20 hex: the bpm
+                    if effect == 11:
+                        # Axy: volume slide, x up or y down on every tick but the first (as in .xm).
+                        # A00 slides by this voice's last amount.
+                        if amount:
+                            slide[v] = amount
+                        if tick > 0:
+                            if slide[v] >> 4:
+                                volume[v] = min(volume[v] + (slide[v] >> 4), 64)
+                            else:
+                                volume[v] = max(volume[v] - (slide[v] & 15), 0)
+                    if effect == 1 and note[v]:
+                        # 0xy: arpeggio. Ticks 0, 1, 2, 0, 1, 2...: the note, x semitones up, y up.
+                        up = 0
+                        if tick % 3 == 1:
+                            up = amount >> 4
+                        elif tick % 3 == 2:
+                            up = amount & 15
+                        sound = sounds.get(instrument[v] * 128 + note[v] + up)
+                        if sound and sound[3] and playing[v] is not sound:
+                            playing[v] = sound
+                            at[v] = clock % sound[1]
+                        shifted[v] = True
+                    elif tick == 0 and shifted[v]:
+                        # The row after an arpeggio: back to the voice's own note.
+                        sound = sounds.get(instrument[v] * 128 + note[v])
+                        if note[v] and sound and sound[3] and playing[v] is not sound:
+                            playing[v] = sound
+                            at[v] = clock % sound[1]
+                        shifted[v] = False
+                    if effect == 15 and amount >> 4 == 12 and tick == amount & 15:
+                        volume[v] = 0  # ECx: cut the note at tick x
+                    scale[v] = volume[v] / 64
                     v = v + 1
-                clock = clock + FRAME
-                n = n - 1
-                stats[0] = stats[0] + 1
-                made = time.ticks_diff(time.ticks_us(), t)
-                stats[1] = max(stats[1], made)
-                if made > SLOW:
-                    stats[4] = stats[4] + 1
-                yield out
+                # The frames this tick owes.
+                owed = owed + TICK_OWES
+                n = owed // frame_pays
+                owed = owed - n * frame_pays
+                tick = tick + 1
+                while n > 0:
+                    t = time.ticks_us()
+                    if stats[0] > 0:
+                        wait = time.ticks_diff(t, stats[3])
+                        stats[2] = max(stats[2], wait)
+                        if wait > LONG_WAIT:
+                            stats[5] = stats[5] + 1
+                    stats[3] = t
+                    out = outs[flip]
+                    flip = 1 - flip
+                    # Mix: voice 0 is copied in, voices 1-3 are added. A voice below full volume is
+                    # turned down first ("*=" moves every sample nearer 128).
+                    v = 0
+                    while v < VOICES:
+                        sound = playing[v]
+                        a = at[v]
+                        if v == 0:
+                            out.copyfrom(sound[2][a:a + FRAME])
+                            if volume[0] < 64:
+                                out *= scale[0]
+                        else:
+                            extra.copyfrom(sound[2][a:a + FRAME])
+                            if volume[v] < 64:
+                                extra *= scale[v]
+                            out += extra
+                        a = a + FRAME
+                        if a >= sound[1]:
+                            if sound[3]:
+                                a = a - sound[1]  # a note: round its loop again
+                            else:
+                                playing[v] = SILENCE  # a drum: finished
+                                a = 0
+                        at[v] = a
+                        v = v + 1
+                    clock = clock + FRAME
+                    n = n - 1
+                    stats[0] = stats[0] + 1
+                    made = time.ticks_diff(time.ticks_us(), t)
+                    stats[1] = max(stats[1], made)
+                    if made > SLOW:
+                        stats[4] = stats[4] + 1
+                    yield out
+            if jump >= 0 or break_row >= 0:
+                break  # a B or D effect: this pattern ends after this row
             r = r + 1
-        position = position + 1
+        # The next pattern: from row 0, or the row a D effect asked for.
+        r = 0
+        if break_row >= 0:
+            r = break_row
+        if jump >= 0:
+            if jump <= position:
+                loops = loops + 1  # jumping back: the song has gone round
+            position = jump
+        else:
+            position = position + 1
         if position >= len(order):
             # The end of the order list: back to the restart position, as in .xm files.
             position = song["restart"]
             loops = loops + 1
-            if LOOPS and loops >= LOOPS:
-                return
+        if LOOPS and loops >= LOOPS:
+            return
 
 
 # --- Start ---
@@ -380,14 +478,12 @@ print("=== Techno:bit single: the player ===")
 gc.collect()
 free_before = gc.mem_free()
 start = time.ticks_ms()
-read_song("song.py")
+read_song("song.bin")
 print("Song: " + song["title"] + ("  by " + song["by"] if song["by"] else ""))
 for line in song["message"]:
     print("  " + line)
 print("bpm " + str(song["bpm"]) + ", speed " + str(song["speed"]) + "; " + str(len(patterns))
       + " patterns, " + str(len(song["order"])) + " in the order list, " + str(len(instruments)) + " instruments")
-if effects_skipped[0]:
-    print("Effects not played yet (version 1): " + str(effects_skipped[0]))
 draw_sounds()
 took = time.ticks_diff(time.ticks_ms(), start)
 gc.collect()

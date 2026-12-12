@@ -37,9 +37,11 @@ single/                    the single-board version (one board, MicroPython; the
   test_1_board.py ...        tests 1-6 (phase 1: how to mix 4 voices); kept, each taught us something
   test_6_four_voices.py
   docs/song_format.md        the song format (version 1)
-  player/                    the player (main.py, fully explained) and a song (song.py)
-    editor/                  the same without comments, for python.microbit.org (made by the tool below)
-  tools/make_editor_copy.py  makes player/editor/; --check says whether it's up to date
+  player/                    the player (main.py, fully explained), a song (song.py, text: the master copy) and
+                             song.bin (the song compiled: what the player reads)
+    editor/                  main.py without comments (tab-indented) + song.bin, for python.microbit.org
+  tools/compile_song.py      song.py -> song.bin: checks the song (errors with line numbers) and packs it
+  tools/make_editor_copy.py  makes player/editor/; --check says whether it (and player/song.bin) is up to date
 CLAUDE.md, PLAN.md, NOTES.md   for working on the project with Claude: these instructions, what's next, and our
                            running notes (the history)
 _to_delete/                (not part of the project; in .gitignore) things Claude has moved out, for Kuro to
@@ -152,10 +154,12 @@ and Drunken Sailor candidates, Arirang (K-pop style; dropped Dec 2026).
 See `PLAN.md`. In short (12 Dec 2026): the band's six tunes are tested on the real boards, and the band is parked.
 The focus is the single-board MicroPython player. Done (12 Dec): the sound (tests 1-6: notes are exact loops
 started by a song clock, drums are one-shots), song format v1 (`single/docs/song_format.md`), and the player
-(`single/player/`), which reads `song.py` and plays everything but effects. After changing the player, run
-`python tools/make_editor_copy.py` from `single/` (and `--check`). Flash from VS Code with
-`C:\bin\microbit_flash.py main.py song.py` (it strips comments itself when the files don't fit). Next, in
-`PLAN.md`: effects, instruments defined by the song (like a tracker file), a real song, then the tracker page. Listening tests for Kuro go on a local
+(`single/player/`), with most effects (all but the pitch slides). The player reads `song.bin`, compiled from the
+text `song.py`. After changing the player or the song, run from `single/`: `python tools/compile_song.py`, then
+`python tools/make_editor_copy.py` (and `--check`). Flash from VS Code with `C:\bin\microbit_flash.py main.py
+song.bin` (when files don't fit it strips comments and indents with tabs). PC checks: run the player with
+pretend `audio`/`microbit` modules and compare every sample with a saved run. Next, in `PLAN.md`: pitch slides,
+instruments defined by the song (like a tracker file), a real song, then the tracker page. Listening tests for Kuro go on a local
 web page (players, questions, a copy-answers button). The band's next ideas (a tune-making app, NeoPixel strips)
 wait under "Parked" in `PLAN.md`. The one-off scripts that generated each tune's `.xm` were not kept: the `.xm`
 files in `band/mods/` are the master copies.

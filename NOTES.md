@@ -204,6 +204,42 @@ version."
     worked, and after that a restart over serial worked too.
   - Kuro: "no hiccups, and it sounded good enough for now". **Phase 1 passes** (64 sixteenth-note rows at 150
     BPM, 4 voices, no gaps on a real board, memory to spare). Next: phase 2, the song format.
+  - Committed and pushed (Kuro: "commit and sync"): `0835df5`. GitHub security protections checked: all the free
+    ones on.
+- **Song format: our own text file (12 Dec).** Options laid out: keep `.xm` (OpenMPT, but binary and its
+  instruments are recordings, so ours wouldn't fit well), our own text file (students can read it; ~16 KB for 16
+  patterns), our own binary (~4 KB, unreadable). Kuro: "yes text file - the web page tracker we are planning has
+  plans for importing xm and protracker files already, so it can convert them to our test format the studetns can
+  read". Open: whether python.microbit.org can load a non-Python file; song size on the board's ~20 KB.
+- **python.microbit.org and non-Python files (12 Dec)**, from the editor's source (python-editor-v3 on GitHub):
+  `project-import.tsx` only treats `.hex` and `.mpy` specially, so a `song.txt` is added to the project; `fs.ts`
+  builds the flashed data and the saved hex from every file (cap: `commonFsSize = 20 * 1024`, all files
+  together); but `project-utils.ts` has `isEditableFile = isPythonFile` ("For now at least"), so only `.py` files
+  open in the editor. Not checked: the `microbit-fs` library itself. So the song goes in **`song.py`** as text
+  in a string, and the player reads it line by line (not `import`, which would hold the whole text in memory).
+- **Song format, first draft (12 Dec): `single/docs/song_format.md`.** Kuro: "yes, check python.microbit.org then
+  draft the format". Lines starting with a keyword (`TECHNOBIT SONG 1`, `title`, `by`, `message`, `bpm`, `beat`,
+  `rows`, `instrument`, `order`, `pattern`); `#` comments; rows = a row number + 4 cells, each a note (`E-5`,
+  `C#5`) and an instrument (`01`, or `..` for the voice's last one); `...` carry on, `===` stop (as OpenMPT
+  shows them); instruments as `instrument 01 lead square volume=64 duty=50` (settings as name=value, so more can
+  be added); drums `kick snare hat`, played with `C-4`; effects left for later. Empty rows and trailing empty
+  cells can be left out; ~2 KB for a full 64-row pattern. Example: bar 1 of test 6. Four open questions for
+  Kuro at its end.
+  - Kuro's answers: "1 - go with xm / 2 - numbers / 3 - as xm / 4 - full 64 tracker". So: `...` and `===` (as
+    OpenMPT shows `.xm`), row numbers, volume 0-64, and every pattern 64 rows written out in full (read as: no
+    `rows` setting and no leaving rows out; to correct if Kuro meant otherwise). The example is now the whole
+    test 6 tune, generated from test 6's own cell lists (bar 1 matched the hand-written one); ~2.3 KB a pattern.
+    Format version 1 agreed.
+  - Kuro: "oh can xm do limited rows in a track? basically let's follow what xm does in most cases". XM patterns
+    have 1-256 rows each, so: `pattern 00 rows=64`; timing by `bpm` + `speed` (a row = speed x 2.5 / bpm s;
+    `speed 6` at `bpm 150` = 0.1 s, as the tests) instead of `beat`; a `restart` order position; notes C-0 to
+    B-7. Kept: instruments 01-99 (XM allows 128), so the column stays 2 characters.
+  - The cell: asked whether to take XM's full cell (note, instrument, volume, effect). Kuro: "we want effects and
+    stuff so we'll need all that won't we? check our tracker website plans". Yes: phase 5 (effects) and phase 8
+    (importing `.mod`/`.xm` with their effects) both need it. So every cell is `E-5 01 v48 A04`, dots when empty;
+    the doc lists the planned effects with their XM codes (0 1 2 3 A B C D EC ED F). The player plays effects
+    later. Cost: a 64-row pattern is ~4.4 KB (measured on the example), so ~3 different patterns beside the
+    player in ~20 KB (my estimate before measuring was 3.8 KB).
 - **Committed and pushed** (Kuro: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
   `6b18c79`. Both repos' GitHub security protections checked: all the free ones on.
 - **Extras for the single version: visual effects** (Kuro: "if it's hooked up to OLED or LED strips, we can use

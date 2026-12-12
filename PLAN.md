@@ -69,8 +69,22 @@ each note's samples once and keep them (about 0.8 KB per note per voice).
 
 ### Later phases (only once phase 1 passes)
 
-2. **Song format:** one versioned file (BPM, order list, patterns, instruments, a message). Decide: a new file,
-   or keep `.xm` (already versioned, opens in OpenMPT, and `band/tools/xm.py` reads and writes it).
+2. **Song format:** one versioned file (BPM, order list, patterns, instruments, a message). **Decided 12 Dec: our
+   own text file** that reads like a tracker (one row per line, time down the page), not `.xm`; the tracker page
+   converts `.xm` and `.mod` into it (phase 8). Next:
+   - [x] Check python.microbit.org (12 Dec, from its source): a `song.txt` is added and flashed, but only `.py`
+         files open in the editor. So the song lives in **`song.py`**, as text in a string (`SONG = """..."""`):
+         readable in the editor, and the player reads it line by line instead of importing it.
+   - [x] Draft the format: `single/docs/song_format.md` (12 Dec).
+   - [x] Kuro settled the 4 questions (12 Dec): symbols as in `.xm` (`...`, `===`), row numbers, volume 0-64,
+         every row written out in full. Format version 1 agreed.
+   - [ ] **A player that reads `song.py`:** the test 6 player, reading the format line by line into compact
+         number lists (bytearrays), with the example song from the format doc as the first `song.py`.
+   - [x] Follow `.xm` in most cases (Kuro, 12 Dec): rows per pattern (1-256), `bpm` + `speed`, `restart`,
+         notes C-0 to B-7, and the full cell: note, instrument, volume, effect (effects played later).
+   - [ ] Song size: ~4.4 KB a 64-row pattern with full cells, so only ~3 different patterns fit beside the
+         player in ~20 KB. Watch it with real songs. If too tight: a smaller player file (no comments on the
+         board), or the tracker page also saves a packed copy for the board.
 3. **Tracker web page (GitHub Pages):** a grid of 4 channels x 64 rows, tracker keyboard, order list, BPM; a
    preview that sounds like the board (a JavaScript copy of the player: same sample rate, bit depth and mixing);
    download the song and the program; a meter that warns when a song won't fit in memory.

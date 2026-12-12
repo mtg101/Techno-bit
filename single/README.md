@@ -8,7 +8,8 @@ sounds into one, so this version is written in MicroPython (for example in the e
 [python.microbit.org](https://python.microbit.org/)).
 
 **Where things stand:** the micro:bit can do it. Test 6 plays 4 voices (lead, bass, harmony and drums) cleanly,
-with plenty of memory to spare. Next is deciding how a song is stored. The plan is in [PLAN.md](../PLAN.md).
+with plenty of memory to spare. How a song is written down is agreed: see
+[docs/song_format.md](docs/song_format.md). Next is a player that reads it. The plan is in [PLAN.md](../PLAN.md).
 
 ## How it works, in short
 

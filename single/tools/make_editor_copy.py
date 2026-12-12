@@ -71,7 +71,7 @@ def main(args):
             if not os.path.exists(path):
                 stale.append(name + " (missing)")
                 continue
-            with open(path, encoding="utf-8", newline="") as f:
+            with open(path, encoding="utf-8") as f:  # reads \r\n as \n: git may have changed the line endings
                 if f.read() != text:
                     stale.append(name)
         if stale:

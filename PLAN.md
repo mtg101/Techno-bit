@@ -78,8 +78,19 @@ each note's samples once and keep them (about 0.8 KB per note per voice).
    - [x] Draft the format: `single/docs/song_format.md` (12 Dec).
    - [x] Kuro settled the 4 questions (12 Dec): symbols as in `.xm` (`...`, `===`), row numbers, volume 0-64,
          every row written out in full. Format version 1 agreed.
-   - [ ] **A player that reads `song.py`:** the test 6 player, reading the format line by line into compact
-         number lists (bytearrays), with the example song from the format doc as the first `song.py`.
+   - [x] **A player that reads `song.py`** (12 Dec): `single/player/main.py` + `single/player/song.py` (the format
+         doc's example). On the PC it matches test 6 sample for sample (with the same loudness and drum seed);
+         a small test song checked the volume column, duty, short patterns, `restart` and effect counting. On
+         the board: reads and draws in 1.1 s, 47.6 KB free, round the song twice with no slow frame over 4.5 ms.
+         Kuro: "sounds good".
+   - [x] **Flash the player and a song in one go** (12 Dec): `C:\bin\microbit_flash.py main.py song.py` takes
+         several files and strips comments from all the `.py` files when they don't fit together (before, it
+         only stripped when `main.py` alone didn't fit). Copy in the breadboard project's `tools/windows/`.
+   - [x] **Fit the board from python.microbit.org** (12 Dec, Kuro chose (a)): `single/tools/make_editor_copy.py`
+         makes `single/player/editor/` (the player without comments, line numbers kept, + the song): 81% of the
+         20 KB. `--check` says if it's out of date: run it after any change to the player. (python.microbit.org
+         doesn't take comments out itself: no minify step in its source; files that don't fit end in a "failed
+         to build hex" error.) If songs get too big later: they could drop their lining-up spaces on the board.
    - [x] Follow `.xm` in most cases (Kuro, 12 Dec): rows per pattern (1-256), `bpm` + `speed`, `restart`,
          notes C-0 to B-7, and the full cell: note, instrument, volume, effect (effects played later).
    - [ ] Song size: ~4.4 KB a 64-row pattern with full cells, so only ~3 different patterns fit beside the

@@ -9,7 +9,32 @@ sounds into one, so this version is written in MicroPython (for example in the e
 
 **Where things stand:** the micro:bit can do it. Test 6 plays 4 voices (lead, bass, harmony and drums) cleanly,
 with plenty of memory to spare. How a song is written down is agreed: see
-[docs/song_format.md](docs/song_format.md). Next is a player that reads it. The plan is in [PLAN.md](../PLAN.md).
+[docs/song_format.md](docs/song_format.md). The first player that reads a song is in [player/](player/). The plan
+is in [PLAN.md](../PLAN.md).
+
+## The player
+
+[player/main.py](player/main.py) is the player, and [player/song.py](player/song.py) is a song for it: the tune
+from test 6, written in the [song format](docs/song_format.md). Both files go on the micro:bit. The player reads the
+song, draws its sounds (about a second), then plays it with a ♪ on the LEDs. Like a tracker, it goes round the song
+until you press **B**.
+
+Version 1 plays notes, note-offs, instruments and the volume column; it reads effects but doesn't play them yet.
+
+**Fitting the board:** the micro:bit has about 20 KB for all its files. The player with all its explanations
+(16.5 KB) and a song (5 KB) is a bit more than that; without the comments, the player is 11.4 KB and fits. So
+there are two copies:
+
+- [player/main.py](player/main.py): the player with all its explanations. **Read this one.**
+- [player/editor/](player/editor/): the same player without its comments, and the song, **for putting on a
+  micro:bit** with the [micro:bit Python editor](https://python.microbit.org/): open `main.py`, then add `song.py`
+  to the project, then **Send to micro:bit**. Every line is where it is in the explained player, so if an error
+  names a line, look it up there.
+
+The copy is made by [tools/make_editor_copy.py](tools/make_editor_copy.py): run it (from this folder) after
+changing the player; `python tools/make_editor_copy.py --check` says whether the copy is up to date. (Our own
+flash script, `C:\bin\microbit_flash.py main.py song.py`, takes the comments out by itself when files don't fit,
+so from VS Code the explained player can be flashed as it is.)
 
 ## How it works, in short
 

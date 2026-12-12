@@ -240,6 +240,50 @@ version."
     the doc lists the planned effects with their XM codes (0 1 2 3 A B C D EC ED F). The player plays effects
     later. Cost: a 64-row pattern is ~4.4 KB (measured on the example), so ~3 different patterns beside the
     player in ~20 KB (my estimate before measuring was 3.8 KB).
+  - Committed and pushed (Kuro: "commit and sync then carry on while I have dinner..."): `17a2b11`.
+- **The player, version 1 (12 Dec): `single/player/main.py` + `song.py`.** Written while Kuro had dinner. Reads
+  the text between the triple quotes line by line; each pattern becomes three bytearrays (note code 0 = `...`,
+  1-96 = C-0..B-7, 97 = `===`; instrument; volume, 255 = none), ~1 KB a pattern. Works out which instrument
+  plays which note by walking the order list, then draws each sound once (volume 64 = amplitude 31, so 4 voices
+  never clip; `duty` for squares; drums drawn once per instrument with `random.seed(1)` so they're the same every
+  time). Mixing as test 6, plus the volume column (`*=` on the frame). Effects are counted, not played. At the
+  end of the order list it goes back to `restart`; B stops it.
+  - Bug caught on the PC: `spare *= ...` inside the generator made `spare` a local variable (Python's rule, and
+    MicroPython's), so it crashed; fixed with a local name `extra`.
+  - Checked on the PC (pretend `audio`): the player's first time round is **identical to test 6** (100,000
+    samples), given test 6 at the player's loudness (31, 31, 19, 27) and the same seed. A small test song: `v32`
+    halves the swing (31 -> 15/16), a new note goes back to full, `===` silent, `duty=25` high 25% of the time,
+    `restart 01` skips pattern 00 on the way round, 1 effect counted, 4- and 2-row patterns the right length.
+  - On the board, first try: `ENOSPC` writing `song.py`: the player (16.5 KB, a third of it comments) and the song
+    (5 KB) don't fit in the ~20 KB. Our flasher only strips comments when `main.py` alone doesn't fit. So for the
+    run: a copy without comments (11.3 KB, blank lines kept so line numbers match), flashed, and `song.py`
+    written over serial with the raw REPL (a small script of Claude's). It played: read + drew 15 sounds in
+    1,062 ms, 7,872 bytes, 47,584 free; twice round the song (6,250 frames, exact); 17 frames over 2.5 ms, the
+    worst 4.5 ms (test 6: 8.8 ms); longest wait 7.5 ms.
+  - The board is left with that copy (round the song twice, then stops), so pressing reset plays it.
+  - To decide with Kuro: how to fit the board (see `PLAN.md`).
+  - Checked in python.microbit.org's source (`src/fs/fs.ts`, `project-actions.tsx`): no minify or
+    comment-stripping step; the 20 KB limit (`commonFsSize`) is passed to the `microbit-fs` library, and a hex that
+    can't be built shows `failed-to-build-hex` with the library's message (its exact text not checked). So in the
+    editor, the explained player + a song won't flash either.
+  - Kuro: "i thought we had a comment stripper pipeline?" We did, in `C:\bin\microbit_flash.py`, but it only
+    stripped when `main.py` alone didn't fit, and only flashed `main.py`. Kuro said yes to extending it:
+    `microbit_flash.py main.py song.py [folder]`: the first file as `main.py`, others under their own names
+    (chunks numbered on across files); if they don't all fit, comments (then docstrings) come out of every `.py`
+    file. VS Code's call (one file) is unchanged. Checked: one file gives the same hex byte for byte as before (300
+    sizes and the player); two files read back exactly from the hex, for `main.py` sizes 100-399 too; on the board,
+    the commented player + `song.py` in one command ("Too big with comments (21888 bytes of chunks, 20480 free),
+    so flashing without them"), and it played twice round, as before. Copied to the breadboard project's
+    `tools/windows/`, with a devlog entry and a README line there (not committed). The python.microbit.org side
+    is still open (`PLAN.md`).
+- **The editor copy (12 Dec).** Asked what to listen for, and option (a) for python.microbit.org; Kuro: "1 - what
+  am i looking for 2 - yes". `single/tools/make_editor_copy.py` writes `single/player/editor/main.py` (the player
+  without comments by Python's tokenizer, every line kept; its blank first line now says where it came from) and
+  a copy of `song.py`; `--check` says whether it's up to date. Its own stripping code (not `C:\bin`'s), so the
+  project stands alone. Checked: 409 lines in both; 11,411 + 4,905 bytes = 16,640 of 20,480 in chunks (81%); the
+  flasher fitted them with no stripping; on the PC the copy plays exactly what the player plays (100,000 samples).
+- **The player on the board, heard (12 Dec):** Kuro: "sounds good - commitpush both". Committed and pushed in
+  both projects (Techno:bit and the breadboard's flasher copy).
 - **Committed and pushed** (Kuro: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
   `6b18c79`. Both repos' GitHub security protections checked: all the free ones on.
 - **Extras for the single version: visual effects** (Kuro: "if it's hooked up to OLED or LED strips, we can use

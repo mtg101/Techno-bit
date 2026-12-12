@@ -10,7 +10,7 @@ sounds into one, so this version is written in MicroPython (for example in the e
 **Where things stand:** the micro:bit can do it. Test 6 plays 4 voices (lead, bass, harmony and drums) cleanly,
 with plenty of memory to spare. How a song is written down is agreed: see
 [docs/song_format.md](docs/song_format.md). The first player that reads a song is in [player/](player/). Next:
-effects, more instruments, a real song, then a tracker web page for writing songs. The plan is in
+effects, songs that define their own instruments (like tracker files), a real song, then a tracker web page for writing songs. The plan is in
 [PLAN.md](../PLAN.md).
 
 ## The player

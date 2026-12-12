@@ -18,7 +18,7 @@ voices on the same note never cancel), drums are one-shots; tests 1-6 in `single
 **12 Dec: song format v1 and the first player.** Songs are our own text format that follows `.xm`
 (`single/docs/song_format.md`), kept in `song.py`; `single/player/main.py` reads it and plays it on a board
 (everything but effects). `single/player/editor/` is a comment-free copy that fits python.microbit.org's 20 KB;
-our flasher strips comments by itself. Next (in `PLAN.md`): effects, more instruments, a real song, then the
+our flasher strips comments by itself. Next (in `PLAN.md`): effects, instruments defined by the song, a real song, then the
 tracker page.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
@@ -300,6 +300,12 @@ version."
   Also: `song_format.md` no longer says "nothing reads it yet"; `CLAUDE.md`'s layout lists `single/`'s files and
   "Where things stand" mentions the player and how to flash it; the top `README.md` and `single/README.md` say
   what's next.
+- **Instruments come from the song (12 Dec):** Kuro: "effects yes but wait up - more instruments next? we want
+  the song to be able to define its own instruments, just like tracker files". In format v1 an instrument only
+  picks a sound built into the player (`square`, `kick`, `snare`, `hat`). `PLAN.md` step 2 reworded: the song
+  describes each sound itself (a wave plus envelopes, one point per tick), the player has no sounds built in, and
+  the presets become ready-made definitions the tracker page puts into a song. It means format version 2, to
+  settle with Kuro first. Order kept: effects first.
 - **Committed and pushed** (Kuro: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
   `6b18c79`. Both repos' GitHub security protections checked: all the free ones on.
 - **Extras for the single version: visual effects** (Kuro: "if it's hooked up to OLED or LED strips, we can use

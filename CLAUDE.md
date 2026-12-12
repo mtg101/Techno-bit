@@ -155,7 +155,7 @@ started by a song clock, drums are one-shots), song format v1 (`single/docs/song
 (`single/player/`), which reads `song.py` and plays everything but effects. After changing the player, run
 `python tools/make_editor_copy.py` from `single/` (and `--check`). Flash from VS Code with
 `C:\bin\microbit_flash.py main.py song.py` (it strips comments itself when the files don't fit). Next, in
-`PLAN.md`: effects, more instruments, a real song, then the tracker page. Listening tests for Kuro go on a local
+`PLAN.md`: effects, instruments defined by the song (like a tracker file), a real song, then the tracker page. Listening tests for Kuro go on a local
 web page (players, questions, a copy-answers button). The band's next ideas (a tune-making app, NeoPixel strips)
 wait under "Parked" in `PLAN.md`. The one-off scripts that generated each tune's `.xm` were not kept: the `.xm`
 files in `band/mods/` are the master copies.

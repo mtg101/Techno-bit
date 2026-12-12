@@ -22,13 +22,20 @@ Kuro (10 Dec): "We're going to park the band version for now. The new focus is t
    (`D`), tempo/speed (`F`), note cut and delay (`EC`, `ED`). Then the ones that change inside a row: arpeggio
    (`0`), volume slide (`A`), pitch slides (`1`, `2`, `3`); these redraw or rescale a note while it plays, so
    check on a board that they keep up. One small test song per effect, checked on the PC, then on a board.
-2. [ ] **More instruments:** triangle, saw and noise sounds; envelopes (volume, pitch, arpeggio, duty cycle);
-   then the **presets** (Kuro, 11 Dec), so a song can start without designing sounds:
-   - drum kits: a basic kick, snare, hats, crash, etc. set or two, made from noise and pitch drops;
-   - melody instruments named after real ones (trumpet, piano, guitar, etc.) "even if they're not very like
-     it": each one a waveform plus envelopes that hints at it (a piano's fast fade, a trumpet's swell);
-   - both lists are only examples: there'll be many more.
-   Each new instrument setting goes into `single/docs/song_format.md` first.
+2. [ ] **Instruments defined by the song, like a tracker file** (Kuro, 12 Dec: "we want the song to be able to
+   define its own instruments, just like tracker files"). In format v1 a song's instrument only picks a sound the
+   player already knows (`square`, `kick`, `snare`, `hat`), and the drums are drawn by code in the player.
+   Instead, the song describes each sound itself, the way an `.xm` carries its own samples:
+   - **a wave:** square (with duty), triangle, saw, noise, or a drawn wave (a list of about 32 numbers);
+   - **envelopes:** lists of points for volume, pitch, arpeggio and duty, one point per tick (as in `.xm`, where
+     `speed` is ticks per row). So a kick becomes "a square wave whose pitch falls fast and whose volume fades",
+     written in the song, not in the player;
+   - **the player has no sounds built in:** it only knows how to draw waves and follow envelopes;
+   - **presets** (Kuro, 11 Dec) become ready-made instrument definitions that the tracker page drops into a song:
+     drum kits (kick, snare, hats, crash...), and melody instruments named after real ones (trumpet, piano,
+     guitar...) "even if they're not very like it". Many more than these examples.
+   This changes the format (version 2): first settle with Kuro how an instrument is written in
+   `single/docs/song_format.md`, then the player.
 3. [ ] **A real song, to check the size.** A 64-row pattern with full cells is ~4.4 KB, so only about 3
    different patterns fit beside the player in the board's 20 KB of files. Write a whole tune (out of copyright)
    and see. If it's too tight: songs drop their lining-up spaces on the board, or the tracker page saves a packed

@@ -589,6 +589,28 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **Songs to try Import on: four CityXen mods (13 Dec).** Kuro: "lets find some original 4track mods we can
+  test - ideally a few that we are allowed to include (license) in our repo". The Mod Archive (licence per song)
+  and OpenGameArt refuse automated downloads; CityXen's [github.com/cityxen/mods](https://github.com/cityxen/mods)
+  says "You may use these MODS freely, but please credit CityXen (CXN)". Its four small chiptunes (5-13 KB, 4
+  channels) are in `tracker/mods/` with a README crediting CityXen (their two big ones, 470 and 600 KB, left out).
+  - **What they showed:** the pitch measuring is right on real files: CityXen's samples loop every 42 samples,
+    so in the original a C plays as a G, and the page's shift is -5 (the same for a 40-sample loop with finetune
+    -1: -4). One fix: the artist put a credit in the first sample's name ("deadline/cityxen 2020") on two
+    samples at once, so two instruments got the same name. Now a sample with no name, or a name another one
+    also has, is called after its stand-in ("kick"), and a taken name gets a number ("kick2"); the report says
+    "kick (on C-4)" instead of "kick is kick".
+  - **Checked:** each imports with the guesses (bass, lead, kick, snare, hat), plays right through on the
+    pretend player, and fits: memory 16.7-22.7 KB (33 fits), song.bin 1.3-4.1 KB. check_import.py: the importer
+    works. A listening page for Kuro (renders next to links to CityXen's videos) in the scratchpad.
+  - **A first step in the Import box (13 Dec).** Kuro: "when you press import it jumps right to the file picker,
+    and only after that guides you - be good to have a first guide screen explaining this is a way to import pro
+    and fast tracker mods etc". Import… now opens the box on a step that says what .mod (ProTracker, Amiga) and
+    .xm (FastTracker 2, PC) are, the three steps (channels, instruments, import), with **Choose a .mod or .xm
+    file…** and a menu of CityXen's four songs (fetched from `mods/`: works online or from a local server; a page
+    opened as a file can't fetch, so it says to choose the file instead). A file that isn't a song shows its error
+    on that step. Headless (muted, over a local server): both routes, Back, Import, play, the error, no errors.
+    Also: a name cut to 16 letters no longer ends in "_".
 - **Import, stage 2: a stand-in for each sample (13 Dec).** Kuro: "ok back to importing then", then "yes go
   ahead" to the plan.
   - **The Import box has a second step, Instruments:** a row for each instrument the picked channels play:

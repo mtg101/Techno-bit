@@ -20,7 +20,7 @@
   <button id="new" title="Start a new song">New</button>
   <button id="open" title="Open a song.py">Open…</button>
   <input id="file" type="file" accept=".py,.txt" hidden>
-  <button id="import" title="Open a ProTracker .mod or FastTracker .xm: its notes, patterns and order list come in, and you pick 4 of its channels">Import…</button>
+  <button id="import" title="Bring in a song from ProTracker (.mod) or FastTracker 2 (.xm)">Import…</button>
   <input id="modfile" type="file" accept=".mod,.xm" hidden>
   <select id="examples" title="Open an example song"><option value="">Examples…</option></select>
   <button id="savepy" title="Save the song as text (song.py): the master copy">Save song.py</button>
@@ -166,8 +166,25 @@
     <h2>Import a .mod or .xm</h2>
     <button id="impclose" title="Close (Esc)">Cancel</button>
   </div>
+  <div id="impintro">
+    <p>Bring in a song from another tracker: a <b>.mod</b> (ProTracker and the other Amiga trackers, from 1987)
+    or an <b>.xm</b> (FastTracker 2, on PCs, from 1994). Thousands of songs were made in these, and trackers
+    like OpenMPT and MilkyTracker still make them today.</p>
+    <ol>
+      <li><b>Channels:</b> our songs have 4 tracks, so you pick 4 of its channels (the busiest are ticked).</li>
+      <li><b>Instruments:</b> its sounds are recordings ("samples"), which a micro:bit can't play: each gets one
+      of our instruments instead. The page guesses which, and you can hear both and change them.</li>
+      <li><b>Import:</b> its notes, patterns, order list, speed and volumes come in as a new song (Undo brings
+      back the one you had), with a list of anything left out.</li>
+    </ol>
+    <p><button id="impfile">Choose a .mod or .xm file…</button>
+      or try one: <select id="impexample"><option value="">a song by CityXen…</option></select></p>
+    <p class="hint">Only import songs you're allowed to use, and credit who made them. CityXen's songs are free to
+    use with credit (<a href="https://github.com/cityxen/mods" target="_blank">github.com/cityxen/mods</a>).</p>
+    <p id="impwarn0" class="error"></p>
+  </div>
   <p id="impabout"></p>
-  <div id="impchoose">
+  <div id="impchoose" hidden>
     <p>Our songs have 4 tracks. Tick the 4 channels to keep (the busiest are ticked):</p>
     <div id="impchannels"></div>
     <p class="hint">Next you choose one of our instruments for each of its samples. Effects we don't have are
@@ -266,7 +283,8 @@
   <code>.xm</code>. Its notes, patterns, order list, speed and volumes come in; you pick which 4 of its channels
   become our 4 tracks. Its samples (recordings) can't play on a micro:bit, so next it suggests one of our
   instruments for each (from the sample's name, or how it sounds), and how far to move its notes so it plays as
-  high as the original: hear both with ▶ and change any. Only import songs you're allowed to use.</p>
+  high as the original: hear both with ▶ and change any. Only import songs you're allowed to use. Four songs by
+  CityXen are there to try.</p>
 
   <h3>Take an example apart</h3>
   <p><b>Examples</b> (at the top) opens finished songs. Play one, mute tracks to hear each part on its own, and

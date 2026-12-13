@@ -1092,11 +1092,28 @@ function showImport(module, name) {
         div.appendChild(label);
     });
     $("impwarn").textContent = "";
-    $("impchoose").hidden = false;
-    $("impinsts").hidden = true;
-    $("impdone").hidden = true;
-    $("importbox").classList.remove("wide");
-    $("importbox").showModal();
+    showImportStep("impchoose");
+}
+
+// The Import box's steps: impintro (what it is, pick a file), impchoose (channels), impinsts, impdone.
+function showImportStep(id) {
+    for (const step of ["impintro", "impchoose", "impinsts", "impdone"]) $(step).hidden = step !== id;
+    $("impabout").hidden = id === "impintro";
+    $("importbox").classList.toggle("wide", id === "impinsts");
+    if (!$("importbox").open) $("importbox").showModal();
+}
+
+// The songs in mods/ to try Import on (CityXen's: free to use with credit).
+const IMPORT_EXAMPLES = [["aardvark_anomaly.mod", "Aardvark Anomaly"], ["covid19-sux.mod", "COVID-19 Sux!"],
+                         ["deadline_returns.mod", "Deadline Returns"], ["helmetguy3.mod", "Helmet Guy"]];
+
+function readImport(bytes, name) {
+    try {
+        showImport(Importer.read(bytes, name), name);
+    } catch (err) {
+        $("impwarn0").textContent = "Couldn't import " + name + ": " + err.message;
+        showImportStep("impintro");
+    }
 }
 
 // Our instruments to choose from, for a sample: every set's, by name. A kind (from Importer.guess) picks the
@@ -1224,9 +1241,7 @@ function showInstrumentStep() {
         tbody.appendChild(tr);
     }
     $("impwarn2").textContent = "";
-    $("impchoose").hidden = true;
-    $("impinsts").hidden = false;
-    $("importbox").classList.add("wide");
+    showImportStep("impinsts");
 }
 
 // What a row of the instrument step says: {inst (ours, or null for a plain square), shift, drum, standin}.
@@ -1268,9 +1283,7 @@ function doImport() {
         li.textContent = line;
         ul.appendChild(li);
     }
-    $("impinsts").hidden = true;
-    $("impdone").hidden = false;
-    $("importbox").classList.remove("wide");
+    showImportStep("impdone");
     status("Imported " + importing.name + ": press ▶ Song to hear it.");
 }
 
@@ -1333,25 +1346,33 @@ function setUp() {
         status("A new song: 5 instruments to start with; add more from the sets.");
     };
     $("open").onclick = () => $("file").click();
-    $("import").onclick = () => $("modfile").click();
+    $("import").onclick = () => {
+        $("impwarn0").textContent = "";
+        $("impexample").value = "";
+        showImportStep("impintro");
+    };
+    $("impfile").onclick = () => $("modfile").click();
     $("modfile").onchange = e => {
         const file = e.target.files[0];
         e.target.value = "";
         if (!file) return;
-        file.arrayBuffer().then(buffer => {
-            try {
-                showImport(Importer.read(new Uint8Array(buffer), file.name), file.name);
-            } catch (err) {
-                status("Couldn't import " + file.name + ": " + err.message, true);
-            }
+        file.arrayBuffer().then(buffer => readImport(new Uint8Array(buffer), file.name));
+    };
+    IMPORT_EXAMPLES.forEach(([file, title]) => $("impexample").add(new Option(title, file)));
+    $("impexample").onchange = e => {
+        const file = e.target.value;
+        if (!file) return;
+        fetch("mods/" + file).then(r => {
+            if (!r.ok) throw new Error(r.status);
+            return r.arrayBuffer();
+        }).then(buffer => readImport(new Uint8Array(buffer), file), () => {
+            $("impwarn0").textContent = "Couldn't load it here: a page opened from a file can't fetch others. Use " +
+                "the page online, or choose " + file + " from the tracker's mods folder.";
+            e.target.value = "";
         });
     };
     $("impnext").onclick = showInstrumentStep;
-    $("impback").onclick = () => {
-        $("impinsts").hidden = true;
-        $("impchoose").hidden = false;
-        $("importbox").classList.remove("wide");
-    };
+    $("impback").onclick = () => showImportStep("impchoose");
     $("impgo").onclick = doImport;
     $("impclose").onclick = () => $("importbox").close();
     $("importbox").addEventListener("close", () => { if (previewSrc) try { previewSrc.stop(); } catch (e) { /* done */ } });

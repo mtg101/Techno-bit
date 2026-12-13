@@ -212,10 +212,13 @@ button.helpbtn { border-color: var(--inst); color: var(--inst); }
 #impinsttable td.name small { color: var(--dim); font-family: system-ui, sans-serif; }
 #impinsttable select { max-width: 150px; }
 #importbox p { margin: 8px 0; }
+#help a, #importbox a { color: var(--inst); }
 #impchannels { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; margin: 6px 0; font-size: 13px; }
 #impchannels label { display: flex; gap: 6px; align-items: center; }
 #impchannels .quiet { color: var(--dim); }
 #impreport { padding-left: 18px; }
+#impintro ol { padding-left: 20px; margin: 8px 0; }
+#impintro li { margin: 4px 0; }
 #importbox .error { color: var(--bad); min-height: 1em; }
 #help h3 { font-size: 14px; margin: 16px 0 4px; color: var(--inst); }
 #help p { margin: 4px 0; }

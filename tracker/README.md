@@ -71,7 +71,8 @@ keep, and **Open** reads it back.
 ## Importing a .mod or .xm
 
 **Import…** opens a song from another tracker: a ProTracker `.mod` (Amiga) or a FastTracker 2 `.xm` (PC). A box
-says what's in it and ticks its 4 busiest channels: tick the 4 you want as our tracks. Then it comes in as a new
+says what Import does; choose a file there (or try one of CityXen's songs, from [mods/](mods/README.md)). Then it
+says what's in the file and ticks its 4 busiest channels: tick the 4 you want as our tracks. Then it comes in as a new
 song (Undo brings back the one you had):
 
 - the notes, patterns, order list, bpm and speed (a row lasts as long as it did there);
@@ -91,7 +92,8 @@ instruments instead (from the sets), with a guess for each:
 - **drum:** a drum's notes all become C-4, where our drums sound right.
 
 ▶ plays the original sample and ours, to compare; change any of them. The imported instruments keep the samples'
-names. Only import songs you're allowed to use, and don't share someone else's song as yours.
+names (one with no name, or one another sample shares, is called after ours: kick, kick2). Only import songs you're allowed to use, and don't share someone else's song as yours. Four to try, which
+CityXen lets anyone use (with credit): [mods/](mods/README.md).
 
 ## How it's made
 

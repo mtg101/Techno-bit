@@ -366,9 +366,8 @@ const Importer = (() => {
     }
 
     // Our instrument names are one word: letters, digits, _ - and . only.
-    function instrumentName(name, number) {
-        const word = (name || "").replace(/\s+/g, "_").replace(/[^A-Za-z0-9_.-]/g, "").replace(/^[_.-]+|[_.-]+$/g, "").slice(0, 16);
-        return word || "sample" + String(number).padStart(2, "0");
+    function instrumentName(name) {
+        return (name || "").replace(/\s+/g, "_").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 16).replace(/^[_.-]+|[_.-]+$/g, "");
     }
 
     // The module's channels `picked` (up to 4) as our song, and a report of what didn't come across. `choices`
@@ -395,15 +394,23 @@ const Importer = (() => {
         usedList.forEach((n, i) => { numberOf[n] = report.renumbered ? i + 1 : n; });
         if (usedList.length > 99) throw new ImportError("these channels use " + usedList.length + " instruments: a song can have 99");
 
+        // Names: the sample's own, unless it has none or shares it with another (some songs use the names for
+        // a credit or a message): then the stand-in's ("kick"). A name already taken gets a number: kick2.
+        const ownNames = usedList.map(n => instrumentName(module.instruments[n] && module.instruments[n].name));
+        const taken = new Set();
         const instruments = {};
         report.standins = [];
-        for (const n of usedList) {
+        usedList.forEach((n, i) => {
             const from = module.instruments[n], choice = choices[n];
-            const name = instrumentName(from && from.name, n);
+            const own = ownNames[i], shared = ownNames.filter(name => name === own).length > 1;
+            let name = own && !shared ? own : choice ? choice.standin || "square" : own || "sample" + String(n).padStart(2, "0");
+            const base = name;
+            for (let k = 2; taken.has(name); k++) name = base.slice(0, 16 - String(k).length) + k;
+            taken.add(name);
             const inst = choice && choice.inst ? JSON.parse(JSON.stringify(choice.inst)) : {wave: [0, 50], volume: null, pitch: null, duty: null};
             instruments[numberOf[n]] = Object.assign(inst, {name});
             if (choice) report.standins.push({number: numberOf[n], name, standin: choice.standin || "square", shift: choice.shift || 0, drum: !!choice.drum});
-        }
+        });
 
         const patterns = {};
         for (const p of patternNumbers) {
@@ -479,7 +486,7 @@ const Importer = (() => {
         const dropped = Object.entries(report.dropped).sort((a, b) => b[1] - a[1]);
         if (dropped.length) lines.push("Effects we don't have, left out: " + dropped.map(([what, n]) => what + " ×" + n).join(", ") + ".");
         if (report.standins && report.standins.length) {
-            lines.push("Instruments: " + report.standins.map(s => s.name + " is " + s.standin +
+            lines.push("Instruments: " + report.standins.map(s => s.name + (s.name.replace(/\d+$/, "") === s.standin ? "" : " is " + s.standin) +
                 (s.drum ? " (on C-4)" : s.shift ? " (" + (s.shift > 0 ? "+" : "") + s.shift + ")" : "")).join(", ") + ".");
         }
         if (report.notesMoved) lines.push(report.notesMoved + " notes were outside C-0 to B-7: moved an octave in.");

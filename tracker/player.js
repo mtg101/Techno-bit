@@ -8,6 +8,8 @@
 //     samples: a Uint8Array, 128 = silence, as the speaker gets them
 //     rows: [{at, position, row}]: the sample where each row starts (for the cursor)
 //     sounds: how many bytes of sound the board would draw for this song (for the memory meter)
+//     heights: each voice's bar for the pretend OLED screen, 4 a frame: 0-48, as oled.py works it out from
+//              main.py's voice_note and voice_level (0 when the voice has no note)
 //   options: {position, row}: start here (the voices' instruments are picked up from before it);
 //            {loops}: stop after going round the song this many times (1 if not given)
 //            {mute}: [true/false for each track]: a muted track is silent (the page's mute buttons)
@@ -212,6 +214,7 @@ const Player = (function () {
         const out = new Uint8Array(MOST_SAMPLES);
         const rowsAt = [];
         let frames = 0;
+        const heights = new Uint8Array(Math.ceil(MOST_SAMPLES / FRAME) * VOICES);
 
         let framePays = song.bpm * 128;
         let speed = song.speed;
@@ -335,6 +338,9 @@ const Player = (function () {
                             return finish();
                         }
                         out.set(mix, clock);
+                        for (let v = 0; v < VOICES; v++) {
+                            heights[frames * VOICES + v] = note[v] ? Math.min(48, Math.trunc(scale[v] * 48)) : 0;
+                        }
                         clock = clock + FRAME;
                         frames++;
                         n = n - 1;
@@ -359,7 +365,8 @@ const Player = (function () {
         }
 
         function finish() {
-            return {samples: out.slice(0, clock), rows: rowsAt, sounds: drawn.bytes, rate: RATE};
+            return {samples: out.slice(0, clock), rows: rowsAt, sounds: drawn.bytes, rate: RATE,
+                    heights: heights.slice(0, frames * VOICES)};
         }
     }
 

@@ -33,8 +33,11 @@ buttons (13 Dec). Import of `.mod`/`.xm` files: the music, and a stand-in from o
 measured (13 Dec). On the board, A pauses and B stops or starts again (13 Dec). Six winter songs in the examples (Christmas,
 Hanukkah, skating), for the CCC course's week 6 (13 Dec). A "Show me" guide in the tracker (13 Dec). The
 player keeps patterns packed: 6-7 KB more memory free; the tracker's copy of it is shortened: songs get ~12 KB
-of file space, was ~7 (13 Dec). Import gets a first step and four CityXen songs to try (13 Dec). Next: an OLED
-screen showing the song (optional): a board test says ~16 KB/s of screen fits beside the sound (13 Dec).
+of file space, was ~7 (13 Dec). Import gets a first step and four CityXen songs to try (13 Dec). An OLED
+screen showing the song (optional, 13 Dec): `single/player/oled.py`, drawn between sound frames: the tracker
+view, level bars, a beat flash, the logo switching; only the effects picked go on the board (six ready-made
+shortened copies); the tracker has an OLED option with a pretend screen that draws the same dots
+(`tools/check_oled.py`). Next: Kuro checks it all.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -590,6 +593,62 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **OLED, steps 4 and 5: the tracker's OLED option, the pretend screen, the docs (13 Dec).**
+  - **The page:** "OLED screen" under the order list: Shows (off / tracker view / level bars / both) and "Beat
+    flash on track 1-4". A page setting kept in the browser (`technobit-oled`), not in the song. Send, Download
+    .hex and Save player add the chosen `oled.py` from `board_oled.js` (the flash's track set in its
+    `FLASH_TRACK=4` line). The meter counts its file chunks and its memory (measured on the board with Canon, the
+    page's real files: tracker 11.8 KB, +flash 12.2, bars 7.9, +flash 9.1, both 15.7, all 16.6; 27.0 KB free with
+    no screen).
+  - **The meter's memory limits moved** from 33/40 KB to 38/44 KB (fits / might not fit): in the meter's own
+    numbers (sounds + song.bin + 7 KB, + the screen), Carol with every effect is 37.4 KB and played right through;
+    Canon with every effect 41.1 KB started with 10 KB still free; Korobeiniki, Maoz Tzur and Canon with the
+    tracker view (36.0-36.9) played through. With the old limits Korobeiniki + every effect said "too big".
+    (Korobeiniki + every effect is still too big for the files: 102%.)
+  - **The pretend screen** (`tracker/oled.js`): a copy of oled.py's drawing (same letters, pages, bytes), drawn
+    on a canvas, yellow and blue, dimmer with the flash's brightness. While the song plays it follows the board:
+    a new tracker picture each row, bars every 30 ms, the flash fading every 15 ms; clicking it is the logo.
+    Stopped: the title and the pattern at the cursor. `player.js` now also records each voice's bar height every
+    frame (0-48, as oled.py works it out from `voice_note`/`voice_level`): the sound is untouched (check_tracker:
+    all songs the same).
+  - **`single/tools/check_oled.py`** (new), for every song: (1) player.js's heights = the board player's, every
+    frame; (2) oled.js draws the same pages as oled.py at every row of the song, for the bars (the board's heights
+    every 8 frames), the logo switch, and the flash's brightness; (3) each of the six shortened board copies puts
+    the same dots on a pretend SSD1306 as the full oled.py. All same; and a deliberately broken oled.js is caught.
+  - **Page test** (headless, muted): the panel, the meter (files 66% -> 96% with tracker+flash), the hex builds with
+    `oled.py` in it (and refuses when too big), the screen draws while playing, a click switches to the bars, the
+    setting comes back after a reload, no errors.
+  - **Docs:** `single/README.md` "An OLED screen (optional)": the screen, wiring (VCC 3V, GND 0V, SCL pin 19, SDA
+    pin 20), the effects, putting it on from the tracker, how it works, the font's credit. The tracker's README
+    and Help, the front README, CLAUDE.md's layout and checks. Links checked.
+- **OLED, step 3: level bars, the beat flash, the logo; only the chosen effects go on the board (13 Dec).**
+  Kuro: "commit and sync, then do steps 3 then 4 then 5, then i'll check everything".
+  - **Level bars** (`[bars]`): one bar per voice in the blue part, as tall as the voice's volume (when it has a
+    note), falling 3 dots a picture when it's quieter, with a peak dot that falls 1; ~30 pictures a second; only
+    the pages that changed are rebuilt (each bar's 45 possible bytes made once, up front).
+  - **Beat flash** (`[flash]`): a note on track `FLASH_TRACK` (4, the drums) turns the screen's brightness full
+    up, then it fades back to dim (one 3-byte command every 15 ms): costs almost nothing to send.
+  - **The logo** (`[logo]`, only when there are two effects): touch it to switch between the tracker view and
+    the bars.
+  - **Fitting the file space:** with all of it, `oled.py` shortened was 9.3 KB, too much beside a song. Made
+    smaller: the letters only capitals, digits and signs (64, lowercase shown as capitals), the shortener also
+    renames our own `self.` names, and bytes are written densely. Then Kuro chose (asked: everything in, or only
+    the effects picked): "Only chosen effects (Recommended)". `oled.py` has `# [tracker]` ... `# [end]` markers
+    (they nest: `# [tracker flash]` = kept if either is picked); `make_editor_copy.py` cuts out what isn't picked
+    and writes the six ready-made shortened copies to `tracker/board_oled.js` for the page (`--check` checks it).
+    Sizes: tracker 5.4 KB, tracker+flash 5.9, bars 4.5, bars+flash 5.4, tracker+bars 6.7, all 7.1. So a song gets
+    ~5.7 KB with the tracker view alone, ~4.5 KB with everything (none: ~12 KB).
+  - **Memory, the order that works** (Canon failed with MemoryErrors in every earlier order): `import oled`
+    first, while memory is in one piece; the first `play()` generator made before the sounds are drawn; the screen
+    started after the sounds, then a clean-up. Measured with Canon (page's real files; 27.0 KB free with no
+    screen): oled.py loaded + screen started costs tracker 11.8 KB, tracker+flash 12.2, bars 7.9, bars+flash 9.1,
+    tracker+bars 15.7, all 16.6 (the tracker part grows a little with the song).
+  - **Checked:** on the PC (pretend screen, pictures saved): bars rise and fall, the flash goes 255 then fades to
+    32, the logo switches; all six copies draw exactly what the full `oled.py` draws (Canon). On the board, silent,
+    once through, the page's real files: Korobeiniki tracker+flash 58.3 s (expected 57.6), Carol tracker+bars+flash
+    40.4 s (40.5), Maoz Tzur tracker 81.0 s (80.0), Canon tracker+flash 58.4 s: no errors, 18-24 KB free.
+    check_tracker: all songs the same sound; `make_editor_copy.py --check` passes. The board is left with the
+    quiet program.
 - **OLED, step 2: `oled.py`, the yellow strip and the tracker view (13 Dec).** Kuro: "yes, onto step 2"
   (and PLAN cut down to the OLED work: "we just need to do this oled stuff and we've basically got what we need
   for now").

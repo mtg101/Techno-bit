@@ -20,13 +20,14 @@ Last updated: 13 December 2026.
    - [x] Listening test: Kuro hears no difference with the screen streaming (NOTES, 13 Dec).
    - [x] Step 1, the player (NOTES, 13 Dec): the song plays with `wait=False`, the main loop waits (and will
      draw), `now`/`voice_note`/`voice_level` share what's playing, `oled.start()` if `oled.py` is there.
-   - [x] Step 2: `oled.py`, the yellow strip and the tracker view (NOTES, 13 Dec). To come back to: a
-     shortened `oled.py` for local builds (it only fits shortened, with the shortened player), and the player's
-     own garbage (a memoryview slice a voice a frame).
-   - [ ] Step 3: level bars, the beat flash, the logo switching effects.
-   - [ ] Step 4: the tracker page: an OLED setting (which effects), a pretend screen, a check that the page and
-     the board draw the same pixels, Send/Download include `oled.py`, the meter counts it.
-   - [ ] Step 5: docs: wiring and effects in `single/README.md`, the tracker's Help and README.
+   - [x] Step 2: `oled.py`, the yellow strip and the tracker view (NOTES, 13 Dec). To come back to: the
+     player's own garbage (a memoryview slice a voice a frame). (Local builds: the tracker's Save player, with the
+     OLED on, saves the shortened `main.py` and `oled.py`: only those fit beside a song.)
+   - [x] Step 3: level bars, the beat flash, the logo switching; only the chosen effects go on the board
+     (NOTES, 13 Dec).
+   - [x] Steps 4 and 5: the tracker's OLED option and pretend screen (`tools/check_oled.py`), the docs (NOTES,
+     13 Dec).
+   - [ ] Kuro checks it all: the page's OLED panel, a song with the screen on the board.
    - The first effects, as planned: the tracker view (hardware scroll: one line of text a row), level bars
      per track, flash on the beat; the title and pattern/row in the yellow strip. The tracker: an OLED option
      (which effects go on the board), a pretend screen beside the grid, the meter counting its space.

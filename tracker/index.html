@@ -58,6 +58,21 @@
     </div>
     <label title="How long this pattern is: 64 rows is usual, 16 rows is one bar">Rows in this pattern <input id="rows" type="number" min="1" max="256"></label>
     <label title="Where the song goes back to after the end of the order list">Restart at <input id="restart" type="number" min="0" max="255"></label>
+
+    <h2>OLED screen</h2>
+    <p class="hint">An extra for a micro:bit with a little screen plugged in (see Help): what it shows as the song plays.</p>
+    <label title="What the screen shows. Off: nothing extra goes on the micro:bit. Each effect takes some of the micro:bit's files and memory (the meter at the top counts it)">Shows
+      <select id="oledfx">
+        <option value="">off</option>
+        <option value="tracker">tracker view</option>
+        <option value="bars">level bars</option>
+        <option value="tracker+bars">both (touch the logo)</option>
+      </select>
+    </label>
+    <div id="oledon">
+      <label title="The screen lights up bright on each note of this track (the drums, usually), and fades back"><input type="checkbox" id="oledflash"> Beat flash on track <select id="oledtrack"><option>1</option><option>2</option><option>3</option><option selected>4</option></select></label>
+      <canvas id="oled" width="128" height="64" title="The screen as the micro:bit would show it, as the song plays. With both effects, click it to switch (on the micro:bit: touch the logo)"></canvas>
+    </div>
   </section>
 
   <section id="centre">
@@ -295,12 +310,21 @@
   plays straight away. <b>A</b> pauses it and carries on; <b>B</b> stops it, or
   starts it again from the beginning when it's paused or stopped. It's the same sound as the page, only quieter: it's a small speaker.
   <b>Save song.py</b> keeps your song as a file, and <b>Open</b> brings it back.</p>
+
+  <h3>An OLED screen</h3>
+  <p>A micro:bit with a little screen plugged in (a 128x64 SSD1306: SCL to pin 19, SDA to pin 20) can show the song
+  as it plays. Under <b>OLED screen</b> (left), pick what it shows: the pattern scrolling past, a bar for each
+  track jumping with how loud it is, or both (touch the logo to switch); the beat flash lights it up on each note
+  of one track. Send or download, and the screen's program goes on with the song. It takes room the song could
+  use, so it's off unless you pick it. The pretend screen shows what the real one will.</p>
 </dialog>
 
 <script src="song.js"></script>
 <script src="player.js"></script>
 <script src="sets.js"></script>
 <script src="board_player.js"></script>
+<script src="board_oled.js"></script>
+<script src="oled.js"></script>
 <script src="examples.js"></script>
 <script src="import.js"></script>
 <script src="lib/microbit_lib.js"></script>

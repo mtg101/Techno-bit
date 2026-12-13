@@ -27,6 +27,7 @@ import io
 import json
 import keyword
 import os
+import re
 import sys
 import tokenize
 
@@ -41,6 +42,13 @@ EXAMPLES_COPY = os.path.join(HERE, "..", "..", "tracker", "examples.js")
 SONGS = os.path.join(HERE, "..", "songs")
 FIRST_EXAMPLE = "korobeiniki.py"  # the best-known tune (the Tetris theme) goes first in the menu
 FIRST_LINE = "# The player without its comments, made by tools/make_editor_copy.py: read ../main.py for the explanations."
+OLED_COPY = os.path.join(HERE, "..", "..", "tracker", "board_oled.js")
+OLED_FIRST_LINE = "# Techno:bit screen, shortened: read single/player/oled.py"
+OLED_KEEP = ("start", "step", "EFFECTS", "FLASH_TRACK")  # main.py calls start and step; the page sets the others
+# The screen's variants: the effects in the blue part (the first one starts; the logo goes through them), each
+# with or without the beat flash. Named as the page names them: "tracker", "bars+flash", "tracker+bars"...
+OLED_VARIANTS = [effects + flash for effects in (("tracker",), ("bars",), ("tracker", "bars"))
+                 for flash in ((), ("flash",))]
 SHORT_FIRST_LINE = "# Techno:bit player, shortened: read single/player/main.py"
 KEEP = {"LOOPS"}  # names the shortened copy keeps (check_tracker.py sets LOOPS to play the song once)
 
@@ -120,16 +128,36 @@ def short_names():
         size += 1
 
 
-def shorten(text, also_keep=(), first_line=SHORT_FIRST_LINE):
+def dense_bytes(data):
+    """A bytes literal in as few characters as it can: printable characters as themselves, the rest as \\xNN
+    (b"\\x41\\x42" becomes b"AB")."""
+    out = ""
+    for k, b in enumerate(data):
+        c = chr(b)
+        if 0x20 <= b < 0x7F and c not in '"\\':
+            out += c
+        else:
+            out += "\\x%02x" % b
+    return 'b"' + out + '"'
+
+
+def shorten(text, also_keep=(), first_line=SHORT_FIRST_LINE, attributes=False):
     """The program with our own names made short and the spaces it doesn't need taken out, for the board copy
     the tracker page uses. Every line stays where it was, so line numbers in errors still match the player.
     Names that aren't ours stay as they are: Python's words and built-ins, names from modules (audio,
     display...), anything after a dot (.copyfrom), names given to a function by name (wait=True), KEEP, and
-    also_keep (names another file uses: oled.py's start and step).
+    also_keep (names another file uses: oled.py's start and step). With attributes, names after "self." are
+    made short too (oled.py's), unless the same name also comes after some other dot (i2c.write, list.append).
     Checked: read back, it's the same program, token for token, apart from the names."""
     tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
     keep = set(KEEP) | set(also_keep)
     count = {}
+    after_self = set()   # names after "self."
+    after_other = set()  # names after any other dot
+    for n in range(2, len(tokens)):
+        if tokens[n].type == tokenize.NAME and tokens[n - 1].string == ".":
+            (after_self if tokens[n - 2].string == "self" else after_other).add(tokens[n].string)
+    ours = after_self - after_other - keep if attributes else set()
     depth = 0
     importing = False
     for n, t in enumerate(tokens):
@@ -145,7 +173,7 @@ def shorten(text, also_keep=(), first_line=SHORT_FIRST_LINE):
             continue
         before = tokens[n - 1].string if n else ""
         after = tokens[n + 1].string if n + 1 < len(tokens) else ""
-        if importing or before == "." or (depth and after == "=" and before in "(,"):
+        if importing or (before == "." and t.string not in ours) or (depth and after == "=" and before in "(,"):
             keep.add(t.string)
         count[t.string] = count.get(t.string, 0) + 1
     # Our names, the most used first, so they get the shortest new names. A new name is never one we keep.
@@ -166,6 +194,8 @@ def shorten(text, also_keep=(), first_line=SHORT_FIRST_LINE):
         assert t.start[0] == t.end[0], "a token over several lines: shorten() can't keep the lines"
         row = t.start[0] - 1
         word = rename.get(t.string, t.string) if t.type == tokenize.NAME else t.string
+        if t.type == tokenize.STRING and t.string.startswith('b"'):
+            word = dense_bytes(ast.literal_eval(t.string))
         if not out[row]:
             # The line's first word: a statement keeps its indent; a line inside brackets needs none.
             out[row] = (lines[row][:t.start[1]] if statement_start else "") + word
@@ -184,7 +214,8 @@ def shorten(text, also_keep=(), first_line=SHORT_FIRST_LINE):
     short = "\n".join(out)
     # The same program: the same tokens in the same order, with the new names.
     def words(source, names):
-        return [(t.type, names.get(t.string, t.string) if t.type == tokenize.NAME else t.string)
+        return [(t.type, names.get(t.string, t.string) if t.type == tokenize.NAME else
+                 repr(ast.literal_eval(t.string)) if t.type == tokenize.STRING else t.string)
                 for t in tokenize.generate_tokens(io.StringIO(source).readline)
                 if t.type not in (tokenize.NL, tokenize.COMMENT, tokenize.INDENT, tokenize.DEDENT, tokenize.NEWLINE)]
     assert words(short, {}) == words(text, rename), "the shortened copy isn't the same program"
@@ -214,6 +245,52 @@ def make():
     # It must still be good Python, and the same program as the explained player.
     assert ast.dump(ast.parse(stripped)) == ast.dump(ast.parse(player)), "the copy isn't the same program"
     return {"main.py": stripped.encode("utf-8"), "song.bin": song}
+
+
+def oled_variant(text, picked):
+    """oled.py with only the picked effects ("tracker", "bars", "flash"): the lines between "# [names]" and
+    "# [end]" stay only if one of the names was picked ("logo" counts as picked when there are two effects),
+    and the EFFECTS line says which effects there are. Blocks can be inside blocks."""
+    picked = set(picked)
+    effects = tuple(e for e in ("tracker", "bars") if e in picked)
+    assert effects, "a screen needs the tracker view or the bars"
+    if len(effects) > 1:
+        picked.add("logo")
+    out = []
+    stack = []
+    for line in text.split("\n"):
+        mark = re.fullmatch(r"\s*# \[([a-z ]+)\]\s*", line)
+        if mark:
+            names = mark.group(1).split()
+            if names == ["end"]:
+                stack.pop()
+            else:
+                stack.append(any(name in picked for name in names))
+            out.append("")  # a blank line where the mark was: line numbers stay the same
+            continue
+        out.append(line if all(stack) else "")
+    assert not stack, "a # [...] block in oled.py has no # [end]"
+    text = "\n".join(out)
+    line = 'EFFECTS = ("tracker", "bars")'
+    assert text.count(line) == 1, "oled.py's EFFECTS line has changed"
+    return text.replace(line, "EFFECTS = (" + ", ".join('"%s"' % e for e in effects) + ("," if len(effects) == 1 else "") + ")")
+
+
+def oled_board_copy(picked):
+    """The board copy of oled.py with only the picked effects, shortened (as the player is for the page)."""
+    with open(os.path.join(PLAYER, "oled.py"), encoding="utf-8") as f:
+        text = f.read().replace("\r\n", "\n")
+    return shorten(with_tabs(without_comments(oled_variant(text, picked))), OLED_KEEP, OLED_FIRST_LINE,
+                   attributes=True)
+
+
+def oled_tracker_copy():
+    """tracker/board_oled.js: every variant of the screen's board copy, for the page to pick from."""
+    variants = {"+".join(picked): oled_board_copy(picked) for picked in OLED_VARIANTS}
+    return ("// The screen (single/player/oled.py) for the micro:bit, as the tracker page puts it on the board: one\n"
+            "// shortened copy for each choice of effects. Made by single/tools/make_editor_copy.py: don't change\n"
+            "// it here.\n"
+            "const BOARD_OLED = " + json.dumps(variants, indent=0) + ";\n").encode("utf-8")
 
 
 def tracker_copy(player):
@@ -257,6 +334,9 @@ def main(args):
         if not os.path.exists(EXAMPLES_COPY) or open(EXAMPLES_COPY, "rb").read().replace(
                 b"\r\n", b"\n") != examples_copy():
             stale.append("tracker/examples.js")
+        if not os.path.exists(OLED_COPY) or open(OLED_COPY, "rb").read().replace(
+                b"\r\n", b"\n") != oled_tracker_copy():
+            stale.append("tracker/board_oled.js")
         if stale:
             print("The editor copy is out of date: " + ", ".join(stale) + ". Run: python tools/make_editor_copy.py")
             return 1
@@ -281,6 +361,11 @@ def main(args):
     with open(EXAMPLES_COPY, "wb") as f:
         f.write(examples_copy())
     print("Wrote tracker/examples.js (the songs in songs/, for the tracker page's Examples menu)")
+    with open(OLED_COPY, "wb") as f:
+        f.write(oled_tracker_copy())
+    sizes = ", ".join("{} {:,}".format("+".join(picked), len(oled_board_copy(picked).encode("utf-8")))
+                      for picked in OLED_VARIANTS)
+    print("Wrote tracker/board_oled.js (the screen, shortened, for each choice of effects; bytes: " + sizes + ")")
     print("On the micro:bit they take {:,} of its {:,} bytes ({}%).".format(used, FILE_SPACE, used * 100 // FILE_SPACE))
     if used > FILE_SPACE:
         print("Too big: they won't fit on the micro:bit.")

@@ -33,7 +33,7 @@ import random
 from microbit import display, button_a, button_b, Image
 import audio
 try:
-    import oled  # a screen, if oled.py is on the micro:bit too (imported first, while there's room to load it)
+    import oled  # a screen, if oled.py is on the micro:bit too: loaded first, while the memory is in one piece
 except ImportError:
     oled = None
 
@@ -630,10 +630,14 @@ print("Read and drew " + str(len(sounds)) + " sounds in (ms): " + str(took))
 print("Memory used by the song and its sounds (bytes): " + str(free_before - gc.mem_free()))
 print("Free memory (bytes): " + str(gc.mem_free()))
 
-# The screen, if oled.py is here: it shows the song as it plays. Without it, the song just plays.
+# The screen, if oled.py is here: it shows the song as it plays (without it, the song just plays). It makes
+# everything it needs now, before the song starts, in small pieces: there's plenty of memory, but after the
+# sounds it's in pieces, and a big request might not be found.
 screen = None
 if oled:
     screen = oled.start(song, patterns, song_data, now, voice_note, voice_level)
+    gc.collect()
+
 
 button_a.was_pressed()  # forget any presses from before the song started
 button_b.was_pressed()

@@ -631,9 +631,13 @@ print("Memory used by the song and its sounds (bytes): " + str(free_before - gc.
 print("Free memory (bytes): " + str(gc.mem_free()))
 
 
+
+
 screen = None
 if oled:
 	screen = oled.start(song, patterns, song_data, now, voice_note, voice_level)
+	gc.collect()
+
 
 button_a.was_pressed()
 button_b.was_pressed()

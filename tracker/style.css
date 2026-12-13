@@ -77,6 +77,8 @@ main {
 #left { border-right: 1px solid var(--line); }
 #right { border-left: 1px solid var(--line); }
 #left label, #right label { display: block; margin: 6px 0; }
+#oled { display: block; width: 192px; height: 96px; image-rendering: pixelated; background: #000; border: 3px solid #111; border-radius: 3px; cursor: pointer; }
+#oledon[hidden] { display: none; }
 .buttons { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
 
 #order, #instruments, #setlist {

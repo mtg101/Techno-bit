@@ -10,8 +10,14 @@ const RATE = Player.RATE;
 const STORE = "technobit-tracker";
 const FILE_SPACE = 20 * 1024, CHUNK = 128, CHUNK_DATA = 126;  // the micro:bit's files, as make_editor_copy.py counts them
 // The board's memory for a song (measured 13 Dec, with the patterns kept packed): its sounds, song.bin, and about
-// 7 KB more that Python needs for them. 33 KB has played; past 40 KB we haven't tried.
-const FITS = 33 * 1024, MIGHT_FIT = 40 * 1024, OVERHEAD = 7 * 1024;
+// 7 KB more that Python needs for them, and the OLED screen if it's on. 37.4 KB has played right through (Carol of
+// the Bells with every screen effect, 13 Dec); 41.1 KB started with 10 KB still free (Canon, every effect).
+const FITS = 38 * 1024, MIGHT_FIT = 44 * 1024, OVERHEAD = 7 * 1024;
+// The OLED screen's memory on the board, for each choice: oled.py loaded and the screen started (measured 13 Dec
+// with Canon; the tracker view's part grows a little with the song).
+const OLED_MEMORY = {"tracker": 11.8, "tracker+flash": 12.2, "bars": 7.9, "bars+flash": 9.1,
+                     "tracker+bars": 15.7, "tracker+bars+flash": 16.6};
+const OLED_STORE = "technobit-oled";
 const two = Song.two;
 
 let song;
@@ -429,17 +435,21 @@ function renderMeter() {
     }
     const chunks = (name, size) => 1 + Math.max(0, Math.ceil((size - (CHUNK - (3 + name.length) - 1)) / CHUNK_DATA));
     const playerSize = new TextEncoder().encode(BOARD_PLAYER).length;
-    const files = (chunks("main.py", playerSize) + chunks("song.bin", result.bin.length)) * CHUNK;
+    const screenFile = oledFile();
+    const files = (chunks("main.py", playerSize) + chunks("song.bin", result.bin.length) +
+                   (screenFile ? chunks("oled.py", new TextEncoder().encode(screenFile).length) : 0)) * CHUNK;
     const filesPct = Math.round(files * 100 / FILE_SPACE);
-    const memory = Player.soundBytes(result.song) + result.bin.length + OVERHEAD;
+    const memory = Player.soundBytes(result.song) + result.bin.length + OVERHEAD +
+                   (screenFile ? Math.round(OLED_MEMORY[oledKey()] * 1024) : 0);
     const kb = n => (n / 1024).toFixed(1) + " KB";
     const filesCls = files <= FILE_SPACE ? "ok" : "bad";
     const memCls = memory <= FITS ? "ok" : memory <= MIGHT_FIT ? "warn" : "bad";
     const memText = memory <= FITS ? "fits" : memory <= MIGHT_FIT ? "might not fit: try it on a board" : "too big";
     m.innerHTML = 'song.bin ' + result.bin.length.toLocaleString() + ' bytes · <span class="' + filesCls +
-        '" title="The player and song.bin together, of the micro:bit\'s 20 KB of files">files ' + filesPct + '%</span> · ' +
-        '<span class="' + memCls + '" title="Memory the board needs for the song: its sounds, its patterns and the rest. Up to 33 KB has played on a board; past 40 KB is likely too much">memory ' +
+        '" title="The player, song.bin and the OLED screen\'s oled.py (if it\'s on) together, of the micro:bit\'s 20 KB of files">files ' + filesPct + '%</span> · ' +
+        '<span class="' + memCls + '" title="Memory the board needs for the song: its sounds, its patterns, the OLED screen (if it\'s on) and the rest. Up to 38 KB has played on a board; past 44 KB is likely too much">memory ' +
         kb(memory) + ": " + memText + "</span>";
+    if (!play) drawOledStill();
 }
 
 function escapeHtml(s) {
@@ -614,7 +624,7 @@ function startPlayback(mode) {
         options.position = view.pos;
         options.row = view.row;
     }
-    play = {song: s, options, mode, lastRow: -1};
+    play = {song: s, options, mode, lastRow: -1, screen: makeOled(s), rowsSeen: 0, barsAt: 0, fadeAt: 0};
     playFrom(null);
     if (play) requestAnimationFrame(followPlay);
 }
@@ -635,7 +645,8 @@ function playFrom(from) {
     gain.gain.value = 0.8;
     src.connect(gain).connect(c.destination);
     src.start(when, offset / RATE);
-    Object.assign(play, {src, start: when - offset / RATE, rows: out.rows, total: out.samples.length});
+    Object.assign(play, {src, start: when - offset / RATE, rows: out.rows, total: out.samples.length,
+                         heights: out.heights});
     src.onended = () => { if (play && play.src === src) stopPlayback(); };
 }
 
@@ -676,7 +687,9 @@ function followPlay() {
                 renderGrid();
             }
             markPlaying(row);
+            play.rowsSeen++;
         }
+        followOled(at, play.rows[lo]);
     }
     requestAnimationFrame(followPlay);
 }
@@ -701,6 +714,7 @@ function stopPlayback() {
     if (!play) return;
     try { play.src.stop(); } catch (e) { /* already stopped */ }
     play = null;
+    drawOledStill();
     const old = $("grid").querySelector(".r.playing");
     if (old) old.classList.remove("playing");
     document.querySelectorAll("#order li.playing").forEach(li => li.classList.remove("playing"));
@@ -974,6 +988,116 @@ function download(data, name, type) {
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
+// --- The OLED screen (optional) ---
+// A little screen on the micro:bit (pins 19 and 20) can show the song as it plays: single/player/oled.py does it
+// on the board. Which effects, if any, is a setting of this page (kept in the browser, not in the song). Only the
+// effects picked go on the board: board_oled.js has a ready-made shortened oled.py for each choice. The pretend
+// screen here is drawn by oled.js, a copy of oled.py's drawing (single/tools/check_oled.py checks they match).
+
+const oled = {fx: "", flash: false, track: 4};
+
+function loadOled() {
+    try {
+        Object.assign(oled, JSON.parse(localStorage.getItem(OLED_STORE)) || {});
+    } catch (e) { /* nothing saved */ }
+    if (!BOARD_OLED[oled.fx] && oled.fx) oled.fx = "";
+    $("oledfx").value = oled.fx;
+    $("oledflash").checked = oled.flash;
+    $("oledtrack").value = String(oled.track);
+    $("oledon").hidden = !oled.fx;
+}
+
+function saveOled() {
+    oled.fx = $("oledfx").value;
+    oled.flash = $("oledflash").checked;
+    oled.track = Number($("oledtrack").value);
+    $("oledon").hidden = !oled.fx;
+    try { localStorage.setItem(OLED_STORE, JSON.stringify(oled)); } catch (e) { /* not kept: fine */ }
+    if (play) play.screen = makeOled(play.song);
+    renderMeter();
+}
+
+// The board copy's name in board_oled.js, and its text (with the flash's track set): null when it's off.
+function oledKey() {
+    return oled.fx + (oled.flash ? "+flash" : "");
+}
+
+function oledFile() {
+    if (!oled.fx) return null;
+    const text = BOARD_OLED[oledKey()];
+    return oled.flash ? text.replace("FLASH_TRACK=4", "FLASH_TRACK=" + oled.track) : text;
+}
+
+function makeOled(s) {
+    return oled.fx ? Oled.make(s, oled.fx.split("+"), oled.flash ? oled.track : 0) : null;
+}
+
+// While the song plays: what the board's screen would do at this moment (sample "at", in this row).
+function followOled(at, row) {
+    const screen = play.screen;
+    if (!screen) return;
+    const ms = performance.now();
+    const effect = screen.effects[screen.effect];
+    const number = play.song.order[row.position];
+    if (play.rowsSeen !== play.oledRow) {   // a new row
+        play.oledRow = play.rowsSeen;
+        if (screen.flashTrack) {
+            const cell = play.song.patterns[number][row.row][screen.flashTrack - 1];
+            screen.beat(cell ? cell[0] : 0);
+        }
+        if (effect === "tracker") {
+            screen.place(row.position, number);
+            screen.tracker(number, row.row);
+        }
+    }
+    if (effect === "bars" && ms - play.barsAt >= screen.BARS_EVERY) {
+        play.barsAt = ms;
+        const f = Math.min(Math.floor(at / 32), play.heights.length / 4 - 1) * 4;
+        screen.place(row.position, number);
+        screen.bars(play.heights.subarray(f, f + 4));
+    }
+    if (screen.flashTrack && ms - play.fadeAt >= screen.FLASH_EVERY) {
+        play.fadeAt = ms;
+        screen.fade();
+    }
+    paintOled(screen);
+}
+
+// Not playing: the screen as it would be at the cursor (the tracker view), or just the title.
+function drawOledStill() {
+    if (!oled.fx) return;
+    const result = check();
+    if (result.error) return;
+    const s = result.song;
+    const screen = makeOled(s);
+    const number = s.order[view.pos];
+    screen.place(view.pos, number);
+    if (screen.effects[0] === "tracker" && s.patterns[number]) screen.tracker(number, Math.min(view.row, s.patterns[number].length - 1));
+    paintOled(screen);
+}
+
+// The pages onto the canvas: yellow dots on the top two pages, blue below, dimmer when the brightness is low.
+function paintOled(screen) {
+    const canvas = $("oled"), c = canvas.getContext("2d");
+    const image = c.createImageData(128, 64), d = image.data;
+    const glow = 0.35 + 0.65 * screen.bright / 255;
+    for (let p = 0; p < 8; p++) {
+        const colour = p < 2 ? [255, 214, 40] : [90, 190, 255];
+        const page = screen.pages[p];
+        for (let x = 0; x < 128; x++) {
+            for (let bit = 0; bit < 8; bit++) {
+                const i = ((p * 8 + bit) * 128 + x) * 4;
+                const on = page[x] >> bit & 1;
+                d[i] = on ? colour[0] * glow : 0;
+                d[i + 1] = on ? colour[1] * glow : 0;
+                d[i + 2] = on ? colour[2] * glow : 0;
+                d[i + 3] = 255;
+            }
+        }
+    }
+    c.putImageData(image, 0, 0);
+}
+
 // --- To the micro:bit ---
 // The board needs one .hex file: MicroPython with two files inside it, the player (main.py) and the song
 // (song.bin). MicroPython copies them into its file system, and runs main.py when the board starts. The hex
@@ -1003,6 +1127,8 @@ async function boardHex() {
     try {
         files.write("main.py", BOARD_PLAYER);
         files.write("song.bin", result.bin);
+        const screenFile = oledFile();
+        if (screenFile) files.write("oled.py", screenFile);
         return files.getIntelHex();
     } catch (e) {
         if (/space/i.test(e.message)) {   // "There is no storage space left", "Not enough space for ..."
@@ -1414,7 +1540,21 @@ function setUp() {
     };
     $("saveplayer").onclick = () => {
         download(BOARD_PLAYER, "main.py", "text/plain");
+        const screenFile = oledFile();
+        if (screenFile) {
+            download(screenFile, "oled.py", "text/plain");
+            return status("Saved main.py (the player) and oled.py (the OLED screen). Put them on the micro:bit with song.bin.");
+        }
         status("Saved main.py: the player. Put it on the micro:bit with song.bin.");
+    };
+    $("oledfx").onchange = saveOled;
+    $("oledflash").onchange = saveOled;
+    $("oledtrack").onchange = saveOled;
+    $("oled").onclick = () => {   // the logo, on the board: the next effect
+        if (play && play.screen && play.screen.effects.length > 1) {
+            play.screen.next();
+            play.oledRow = -1;
+        }
     };
     $("send").onclick = sendToBoard;
     $("savehex").onclick = saveHex;
@@ -1565,6 +1705,7 @@ if (asked) {
 clampView();
 $("octave").value = view.octave;
 $("step").value = view.step;
+loadOled();
 renderAll();
 renderSets();
 renderMeter();

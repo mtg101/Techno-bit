@@ -41,7 +41,11 @@ first (1, 2... the others, in the menu's order).
   the page plays the song with a copy of the player, sample for sample the same (only the noise is different
   random numbers).
 - **The meter** (top right): how big the compiled song is, how much of the micro:bit's file space the player and
-  song take, and whether the board has the memory to play it.
+  song take (and the OLED screen's program, if it's on), and whether the board has the memory to play it.
+- **OLED screen** (left, below the order list): for a micro:bit with a little screen plugged in. Pick what it
+  shows (the tracker view, level bars, or both) and the beat flash; the pretend screen shows what the board's will
+  as the song plays (click it to switch, as touching the logo does on the board). It's a setting of the page, kept
+  in the browser, not part of the song. Wiring: [single/README.md](../single/README.md#an-oled-screen-optional).
 - **Send to micro:bit** and **Download .hex** (top right): put the song on a micro:bit (below).
 
 ## Putting a song on the micro:bit
@@ -56,7 +60,8 @@ You need a **micro:bit V2** (the one with a speaker) and a USB cable.
 
 Either way, the song starts playing at once. **A** pauses it, and **A** again carries on; **B** stops it, and while it's paused or stopped, **B** starts it again from the beginning (so does **A** after a stop).
 
-The `.hex` holds MicroPython with the player (`main.py`) and the song (`song.bin`) inside (checked byte for
+The `.hex` holds MicroPython with the player (`main.py`) and the song (`song.bin`) inside (and `oled.py`, the
+screen's program, if the OLED screen is on: only the effects picked, shortened too) (checked byte for
 byte against the flash script we use on the PC). The player the page puts on the board is a **shortened** copy
 (names made short, so songs get about 12 KB of room instead of 7): it plays exactly the same, but it isn't for
 reading. To read or change the player, use the explained one,
@@ -103,12 +108,14 @@ Plain HTML and JavaScript; the only libraries are the micro:bit Educational Foun
 |---|---|
 | [index.html](index.html), [style.css](style.css) | The page and its look |
 | [song.js](song.js) | The song format: reads and checks a `song.py`, writes one, and compiles `song.bin`. A copy of [compile_song.py](../single/tools/compile_song.py), checked to make the same bytes |
-| [player.js](player.js) | The player's sound: a copy of [main.py](../single/player/main.py)'s mixing, ticks and effects, checked against it sample for sample |
+| [player.js](player.js) | The player's sound: a copy of [main.py](../single/player/main.py)'s mixing, ticks and effects, checked against it sample for sample (and each track's level, for the pretend screen's bars) |
 | [sets.js](sets.js) | The sets of instruments, written in the song format |
 | [tracker.js](tracker.js) | The page: the grid, the keys, the panels, playing and saving |
 | [tour.js](tour.js) | **▶ Show me**, the quick guide: its steps (what it says, what it presses) are the list `STEPS` |
 | [import.js](import.js) | Reads `.mod` and `.xm` files into our songs, for **Import…**. Checked by [check_import.py](../single/tools/check_import.py) |
 | [board_player.js](board_player.js) | The player the page puts on the micro:bit (Send, Download .hex, Save player): shortened, line for line the same as the player. Made by [make_editor_copy.py](../single/tools/make_editor_copy.py): don't change it here |
+| [board_oled.js](board_oled.js) | The OLED screen's program for the micro:bit: a shortened copy of [oled.py](../single/player/oled.py) for each choice of effects. Also made by make_editor_copy.py |
+| [oled.js](oled.js) | The pretend OLED screen: a copy of oled.py's drawing, checked by [check_oled.py](../single/tools/check_oled.py) to draw the same dots |
 | [examples.js](examples.js) | The songs in [single/songs/](../single/songs/), for the **Examples** menu. Also made by make_editor_copy.py |
 | [lib/microbit_lib.js](lib/microbit_lib.js) | The libraries python.microbit.org uses: [microbit-connection](https://github.com/microbit-foundation/microbit-connection) (pair with a micro:bit and send it a hex over WebUSB) and [microbit-fs](https://github.com/microbit-foundation/microbit-fs) (put files into MicroPython's hex), bundled into one script |
 | [lib/micropython_hex.js](lib/micropython_hex.js) | [MicroPython v2.1.2 for the micro:bit V2](https://github.com/microbit-foundation/micropython-microbit-v2/releases), as a script. Loaded only when you first send or download |

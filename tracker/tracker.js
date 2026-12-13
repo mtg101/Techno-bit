@@ -1008,7 +1008,8 @@ async function openShare() {
         // As big as fits in the box with its words, in whole dots: a white border 4 dots wide round it, as QR
         // codes need.
         const n = code.getModuleCount(), around = n + 8;
-        const room = Math.min(window.innerWidth * 0.9 - 60, window.innerHeight * 0.88 - 190);
+        // (The box is at most 900 wide, less its padding; and its words and button need about 190 of the height.)
+        const room = Math.min(Math.min(window.innerWidth * 0.9, 900) - 60, window.innerHeight * 0.88 - 190);
         const dot = Math.max(2, Math.floor(room / around));
         canvas.width = canvas.height = around * dot;
         canvas.style.width = canvas.style.height = around * dot + "px";

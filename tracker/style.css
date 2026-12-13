@@ -269,7 +269,7 @@ button.helpbtn { border-color: var(--inst); color: var(--inst); }
 /* Share: the QR code (dark on white, with a white border round it: phones need both), and the page a phone gets */
 #sharebox { max-width: 900px; text-align: center; }
 #sharebox p { text-align: left; margin: 8px 0; }
-#shareqr { display: block; margin: 8px auto; image-rendering: pixelated; border: none; }
+#shareqr { display: block; margin: 8px auto; image-rendering: pixelated; border: none; max-width: 100%; }
 #sharebox .buttons { justify-content: center; }
 #phone {
     position: fixed; inset: 0; z-index: 50; overflow-y: auto;

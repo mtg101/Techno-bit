@@ -32,6 +32,10 @@ import time
 import random
 from microbit import display, button_a, button_b, Image
 import audio
+try:
+	import oled
+except ImportError:
+	oled = None
 
 RATE = 7812.5
 FRAME = 32
@@ -376,6 +380,13 @@ again = False
 
 
 
+
+now = [0, 0, 0, 0]
+voice_note = [0] * VOICES
+voice_level = [0.0] * VOICES
+
+
+
 stats = [0, 0, 0, 0, 0, 0]
 SLOW = 2500
 LONG_WAIT = 6500
@@ -399,13 +410,16 @@ def play():
 	at = [0] * VOICES
 	instrument = [0] * VOICES
 	volume = [64] * VOICES
-	scale = [1.0] * VOICES
+	scale = voice_level
 	slide = [0] * VOICES
-	note = [0] * VOICES
+	note = voice_note
 	sounding = [0] * VOICES
 	age = [0] * VOICES
 	position = 0
 	loops = 0
+	for v in range(VOICES):
+		note[v] = 0
+		scale[v] = 1.0
 	extra = spare
 	r = 0
 	notes = row_notes
@@ -439,6 +453,10 @@ def play():
 				display.show(Image.MUSIC_QUAVER)
 				stats[3] = time.ticks_us()
 			cells_at = read_row(cells_at)
+			now[0] = position
+			now[1] = order[position]
+			now[2] = r
+			now[3] = now[3] + 1
 			tick = 0
 			while tick < speed:
 
@@ -602,12 +620,20 @@ for line in song["message"]:
 print("bpm " + str(song["bpm"]) + ", speed " + str(song["speed"]) + "; " + str(len(patterns))
 	+ " patterns, " + str(len(song["order"])) + " in the order list, " + str(len(instruments)) + " instruments")
 gc.collect()
+
+
+first_play = play()
 draw_sounds()
 took = time.ticks_diff(time.ticks_ms(), start)
 gc.collect()
 print("Read and drew " + str(len(sounds)) + " sounds in (ms): " + str(took))
 print("Memory used by the song and its sounds (bytes): " + str(free_before - gc.mem_free()))
 print("Free memory (bytes): " + str(gc.mem_free()))
+
+
+screen = None
+if oled:
+	screen = oled.start(song, patterns, song_data, now, voice_note, voice_level)
 
 button_a.was_pressed()
 button_b.was_pressed()
@@ -618,7 +644,16 @@ while True:
 		stats[i] = 0
 	display.show(Image.MUSIC_QUAVER)
 	start = time.ticks_ms()
-	audio.play(play(), wait=True)
+
+
+
+	audio.play(first_play or play(), wait=False)
+	first_play = None
+	while audio.is_playing():
+		if screen:
+			screen.step()
+		else:
+			time.sleep_ms(20)
 	took = time.ticks_diff(time.ticks_ms(), start)
 	print("--- stopped ---")
 	print("Frames played: " + str(stats[0]) + ", in (ms): " + str(took))

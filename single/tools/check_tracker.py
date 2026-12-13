@@ -138,6 +138,7 @@ def pretend_modules(played):
     audio = types.ModuleType("audio")
     audio.AudioFrame = AudioFrame
     audio.play = play
+    audio.is_playing = lambda: False   # play() above has played every frame already
     microbit = types.ModuleType("microbit")
     microbit.display = types.SimpleNamespace(show=lambda *a: None, clear=lambda: None)
     microbit.button_a = types.SimpleNamespace(was_pressed=lambda: False)

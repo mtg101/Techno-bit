@@ -120,14 +120,15 @@ def short_names():
         size += 1
 
 
-def shorten(text):
+def shorten(text, also_keep=(), first_line=SHORT_FIRST_LINE):
     """The program with our own names made short and the spaces it doesn't need taken out, for the board copy
     the tracker page uses. Every line stays where it was, so line numbers in errors still match the player.
     Names that aren't ours stay as they are: Python's words and built-ins, names from modules (audio,
-    display...), anything after a dot (.copyfrom), names given to a function by name (wait=True), and KEEP.
+    display...), anything after a dot (.copyfrom), names given to a function by name (wait=True), KEEP, and
+    also_keep (names another file uses: oled.py's start and step).
     Checked: read back, it's the same program, token for token, apart from the names."""
     tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
-    keep = set(KEEP)
+    keep = set(KEEP) | set(also_keep)
     count = {}
     depth = 0
     importing = False
@@ -179,7 +180,7 @@ def shorten(text):
             out[row] += word
         statement_start = False
         previous = t
-    out[0] = SHORT_FIRST_LINE
+    out[0] = first_line
     short = "\n".join(out)
     # The same program: the same tokens in the same order, with the new names.
     def words(source, names):

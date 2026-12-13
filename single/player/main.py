@@ -32,6 +32,10 @@ import time
 import random
 from microbit import display, button_a, button_b, Image
 import audio
+try:
+    import oled  # a screen, if oled.py is on the micro:bit too (imported first, while there's room to load it)
+except ImportError:
+    oled = None
 
 RATE = 7812.5        # samples a second: the micro:bit's speaker always plays at this rate
 FRAME = 32           # samples in one AudioFrame (always 32)
@@ -374,6 +378,13 @@ PAUSED = Image("09090:09090:09090:09090:09090")  # the pause sign: two bars
 STOPPED = Image.SQUARE  # the stop sign: a square
 again = False  # set by play() when B is pressed while paused: start the song again from the beginning
 
+# What's playing, for anything that wants to show it (oled.py, if it's there): the order list position, its
+# pattern, the row, and a count of rows started (it changes when a new row starts); and each voice's note code
+# (0: none) and how loud it is (0 to 1).
+now = [0, 0, 0, 0]
+voice_note = [0] * VOICES
+voice_level = [0.0] * VOICES
+
 # Measured while playing: frames made, longest time making one, longest wait between the speaker's
 # asks, when it last asked, frames that took over SLOW to make, waits over LONG_WAIT.
 stats = [0, 0, 0, 0, 0, 0]
@@ -399,13 +410,16 @@ def play():
     at = [0] * VOICES             # where each voice reads next
     instrument = [0] * VOICES     # each voice's last instrument
     volume = [64] * VOICES        # each voice's volume, 0-64
-    scale = [1.0] * VOICES        # the same as a fraction, worked out each tick
+    scale = voice_level           # the same as a fraction, worked out each tick (shared: see "now" above)
     slide = [0] * VOICES          # each voice's last volume slide amount (for A00)
-    note = [0] * VOICES           # each voice's note code (0: none)
+    note = voice_note             # each voice's note code (0: none; shared too)
     sounding = [0] * VOICES       # the instrument each voice's note was started with
     age = [0] * VOICES            # ticks since each voice's note started: where its envelopes are
     position = 0                  # where we are in the order list
     loops = 0
+    for v in range(VOICES):
+        note[v] = 0
+        scale[v] = 1.0
     extra = spare  # our own name for the spare frame: "extra *= ..." below would hide "spare" otherwise
     r = 0                         # the row to start the next pattern at
     notes = row_notes             # this row's cells, unpacked by read_row (our own short names for them)
@@ -439,6 +453,10 @@ def play():
                 display.show(Image.MUSIC_QUAVER)
                 stats[3] = time.ticks_us()  # the pause isn't a late frame: time the next wait from now
             cells_at = read_row(cells_at)  # unpack this row's cells
+            now[0] = position
+            now[1] = order[position]
+            now[2] = r
+            now[3] = now[3] + 1
             tick = 0
             while tick < speed:
                 # The cells. Each one starts on tick 0, or later if it has a note delay (EDx).
@@ -602,12 +620,20 @@ for line in song["message"]:
 print("bpm " + str(song["bpm"]) + ", speed " + str(song["speed"]) + "; " + str(len(patterns))
       + " patterns, " + str(len(song["order"])) + " in the order list, " + str(len(instruments)) + " instruments")
 gc.collect()  # clear away what reading left behind (the whole file was read in), so the sounds have room
+# The first play of the song, made now: play() keeps all its names in one block of ~800 bytes, which may not
+# be found once the sounds are drawn. (It starts when audio.play asks it for a frame.)
+first_play = play()
 draw_sounds()
 took = time.ticks_diff(time.ticks_ms(), start)
 gc.collect()
 print("Read and drew " + str(len(sounds)) + " sounds in (ms): " + str(took))
 print("Memory used by the song and its sounds (bytes): " + str(free_before - gc.mem_free()))
 print("Free memory (bytes): " + str(gc.mem_free()))
+
+# The screen, if oled.py is here: it shows the song as it plays. Without it, the song just plays.
+screen = None
+if oled:
+    screen = oled.start(song, patterns, song_data, now, voice_note, voice_level)
 
 button_a.was_pressed()  # forget any presses from before the song started
 button_b.was_pressed()
@@ -618,7 +644,16 @@ while True:
         stats[i] = 0
     display.show(Image.MUSIC_QUAVER)
     start = time.ticks_ms()
-    audio.play(play(), wait=True)
+    # The song plays by itself: the speaker asks play() for each frame when it needs one, and MicroPython
+    # stops whatever this loop is doing to make it. So the sound always comes first; this loop only gets the
+    # time in between, which is where a screen is drawn (oled.py, if it's there).
+    audio.play(first_play or play(), wait=False)
+    first_play = None
+    while audio.is_playing():
+        if screen:
+            screen.step()
+        else:
+            time.sleep_ms(20)
     took = time.ticks_diff(time.ticks_ms(), start)
     print("--- stopped ---")
     print("Frames played: " + str(stats[0]) + ", in (ms): " + str(took))

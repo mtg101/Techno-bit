@@ -590,6 +590,54 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **OLED, step 2: `oled.py`, the yellow strip and the tracker view (13 Dec).** Kuro: "yes, onto step 2"
+  (and PLAN cut down to the OLED work: "we just need to do this oled stuff and we've basically got what we need
+  for now").
+  - **`single/player/oled.py`** (new): `start()` sets up I2C on pins 19/20 and finds the screen (0x3C or 0x3D;
+    none: no screen, the song plays on); `Screen.step()`, called by main.py's loop, does one small thing: draws
+    a new picture when a new row has started and the last one is all sent, or sends one piece (a "go to page p"
+    command, or 32 bytes of a page: the 0x40 trick from the board test). Only changed pages are sent; a fast
+    song skips rows rather than lag. A failed send sets the screen up again; 20 in a row and it's left alone.
+    The yellow strip: the title (page 0), "pos 03/09  pat 03" (page 1, when it changes). The blue: 6 rows, the
+    playing row third and lit (dark letters on a bar), "30 ... ... F#3 C-4". The letters: the breadboard
+    project's glcdfont (Tinkertanker, MIT, credited).
+  - **Slow Python, measured on the board (no song playing):** a plain loop step ~18 us; no
+    `@micropython.native`/`viper` in this build (SyntaxError). The first `draw()` (6 lines, letter by letter)
+    took 47 ms; a row's cells as text 3 ms, a line of text 3.4 ms. With the song, ~90-124 ms a picture, ~5 a
+    second. Now: each letter's 6 columns (and a lit copy) made once; each note's dots (" C-4") made the first
+    time and kept; a row is ~9 pieces joined (`b"".join` wants bytes, not bytearray); a row on screen keeps its
+    page and just moves up a line, so a new row draws only the row coming in and the lit one: 7-10 ms a picture
+    (no song), 575 pictures for Canon's 575 rows.
+  - **Memory:** everything a picture needs is made once and reused (lists, the "go to page" commands, padding,
+    digits), as garbage brings clean-ups (4.4 ms, which the sound can't interrupt) and, as memory breaks up,
+    MemoryErrors (seen: 584, 776 and 1,024 bytes asked for and not found). main.py now imports `oled` first
+    (compiling it needs room), makes the first `play()` generator before the sounds are drawn (it's one ~776-byte
+    block), and starts the screen after the sounds (its lists kept small: row places sized to the pattern, the
+    note pictures two lists of 98). Canon with the screen: 19 KB free. Measured: drawing makes ~1 KB of garbage
+    a picture (79 clean-ups during drawing in Canon); the player makes some too (a memoryview slice a voice a
+    frame), which is why it already cleans up about once a second without a screen.
+  - **Space:** `oled.py` is 15 KB with its comments, 6.2 KB shortened (`shorten()` now takes `also_keep`, for
+    `start` and `step`, and `first_line`). The full player + oled.py + a song doesn't fit the 20 KB; the
+    shortened player (8.9 KB) + shortened oled.py + Canon does.
+  - **Checked:** a PC run of oled.py with a pretend SSD1306 (the real song reader, pictures saved): right. On the
+    board, silent, Canon: 575 pictures, 0 misses, ~1.5% late (870 ms in 58 s). **Listening test** (speaker on,
+    1-2-1-2, 1 = no screen, 2 = the tracker view): Kuro: "no difference I can hear between 1 and 2". The board:
+    late 41, 236, 243, 203 ms: the third run (no screen) as late as the screen runs, so the lateness after the
+    first run is the player's own clean-ups, not the screen. check_tracker: all 13 songs the same sound. The
+    "freeze at start-up" came back twice, each time after a run had broken off (MemoryError) while sending to the
+    screen; flashing again cleared it.
+- **OLED, step 1: the player makes room for a screen (13 Dec).** Kuro: "commit and sync then plan", then "yes go
+  ahead with step 1" (the plan: `oled.py` beside `main.py`, only the effects picked; the tracker view, level bars,
+  beat flash first; a pretend screen in the tracker; a page/board pixel check).
+  - `main.py`: `audio.play(play(), wait=False)`, then `while audio.is_playing():` the main loop calls
+    `screen.step()` (or sleeps 20 ms with no screen). `now` = [order position, pattern, row, rows started],
+    `voice_note` and `voice_level` (play()'s `note` and `scale`, now shared lists, reset in place each start).
+    Before the song: `import oled` and `screen = oled.start(song, now, voice_note, voice_level)`; no `oled.py`,
+    no screen. check_tracker's pretend `audio` gets `is_playing()`.
+  - **Checked:** check_tracker: all 13 songs the same sound, the shortened player too (it keeps `oled`,
+    `start`, `step`: module and attribute names aren't renamed); board_player.js 8,716 bytes (was 8,416).
+    On the board, silent (speaker off), Canon right through: 14,062 frames in 57,456 ms (on time), 69 frames
+    over 2.5 ms (63 before), 1,569 waits over 6.5 ms (1,531): the same as before.
 - **OLED: how much screen fits beside the sound, a board test (13 Dec).** Kuro: "i'd like to add the option to
   support having an oled display things as a tune plays", effects to pick from ("tracker view seems obvious, then
   react to volume per track... waveforms even?"); "yes same oled, start with the board test". The test (in the

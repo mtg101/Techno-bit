@@ -595,6 +595,9 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **Checked by Kuro (13 Dec):** the phone page fits ("phone is fixed"), the QR code fits its box after a fix
+  (the box is at most 900 wide; the code was sized from the window), and the effects: "this is seriously cool for
+  a cheap microcrontroller and a a $5 screen".
 - **OLED: three more effects, one effect at a time; the tracker's header in two rows; the phone page fits (13 Dec).**
   Kuro: "yes but - let's limit it to one effect at a time on the board - simplifies things".
   - **One effect a board:** `oled.py` has `EFFECT = "tracker"` (tracker, bars, notes, waves or scope); the logo

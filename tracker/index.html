@@ -170,9 +170,24 @@
   <div id="impchoose">
     <p>Our songs have 4 tracks. Tick the 4 channels to keep (the busiest are ticked):</p>
     <div id="impchannels"></div>
-    <p class="hint">Each of its samples becomes a plain square wave for now, named after it: change them in
-    Instruments. Effects we don't have are left out (the list comes next). Undo brings back the song you had.</p>
+    <p class="hint">Next you choose one of our instruments for each of its samples. Effects we don't have are
+    left out (the list comes at the end). Undo brings back the song you had.</p>
     <p id="impwarn" class="error"></p>
+    <button id="impnext">Next: instruments</button>
+  </div>
+  <div id="impinsts" hidden>
+    <p>Its samples are recordings, which a micro:bit can't play: each gets one of our instruments instead. Here's
+    a guess for each (hover over a name to see why). Press ▶ to hear the original and ours, and change any.</p>
+    <table id="impinsttable">
+      <thead><tr><th>Sample</th><th></th><th>Ours</th><th title="Semitones to move its notes, so ours plays as high as the original">Shift</th>
+        <th title="A drum: play all its notes as C-4, where our drums sound right">Drum</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="hint"><b>Shift</b> moves the instrument's notes up or down (12 = an octave): a sample can sound
+    higher or lower than the notes say, and the page measured each one's pitch. <b>Drum</b> plays its notes on
+    C-4.</p>
+    <p id="impwarn2" class="error"></p>
+    <button id="impback">Back</button>
     <button id="impgo">Import</button>
   </div>
   <div id="impdone" hidden>
@@ -249,8 +264,9 @@
   <h3>Import a .mod or .xm</h3>
   <p><b>Import…</b> opens a song from another tracker: a ProTracker <code>.mod</code> or a FastTracker
   <code>.xm</code>. Its notes, patterns, order list, speed and volumes come in; you pick which 4 of its channels
-  become our 4 tracks. Its samples (recordings) can't play on a micro:bit, so each becomes a plain square wave:
-  choose better ones in Instruments. Only import songs you're allowed to use.</p>
+  become our 4 tracks. Its samples (recordings) can't play on a micro:bit, so next it suggests one of our
+  instruments for each (from the sample's name, or how it sounds), and how far to move its notes so it plays as
+  high as the original: hear both with ▶ and change any. Only import songs you're allowed to use.</p>
 
   <h3>Take an example apart</h3>
   <p><b>Examples</b> (at the top) opens finished songs. Play one, mute tracks to hear each part on its own, and

@@ -204,6 +204,13 @@ button.helpbtn { border-color: var(--inst); color: var(--inst); }
 }
 #help h2, #importbox h2 { margin: 0; font-size: 17px; }
 #importbox { max-width: 560px; }
+#importbox.wide { max-width: 820px; }
+#impinsttable { border-collapse: collapse; font-size: 13px; margin: 6px 0; width: 100%; }
+#impinsttable th { text-align: left; color: var(--dim); font-weight: normal; padding: 2px 6px; }
+#impinsttable td { padding: 3px 6px; border-top: 1px solid var(--line); }
+#impinsttable td.name { font-family: Consolas, "Courier New", monospace; }
+#impinsttable td.name small { color: var(--dim); font-family: system-ui, sans-serif; }
+#impinsttable select { max-width: 150px; }
 #importbox p { margin: 8px 0; }
 #impchannels { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; margin: 6px 0; font-size: 13px; }
 #impchannels label { display: flex; gap: 6px; align-items: center; }

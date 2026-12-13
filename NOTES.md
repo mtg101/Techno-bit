@@ -29,11 +29,11 @@ its `song.bin` are exactly the player's and the compiler's (`single/tools/check_
 Pages (https://mtg101.github.io/Techno-bit/tracker/); opens with Korobeiniki. It puts the song on a micro:bit
 itself: **Send to micro:bit** (WebUSB, pair once) or **Download .hex**, with the micro:bit Foundation's libraries
 (`tracker/lib/`): tried on a board, it works. No amps (13 Dec), but a clip-on speaker on pin 0 for volume: wiring in `single/README.md` (13 Dec). Polish (solo, select/copy/transpose) and a Help guide with hear-it
-buttons (13 Dec). Import of `.mod`/`.xm` files, stage 1: the music (13 Dec). On the board, A pauses and B stops or starts again (13 Dec). Six winter songs in the examples (Christmas,
+buttons (13 Dec). Import of `.mod`/`.xm` files: the music, and a stand-in from our instruments for each sample, with its pitch
+measured (13 Dec). On the board, A pauses and B stops or starts again (13 Dec). Six winter songs in the examples (Christmas,
 Hanukkah, skating), for the CCC course's week 6 (13 Dec). A "Show me" guide in the tracker (13 Dec). The
 player keeps patterns packed: 6-7 KB more memory free; the tracker's copy of it is shortened: songs get ~12 KB
-of file space, was ~7 (13 Dec). Next (in `PLAN.md`): import
-stage 2, samples to waves.
+of file space, was ~7 (13 Dec). Next: Kuro picks (ideas in `PLAN.md`).
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -589,6 +589,33 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **Import, stage 2: a stand-in for each sample (13 Dec).** Kuro: "ok back to importing then", then "yes go
+  ahead" to the plan.
+  - **The Import box has a second step, Instruments:** a row for each instrument the picked channels play:
+    ▶ original (the real sample from the file, at the pitch the song plays it, looping ones going round), ours
+    (a menu of every instrument in the sets, or a plain square), Shift (-24 to +24 semitones), Drum (its notes
+    all become C-4), ▶ ours. Back goes to the channels. The imported instruments keep the samples' names; the
+    report says what each became ("BassDrum is kick (on C-4), slap_bass is bass (-12)").
+  - **The guess (import.js `guess`):** first the name (kick/BD, snare/SD, open hat, hat/HH, crash/cymbal/ride,
+    clap, tom, cowbell, rim, shaker, then bass, piano, strings/pad, organ, flute, guitar, trumpet/brass, bell,
+    chord, lead/synth/saw/square; "bass drum" is a kick, so drums come first). Else the sound: a short one (under
+    half a second) that doesn't loop is a drum: crossing zero over 2,500 times a second is noise (a hat if under
+    0.2 s, else a snare), over 700 a snare, under that a kick; a long noise is a crash; anything else is tuned:
+    a bass if it's under 180 Hz, else a lead.
+  - **The pitch:** the sample is read as the file stores it (MOD: 8-bit; XM: 8- or 16-bit, each value the change
+    from the one before), and played as the tracker would: ProTracker's C-2 (our C-4) at 8,287 samples a second,
+    XM's C-4 at 8,363 moved by the sample's relative note and finetune (MOD finetune too, now read). The cycle
+    length is found the "YIN" way (how unlike itself the sound is that many samples on) on the loop, or the
+    middle of a long sample; Shift = the semitones between that pitch and the note's.
+  - **toSong(module, picked, choices)** uses the choices (a note without an instrument number goes with the
+    channel's last instrument). Without choices it's stage 1 as before (the band files still the same).
+  - **Checked:** check_import.py's fourth check: a .mod with 7 samples made with known sounds (square waves 32, 64
+    and 128 samples a cycle, noise, a 60 Hz thump, and names "Snare 2", "BassDrum", "slap bass") and an .xm with
+    a 16-bit sample (a square 50 samples a cycle): every guess as written (lead 0, bass -24, hat, kick, snare,
+    kick, bass -12; bass -8 at 167.3 Hz), and the notes imported with them (drums on C-4, the others moved).
+    Headless (muted): the band's manic_miner.xm, the test files and these two go through both steps; every ▶
+    works; each imported song plays; Undo; no errors.
+  - Docs: the page's Help, tracker/README.md.
 - **Where the micro:bit's space goes; patterns kept packed (13 Dec).** Kuro: "there's so little space for the
   tunes on the miucrobits - remind me where all our storage is going?", then "ok ram we're not ok on now i reread
   your message - now i'm frustrated by both", "yes do both, packed patterns first".

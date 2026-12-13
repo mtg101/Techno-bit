@@ -1093,22 +1093,163 @@ function showImport(module, name) {
     });
     $("impwarn").textContent = "";
     $("impchoose").hidden = false;
+    $("impinsts").hidden = true;
     $("impdone").hidden = true;
+    $("importbox").classList.remove("wide");
     $("importbox").showModal();
 }
 
-function doImport() {
+// Our instruments to choose from, for a sample: every set's, by name. A kind (from Importer.guess) picks the
+// first one with that name, looking in the basic drum kit, then the melody and bass sets, then the rest.
+function standinChoices() {
+    const list = [];
+    SETS.forEach((set, s) => setInstruments(set).forEach((inst, i) => list.push({set: s, i, inst, label: set.name})));
+    return list;
+}
+
+function standinFor(kind, list) {
+    const order = [0, 2, 3, 1, 4];
+    for (const s of order) {
+        const hit = list.find(c => c.set === s && c.inst.name === kind);
+        if (hit) return hit;
+    }
+    return list.find(c => c.inst.name === "lead") || list[0];
+}
+
+// Play a sample as the original song plays it, on a note: looping ones go round for a moment.
+function playSample(module, number, note) {
+    const inst = module.instruments[number];
+    const sample = Importer.sampleFor(inst, note);
+    if (!sample || !sample.length) return status("That sample has no sound in the file.", true);
+    const {pcm, loopStart, loopLength} = Importer.samplePcm(module, sample);
+    if (!pcm.length) return;
+    let rate = Importer.sampleRate(module, sample, note);
+    while (rate > 384000) rate /= 2;   // what Web Audio allows (an octave out, at the very top or bottom)
+    while (rate < 3000) rate *= 2;
+    const a = ctx();
+    if (previewSrc) try { previewSrc.stop(); } catch (e) { /* done already */ }
+    const buffer = a.createBuffer(1, pcm.length, rate);
+    buffer.getChannelData(0).set(pcm);
+    const src = a.createBufferSource(), gain = a.createGain();
+    src.buffer = buffer;
+    const seconds = Math.min(2, loopLength >= 16 ? 1.5 : pcm.length / rate);
+    if (loopLength >= 16) {
+        src.loop = true;
+        src.loopStart = loopStart / rate;
+        src.loopEnd = (loopStart + loopLength) / rate;
+    }
+    gain.gain.value = 0.5 * (sample.volume === undefined ? 1 : sample.volume / 64);
+    gain.gain.setValueAtTime(gain.gain.value, a.currentTime + seconds - 0.1);
+    gain.gain.linearRampToValueAtTime(0, a.currentTime + seconds);
+    src.connect(gain).connect(a.destination);
+    src.start();
+    src.stop(a.currentTime + seconds);
+    previewSrc = src;
+}
+
+// Step 2: a row for each instrument the picked channels play, with a guess of ours for it.
+function showInstrumentStep() {
     const picked = [...$("impchannels").querySelectorAll("input:checked")].map(b => Number(b.value)).sort((a, b) => a - b);
     if (!picked.length) return ($("impwarn").textContent = "Tick at least one channel.");
+    const module = importing.module;
+    importing.picked = picked;
+    importing.list = standinChoices();
+    importing.rows = [];
+    const tbody = $("impinsttable").querySelector("tbody");
+    tbody.innerHTML = "";
+    for (const used of Importer.instrumentsUsed(module, picked)) {
+        const g = Importer.guess(module, used.number, used.mostNote);
+        const tr = document.createElement("tr");
+        const name = document.createElement("td");
+        name.className = "name";
+        name.innerHTML = two(used.number) + " " + escapeHtml(used.name || "(no name)") + " <small>" + used.notes +
+            (used.notes === 1 ? " note" : " notes") + "</small>";
+        name.title = "Guessed from " + g.why + (g.hz ? "; its pitch: " + g.hz + " Hz on " + Song.noteName(used.mostNote) : "");
+        const hear = document.createElement("td");
+        const orig = document.createElement("button");
+        orig.textContent = "▶ original";
+        orig.title = "Hear the sample, on " + Song.noteName(used.mostNote) + " (the note the song plays it on most)";
+        orig.onclick = () => playSample(module, used.number, used.mostNote);
+        hear.appendChild(orig);
+        const pick = document.createElement("select");
+        const square = new Option("plain square", "square");
+        pick.add(square);
+        let group = null, lastSet = -1;
+        importing.list.forEach((c, k) => {
+            if (c.set !== lastSet) {
+                group = document.createElement("optgroup");
+                group.label = c.label;
+                pick.appendChild(group);
+                lastSet = c.set;
+            }
+            group.appendChild(new Option(c.inst.name, k));
+        });
+        pick.value = importing.list.indexOf(standinFor(g.kind, importing.list));
+        const shift = document.createElement("select");
+        const octaves = k => (Math.abs(k) === 12 ? " (an octave " : " (two octaves ") + (k > 0 ? "up)" : "down)");
+        for (let k = -24; k <= 24; k++) shift.add(new Option((k > 0 ? "+" : "") + k + (k % 12 || !k ? "" : octaves(k)), k));
+        shift.value = g.shift;
+        const drum = document.createElement("input");
+        drum.type = "checkbox";
+        drum.checked = g.drum;
+        shift.disabled = drum.checked;
+        drum.onchange = () => { shift.disabled = drum.checked; };
+        pick.onchange = () => {
+            const c = importing.list[pick.value];
+            drum.checked = !!c && Importer.DRUMS.includes(c.inst.name);
+            shift.disabled = drum.checked;
+        };
+        const ours = document.createElement("button");
+        ours.textContent = "▶ ours";
+        const row = {number: used.number, mostNote: used.mostNote, pick, shift, drum};
+        ours.title = "Hear ours, as it will play";
+        ours.onclick = () => {
+            const choice = rowChoice(row);
+            previewInstrument(choice.inst || {name: "square", wave: [0, 50], volume: null, pitch: null, duty: null},
+                              choice.drum ? 49 : Math.max(1, Math.min(96, used.mostNote + choice.shift)));
+        };
+        importing.rows.push(row);
+        const cells = [name, hear, pick, shift, drum, ours].map(el => {
+            if (el.tagName === "TD") return el;
+            const td = document.createElement("td");
+            td.appendChild(el);
+            return td;
+        });
+        tr.append(...cells);
+        tbody.appendChild(tr);
+    }
+    if (!importing.rows.length) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = "<td colspan=6>These channels don't play any samples.</td>";
+        tbody.appendChild(tr);
+    }
+    $("impwarn2").textContent = "";
+    $("impchoose").hidden = true;
+    $("impinsts").hidden = false;
+    $("importbox").classList.add("wide");
+}
+
+// What a row of the instrument step says: {inst (ours, or null for a plain square), shift, drum, standin}.
+function rowChoice(row) {
+    const c = row.pick.value === "square" ? null : importing.list[row.pick.value];
+    return {inst: c ? c.inst : null, shift: row.drum.checked ? 0 : Number(row.shift.value), drum: row.drum.checked,
+            standin: c ? c.inst.name : "a plain square"};
+}
+
+function doImport() {
+    const picked = importing.picked;
+    const choices = {};
+    for (const row of importing.rows) choices[row.number] = rowChoice(row);
     let result;
     try {
-        result = Importer.toSong(importing.module, picked);
+        result = Importer.toSong(importing.module, picked, choices);
         Song.readText(Song.writeText(result.song), importing.name);   // the checks a saved song gets
     } catch (e) {
-        $("impwarn").textContent = "Couldn't import it: " + e.message;
+        $("impwarn2").textContent = "Couldn't import it: " + e.message;
         return;
     }
     stopPlayback();
+    if (previewSrc) try { previewSrc.stop(); } catch (e) { /* done already */ }
     change(() => {
         song = result.song;
         if (!song.title) song.title = importing.name.replace(/\.(mod|xm)$/i, "");
@@ -1119,15 +1260,17 @@ function doImport() {
     });
     const ul = $("impreport");
     ul.innerHTML = "";
-    const lines = ["Tracks 1-4 are its channels " + picked.map(c => c + 1).join(", ") + "."]
+    const lines = [(picked.length === 1 ? "Track 1 is its channel " : "Tracks 1-" + picked.length + " are its channels ") +
+                   picked.map(c => c + 1).join(", ") + "."]
         .concat(Importer.reportLines(result.report), ["Undo brings back the song you had."]);
     for (const line of lines) {
         const li = document.createElement("li");
         li.textContent = line;
         ul.appendChild(li);
     }
-    $("impchoose").hidden = true;
+    $("impinsts").hidden = true;
     $("impdone").hidden = false;
+    $("importbox").classList.remove("wide");
     status("Imported " + importing.name + ": press ▶ Song to hear it.");
 }
 
@@ -1203,8 +1346,15 @@ function setUp() {
             }
         });
     };
+    $("impnext").onclick = showInstrumentStep;
+    $("impback").onclick = () => {
+        $("impinsts").hidden = true;
+        $("impchoose").hidden = false;
+        $("importbox").classList.remove("wide");
+    };
     $("impgo").onclick = doImport;
     $("impclose").onclick = () => $("importbox").close();
+    $("importbox").addEventListener("close", () => { if (previewSrc) try { previewSrc.stop(); } catch (e) { /* done */ } });
     $("impok").onclick = () => $("importbox").close();
     EXAMPLES.forEach((ex, i) => $("examples").add(new Option(ex.title, i)));
     $("examples").onchange = e => {

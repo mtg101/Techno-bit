@@ -80,9 +80,18 @@ song (Undo brings back the one you had):
 - the effects we have (arpeggio, volume slide, jump, volume, pattern break, cut, delay, speed; pitch slides are
   kept for when the board plays them). A report lists what was left out: other effects, other channels.
 
-A tracker's samples are recordings, which the micro:bit can't play, so for now each becomes a plain square wave
-named after it: choose better ones in Instruments. (Next: help matching each sample to a wave.) Only import songs
-you're allowed to use, and don't share someone else's song as yours.
+A tracker's samples are recordings, which the micro:bit can't play, so the next step gives each one of our
+instruments instead (from the sets), with a guess for each:
+
+- **which instrument:** from the sample's name (kick, BD, snare, hat, bass, piano, strings...), or else from the
+  sound itself: a short sound that doesn't loop is a drum (a noisy one a hat or snare, a smooth low one a kick);
+  one that loops is tuned (a bass if it's low, a lead if not);
+- **its shift:** the page measures the sample's pitch, so if a sample sounds an octave lower than its notes say
+  (common: it depends on how it was recorded), our instrument's notes move down an octave too;
+- **drum:** a drum's notes all become C-4, where our drums sound right.
+
+▶ plays the original sample and ours, to compare; change any of them. The imported instruments keep the samples'
+names. Only import songs you're allowed to use, and don't share someone else's song as yours.
 
 ## How it's made
 

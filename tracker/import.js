@@ -1,6 +1,7 @@
-// Techno:bit tracker: importing other trackers' songs. Stage 1: the music (the notes, patterns, order list, speed,
-// volumes and the effects we have). Each sample becomes a plain square wave named after it, for now: stage 2 will
-// help choose a wave for each.
+// Techno:bit tracker: importing other trackers' songs: the music (the notes, patterns, order list, speed, volumes
+// and the effects we have), and a stand-in from our instruments for each of its samples. A sample is a recording,
+// which the micro:bit can't play, so for each one the page guesses one of our instruments (from its name, or from
+// the sound itself), and measures the sample's pitch, so our instrument plays in the same octave.
 //
 // Two file types:
 //   .mod  ProTracker (Amiga, 1987 on): 4 channels (some have 6, 8 or more), 31 samples, 64-row patterns.
@@ -8,7 +9,8 @@
 // Both are read into one shape (a "module"), then toSong() turns the channels picked into our 4 tracks.
 //
 // Our notes are XM's notes: 1 is C-0, 49 is C-4, 96 is B-7, 97 is === (XM's "key off"). A note's pitch in a
-// tracker depends on its sample, so the numbers are kept as they are; stage 2 can move an instrument's octave.
+// tracker depends on its sample (how it was recorded), so a note can sound higher or lower than its name: the
+// pitch measured from the sample says how many semitones to move that instrument's notes (its "shift").
 
 "use strict";
 
@@ -48,8 +50,10 @@ const Importer = (() => {
             const at = 20 + s * 30;
             const length = word(at + 22) * 2;
             if (!length) continue;
+            const finetune = bytes[at + 24] & 15;   // eighths of a semitone, -8 to 7
             instruments[s + 1] = {name: text(bytes, at, 22), volume: Math.min(bytes[at + 25], 64),
-                                  samples: [{length, loopStart: word(at + 26) * 2, loopLength: word(at + 28) * 2 > 2 ? word(at + 28) * 2 : 0}]};
+                                  samples: [{length, loopStart: word(at + 26) * 2, loopLength: word(at + 28) * 2 > 2 ? word(at + 28) * 2 : 0,
+                                             bits: 8, finetune: (finetune > 7 ? finetune - 16 : finetune) * 16, relativeNote: 0}]};
         }
         const length = bytes[950];
         const order = Array.from(bytes.subarray(952, 952 + Math.max(1, Math.min(length, 128))));
@@ -142,8 +146,9 @@ const Importer = (() => {
                 for (let s = 0; s < sampleCount; s++, at += sampleHeader) {
                     const type = bytes[at + 14];
                     inst.samples.push({length: u32(at), loopStart: u32(at + 4), loopLength: type & 3 ? u32(at + 8) : 0,
-                                       volume: Math.min(bytes[at + 12], 64), bits: type & 16 ? 16 : 8,
-                                       relativeNote: view.getInt8(at + 16), name: text(bytes, at + 18, 22)});
+                                       volume: Math.min(bytes[at + 12], 64), bits: type & 16 ? 16 : 8, delta: true,
+                                       finetune: view.getInt8(at + 13), relativeNote: view.getInt8(at + 16),
+                                       name: text(bytes, at + 18, 22)});
                 }
                 for (const s of inst.samples) {   // the sample data, one after another (stage 2 plays them)
                     s.dataAt = at;
@@ -161,9 +166,12 @@ const Importer = (() => {
     }
 
     function read(bytes, filename) {
-        if (bytes.length > 60 && text(bytes, 0, 17) === "Extended Module:") return readXm(bytes);
-        if (/\.xm$/i.test(filename || "")) throw new ImportError("this .xm doesn't start the way .xm files do");
-        return readMod(bytes);
+        let module;
+        if (bytes.length > 60 && text(bytes, 0, 17) === "Extended Module:") module = readXm(bytes);
+        else if (/\.xm$/i.test(filename || "")) throw new ImportError("this .xm doesn't start the way .xm files do");
+        else module = readMod(bytes);
+        module.bytes = bytes;   // kept for the samples' sounds
+        return module;
     }
 
     // How many notes each channel plays in the patterns the order list uses: the page ticks the 4 busiest.
@@ -178,6 +186,163 @@ const Importer = (() => {
     function busiest(module) {
         const counts = busy(module);
         return counts.map((n, c) => c).sort((a, b) => counts[b] - counts[a] || a - b).slice(0, 4).sort((a, b) => a - b);
+    }
+
+    // --- The samples: their sound, pitch, and a stand-in from our instruments ---
+
+    // The instruments the picked channels play, each with how many notes and the note it plays most.
+    function instrumentsUsed(module, picked) {
+        const notes = {};
+        for (const p of new Set(module.order.slice(0, 255))) {
+            for (const c of picked) {
+                let current = 0;   // a note without an instrument number plays the channel's last one
+                for (const row of module.patterns[p] || []) {
+                    const cell = row[c];
+                    if (cell.inst) current = cell.inst;
+                    if (!current) continue;
+                    notes[current] = notes[current] || {};
+                    if (cell.note >= 1 && cell.note <= 120) notes[current][cell.note] = (notes[current][cell.note] || 0) + 1;
+                }
+            }
+        }
+        return Object.keys(notes).map(Number).sort((a, b) => a - b).map(n => {
+            const counts = notes[n];
+            const total = Object.values(counts).reduce((a, b) => a + b, 0);
+            let most = 49;
+            for (const note in counts) if (counts[note] > (counts[most] || 0)) most = Number(note);
+            const inst = module.instruments[n];
+            return {number: n, name: inst ? inst.name : "", notes: total, mostNote: most};
+        });
+    }
+
+    // The sample an instrument plays for a note (an XM instrument picks one by note).
+    function sampleFor(inst, note) {
+        if (!inst || !inst.samples.length) return null;
+        if (inst.keymap && note >= 1 && note <= 96 && inst.samples[inst.keymap[note - 1]]) return inst.samples[inst.keymap[note - 1]];
+        return inst.samples[0];
+    }
+
+    // A sample's sound, as numbers from -1 to 1. A .mod's are plain 8-bit; an .xm's store each sample as the
+    // change from the one before ("delta"), 8 or 16 bits. Loop start and length come back in samples.
+    function samplePcm(module, sample) {
+        const bytes = module.bytes, size = sample.bits === 16 ? 2 : 1;
+        const count = Math.max(0, Math.min(Math.floor(sample.length / size), Math.floor((bytes.length - sample.dataAt) / size)));
+        const pcm = new Float32Array(count);
+        let old = 0;
+        for (let i = 0; i < count; i++) {
+            const at = sample.dataAt + i * size;
+            let v = size === 2 ? (bytes[at] | (bytes[at + 1] << 8)) : bytes[at];
+            if (size === 2 && v >= 32768) v -= 65536;
+            if (size === 1 && v >= 128) v -= 256;
+            if (sample.delta) {
+                old = size === 2 ? ((old + v + 32768) & 65535) - 32768 : ((old + v + 128) & 255) - 128;
+                v = old;
+            }
+            pcm[i] = v / (size === 2 ? 32768 : 128);
+        }
+        return {pcm, loopStart: Math.floor(sample.loopStart / size), loopLength: Math.floor(sample.loopLength / size)};
+    }
+
+    // How many samples a second the tracker plays a sample at, for a note (our numbering, C-4 = 49). ProTracker
+    // plays its C-2 (our C-4) at 7093789.2 / (2 x 428) = 8287 a second; FastTracker 2 plays C-4 at 8363,
+    // moved by the sample's relative note and finetune (1/128ths of a semitone).
+    function sampleRate(module, sample, note) {
+        const c4 = module.format === "MOD" ? 7093789.2 / 856 : 8363;
+        return c4 * Math.pow(2, (note - 49 + (sample.relativeNote || 0) + (sample.finetune || 0) / 128) / 12);
+    }
+
+    // The note's pitch in Hz, as our player plays it: A-4 (58) is 440.
+    const noteHz = note => 440 * Math.pow(2, (note - 58) / 12);
+
+    // A sample's own pitch: how many samples one cycle of its wave takes (0 if it hasn't one: noise, a drum).
+    // The "YIN" way: for each possible cycle length, how different the sound is from itself that far on; the
+    // first length where it's nearly the same is the cycle. The part measured: the loop (gone round a few times),
+    // or the middle of a long sample.
+    function samplePeriod(pcm, loopStart, loopLength) {
+        let x;
+        if (loopLength >= 16) {
+            const loop = pcm.subarray(loopStart, loopStart + loopLength);
+            x = new Float32Array(Math.min(4096, loop.length * Math.ceil(2048 / loop.length + 1)));
+            for (let i = 0; i < x.length; i++) x[i] = loop[i % loop.length];
+        } else if (pcm.length >= 1024) {
+            const middle = Math.floor(pcm.length / 3);
+            x = pcm.subarray(middle, Math.min(pcm.length, middle + 2048));
+        } else {
+            return 0;
+        }
+        const maxLag = Math.min(1024, Math.floor(x.length / 2)), window = x.length - maxLag;
+        const d = new Float32Array(maxLag + 1);
+        let sum = 0;
+        for (let lag = 1; lag <= maxLag; lag++) {
+            let diff = 0;
+            for (let i = 0; i < window; i++) { const e = x[i] - x[i + lag]; diff += e * e; }
+            sum += diff;
+            d[lag] = sum ? diff * lag / sum : 1;   // compared with the average so far: near 0 = the cycle
+        }
+        for (let lag = 4; lag < maxLag; lag++) {
+            if (d[lag] < 0.15) {
+                while (lag + 1 <= maxLag && d[lag + 1] < d[lag]) lag++;
+                // between whole samples: fit a curve through the dip, for a pitch closer than a whole sample
+                const a = d[lag - 1], b = d[lag], c = lag + 1 <= maxLag ? d[lag + 1] : b;
+                const bend = a - 2 * b + c;
+                return lag + (bend > 0 ? (a - c) / (2 * bend) : 0);
+            }
+        }
+        return 0;
+    }
+
+    // Words in sample names, and the stand-in each suggests (first match wins: "bass drum" is a kick, not a bass).
+    const NAME_GUESSES = [
+        [/kick|bass ?drum|bassdr|\bbd\b|\bbd\d|bdrum|\bkik/, "kick"], [/snare|\bsd\b|\bsd\d|\bsnr/, "snare"],
+        [/open ?h|\bohh?\b|\boh\d/, "openhat"], [/hat|\bhh|\bch\b|\bch\d/, "hat"], [/crash|cymb|\bride|\bcym/, "crash"],
+        [/clap|\bcp\b/, "clap"], [/\btom/, "tom"], [/cowbell|\bcow/, "cowbell"], [/\brim/, "rim"], [/shak|maraca/, "shaker"],
+        [/bass|\bbas\b|\bbs\b/, "bass"], [/piano|\bpno|\bkeys/, "piano"], [/string|\bpad|choir|\bstr\b|\bstrs/, "strings"],
+        [/organ/, "organ"], [/flute/, "flute"], [/guitar|\bgtr|\bgit\b/, "guitar"], [/trump|brass|horn/, "trumpet"],
+        [/bell/, "bell"], [/chord/, "majorchord"], [/lead|synth|\bsaw|square|\bsqr/, "lead"],
+    ];
+    const DRUMS = ["kick", "snare", "hat", "openhat", "clap", "crash", "tom", "cowbell", "rim", "shaker"];
+
+    // A stand-in for one of the module's instruments: {kind (one of our instruments' names), drum (play its
+    // notes as C-4), shift (semitones to move its notes), hz (the sample's measured pitch at its most-used note,
+    // 0 if none), why (in words)}.
+    function guess(module, number, mostNote) {
+        const inst = module.instruments[number];
+        const sample = sampleFor(inst, mostNote);
+        const name = ((inst && inst.name) || "") + " " + ((sample && sample.name) || "");
+        let kind = null, why = "";
+        for (const [pattern, k] of NAME_GUESSES) {
+            if (pattern.test(name.toLowerCase())) { kind = k; why = 'its name ("' + name.trim() + '")'; break; }
+        }
+        let hz = 0, seconds = 0, crossings = 0, loops = false;
+        if (sample && sample.length && sample.dataAt !== undefined) {
+            const {pcm, loopStart, loopLength} = samplePcm(module, sample);
+            const rate = sampleRate(module, sample, mostNote);
+            seconds = pcm.length / rate;
+            loops = loopLength >= 16;
+            // How often the sound crosses zero in its first tenth of a second: noise (hats, snares) crosses often.
+            const n = Math.min(pcm.length, Math.max(16, Math.round(rate / 10)));
+            let flips = 0;
+            for (let i = 1; i < n; i++) if ((pcm[i] >= 0) !== (pcm[i - 1] >= 0)) flips++;
+            crossings = n > 1 ? flips * rate / n : 0;   // a second
+            const period = samplePeriod(pcm, loopStart, loopLength);
+            if (period) hz = rate / period;
+        }
+        if (!kind) {
+            if (!loops && seconds > 0 && seconds < 0.5) {
+                kind = crossings > 2500 ? (seconds < 0.2 ? "hat" : "snare") : crossings > 700 ? "snare" : "kick";
+                why = "a short sound that doesn't loop: a drum";
+            } else if (!loops && seconds >= 0.5 && crossings > 2500 && !hz) {
+                kind = "crash";
+                why = "a long noise";
+            } else {
+                kind = (hz || noteHz(mostNote)) < 180 ? "bass" : "lead";
+                why = loops ? "it loops: a tuned sound" : "a long tuned sound";
+            }
+        }
+        const drum = DRUMS.includes(kind);
+        let shift = 0;
+        if (!drum && hz) shift = Math.max(-24, Math.min(24, Math.round(12 * Math.log2(hz / noteHz(mostNote)))));
+        return {kind, drum, shift, hz: Math.round(hz * 10) / 10, why};
     }
 
     // --- Into our song ---
@@ -206,8 +371,11 @@ const Importer = (() => {
         return word || "sample" + String(number).padStart(2, "0");
     }
 
-    // The module's channels `picked` (up to 4) as our song, and a report of what didn't come across.
-    function toSong(module, picked) {
+    // The module's channels `picked` (up to 4) as our song, and a report of what didn't come across. `choices`
+    // (optional): for each module instrument number, {inst (our instrument, or null for a plain square), shift
+    // (semitones to move its notes), drum (play its notes as C-4), standin (its name, for the report)}.
+    function toSong(module, picked, choices) {
+        choices = choices || {};
         const report = {dropped: {}, notesMoved: 0, channelsLeft: [], renumbered: false, orderCut: 0};
         const drop = what => { report.dropped[what] = (report.dropped[what] || 0) + 1; };
         const counts = busy(module);
@@ -228,9 +396,13 @@ const Importer = (() => {
         if (usedList.length > 99) throw new ImportError("these channels use " + usedList.length + " instruments: a song can have 99");
 
         const instruments = {};
+        report.standins = [];
         for (const n of usedList) {
-            const from = module.instruments[n];
-            instruments[numberOf[n]] = {name: instrumentName(from && from.name, n), wave: [0, 50], volume: null, pitch: null, duty: null};
+            const from = module.instruments[n], choice = choices[n];
+            const name = instrumentName(from && from.name, n);
+            const inst = choice && choice.inst ? JSON.parse(JSON.stringify(choice.inst)) : {wave: [0, 50], volume: null, pitch: null, duty: null};
+            instruments[numberOf[n]] = Object.assign(inst, {name});
+            if (choice) report.standins.push({number: numberOf[n], name, standin: choice.standin || "square", shift: choice.shift || 0, drum: !!choice.drum});
         }
 
         const patterns = {};
@@ -239,13 +411,16 @@ const Importer = (() => {
             const ours = rows.slice(0, 256).map(() => [null, null, null, null]);
             picked.forEach((c, v) => {
                 let known = null;   // the channel's volume, while we know it (a slide makes it unknown)
+                let current = 0;    // the channel's instrument (in the module's numbers)
                 rows.slice(0, 256).forEach((row, r) => {
                     const cell = row[c];
                     let note = 0, inst = 0, vol = null, fx = null;
-                    // The note
+                    if (cell.inst) current = cell.inst;
+                    // The note, moved by its instrument's shift, or as C-4 for a drum
+                    const choice = choices[current];
                     if (cell.note === 97) note = 97;
                     else if (cell.note >= 1 && (module.format === "MOD" || cell.note <= 96)) {
-                        note = cell.note;
+                        note = choice && choice.drum ? 49 : cell.note + (choice && choice.shift || 0);
                         while (note > 96) { note -= 12; report.notesMoved++; }
                         while (note < 1) { note += 12; report.notesMoved++; }
                     }
@@ -275,7 +450,7 @@ const Importer = (() => {
                     // sample's own volume; an instrument alone sets it; a note alone keeps the channel's volume.
                     const setsVolume = vol !== null || (fx && fx[0] === "C");
                     if (cell.inst && note !== 97 && !setsVolume) {
-                        const v0 = sampleVolume(module.instruments[cell.inst], note || cell.note);
+                        const v0 = sampleVolume(module.instruments[cell.inst], cell.note);
                         if (v0 < 64 || !(note >= 1 && note <= 96)) vol = v0;
                     } else if (note >= 1 && note <= 96 && !setsVolume && known !== null && known < 64) {
                         vol = known;
@@ -303,6 +478,10 @@ const Importer = (() => {
         }
         const dropped = Object.entries(report.dropped).sort((a, b) => b[1] - a[1]);
         if (dropped.length) lines.push("Effects we don't have, left out: " + dropped.map(([what, n]) => what + " ×" + n).join(", ") + ".");
+        if (report.standins && report.standins.length) {
+            lines.push("Instruments: " + report.standins.map(s => s.name + " is " + s.standin +
+                (s.drum ? " (on C-4)" : s.shift ? " (" + (s.shift > 0 ? "+" : "") + s.shift + ")" : "")).join(", ") + ".");
+        }
         if (report.notesMoved) lines.push(report.notesMoved + " notes were outside C-0 to B-7: moved an octave in.");
         if (report.renumbered) lines.push("The instruments are numbered from 01 (the file's numbers went past 99).");
         if (report.orderCut) lines.push("The order list was cut to 255 positions (" + report.orderCut + " left out).");
@@ -310,7 +489,8 @@ const Importer = (() => {
         return lines;
     }
 
-    return {read, busy, busiest, toSong, reportLines, ImportError};
+    return {read, busy, busiest, instrumentsUsed, sampleFor, samplePcm, sampleRate, samplePeriod, guess, toSong, reportLines,
+            ImportError, DRUMS};
 })();
 
 if (typeof module !== "undefined") module.exports = Importer;

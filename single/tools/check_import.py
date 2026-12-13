@@ -1,6 +1,6 @@
 """Check the tracker page's importer (tracker/import.js): .mod and .xm files into our songs.
 
-Three checks:
+Four checks:
     1. The band's six .xm files (band/mods/, ours): channels 1-4 imported must give exactly the songs
        tools/band_to_song.py makes from them, cell for cell (once the band's own rule is applied to both: a track
        with nothing on a pattern's first row is stopped there, because the band starts each pattern fresh).
@@ -9,13 +9,19 @@ Three checks:
        hand.
     3. A test .xm made here (5 channels): instruments with two samples (the note picks which), the volume column,
        key off, packed and unpacked cells, a 32-row pattern, speed and bpm. Also written below by hand.
+    4. The stand-ins: a test .mod whose samples are made here with a known sound (square waves of known
+       pitch, noise, a low thump) and names, and an .xm with a 16-bit sample: the guess for each (which of our
+       instruments, and how many semitones to move its notes) must be the one written below. Then importing
+       with those choices: a drum's notes become C-4, a shifted instrument's notes move.
 
 Usage (from the single/ folder; needs Node.js, https://nodejs.org, for the JavaScript):
     python tools/check_import.py
 """
 
 import json
+import math
 import os
+import random
 import struct
 import subprocess
 import sys
@@ -64,6 +70,24 @@ for (const [p, rows] of Object.entries(want.patterns)) {
     rows.forEach((row, r) => row.forEach((c, v) => { cells++; if (Song.cellText(c) !== Song.cellText(mine[r][v])) different++; }));
 }
 console.log(JSON.stringify({cells, different, problems}));
+"""
+
+
+# The stand-ins: guess each sample's instrument, then import with those choices (drums on C-4, shifts).
+GUESS_JS = """
+const Song = require(process.argv[1]), Importer = require(process.argv[2]), fs = require("fs");
+const module_ = Importer.read(new Uint8Array(fs.readFileSync(process.argv[3])), process.argv[3]);
+const guesses = {};
+const choices = {};
+for (const used of Importer.instrumentsUsed(module_, [0])) {
+    const g = Importer.guess(module_, used.number, used.mostNote);
+    guesses[used.number] = g;
+    choices[used.number] = {inst: null, shift: g.shift, drum: g.drum, standin: g.kind};
+}
+const {song} = Importer.toSong(module_, [0], choices);
+const s = Song.readText(Song.writeText(song), "imported");
+const notes = s.patterns[0].filter(row => row[0] && row[0][0] >= 1).map(row => Song.noteName(row[0][0]));
+console.log(JSON.stringify({guesses, notes}));
 """
 
 
@@ -150,6 +174,93 @@ def mod_file():
                 out += bytes([(sample & 0xF0) | (per >> 8), per & 0xFF, ((sample & 15) << 4) | fx, amount])
     out += bytes(8 * len(MOD_SAMPLES))
     return bytes(out)
+
+
+# --- Test samples, for the stand-ins ---
+
+def square(period, length, loud=100):
+    return [loud if (i % period) < period // 2 else -loud for i in range(length)]
+
+
+random.seed(5)
+NOISE = [random.randint(-100, 100) for _ in range(2000)]
+THUMP = [int(110 * math.exp(-i / 900) * math.sin(2 * math.pi * 60 * i / 8287)) for i in range(3000)]
+# name, the sound (8-bit), loops; each played once, at ProTracker's C-2 (our C-4, 8,287 samples a second)
+GUESS_SAMPLES = [("", square(32, 1024), True), ("", square(128, 1024), True), ("", NOISE[:1200], False),
+                 ("", THUMP, False), ("Snare 2", NOISE, False), ("BassDrum", THUMP, False),
+                 ("slap bass", square(64, 1024), True)]
+# What each should be guessed as: (our instrument, semitones to move its notes). 32 samples a cycle at 8,287 a
+# second is 259 Hz: C-4 (262 Hz), so no move. 128 a cycle is two octaves lower (-24); 64, one (-12).
+GUESS_EXPECTED = {1: ("lead", 0), 2: ("bass", -24), 3: ("hat", 0), 4: ("kick", 0), 5: ("snare", 0), 6: ("kick", 0),
+                  7: ("bass", -12)}
+# The notes imported with those choices: drums on C-4, the others moved.
+GUESS_NOTES = ["C-4", "C-2", "C-4", "C-4", "C-4", "C-4", "C-3"]
+
+
+def guess_mod():
+    out = bytearray(b"Samples".ljust(20, b"\0"))
+    for s in range(31):
+        if s < len(GUESS_SAMPLES):
+            name, sound, loops = GUESS_SAMPLES[s]
+            out += name.encode().ljust(22, b"\0") + struct.pack(">HbBHH", len(sound) // 2, 0, 64, 0, len(sound) // 2 if loops else 1)
+        else:
+            out += bytes(22) + struct.pack(">HbBHH", 0, 0, 0, 0, 1)
+    out += bytes([1, 127]) + bytes(128) + b"M.K."
+    for r in range(64):
+        for c in range(4):
+            if c == 0 and r < len(GUESS_SAMPLES):
+                sample, per = r + 1, 428
+                out += bytes([(sample & 0xF0) | (per >> 8), per & 0xFF, (sample & 15) << 4, 0])
+            else:
+                out += bytes(4)
+    for name, sound, loops in GUESS_SAMPLES:
+        out += bytes(v & 0xFF for v in sound)
+    return bytes(out)
+
+
+def guess_xm():
+    """One instrument, one 16-bit looping sample, stored as XM does: each value as the change from the one
+    before. A square wave 50 samples a cycle: at 8,363 a second (XM's C-4), 167 Hz, 8 semitones below C-4."""
+    out = bytearray(b"Extended Module: " + b"Sixteen".ljust(20, b"\0") + b"\x1a" + b"check_import".ljust(20, b"\0"))
+    out += struct.pack("<HIHHHHHHHH", 0x0104, 276, 1, 0, 1, 1, 1, 1, 6, 125) + bytes(256)
+    data = bytes([0x83, 49, 1])   # C-4, instrument 1
+    data += bytes([0x80]) * 63
+    out += struct.pack("<IBHH", 9, 0, 64, len(data)) + data
+    sound = square(50, 1000, 20000)
+    deltas, old = bytearray(), 0
+    for v in sound:
+        deltas += struct.pack("<h", ((v - old + 32768) & 65535) - 32768)
+        old = v
+    header = struct.pack("<I", 243) + b"".ljust(22, b"\0") + struct.pack("<BHI", 0, 1, 40) + bytes(96)
+    out += header.ljust(243, b"\0")
+    out += struct.pack("<IIIBbBBbB", len(deltas), 0, len(deltas), 64, 0, 0x11, 128, 0, 0) + b"".ljust(22, b"\0")
+    out += deltas
+    return bytes(out)
+
+
+def check_guesses(work, song_js, import_js):
+    problems = 0
+    for label, make, expected, notes in [("samples.mod", guess_mod, GUESS_EXPECTED, GUESS_NOTES),
+                                         ("sixteen.xm", guess_xm, {1: ("bass", -8)}, ["E-3"])]:
+        path = os.path.join(work, label)
+        with open(path, "wb") as f:
+            f.write(make())
+        got = node(GUESS_JS, song_js, import_js, path)
+        bad = []
+        for n, (kind, shift) in expected.items():
+            g = got["guesses"].get(str(n))
+            if not g or g["kind"] != kind or g["shift"] != shift:
+                bad.append("sample {}: {} (expected {} {:+d})".format(n, g and "{} {:+d} ({} Hz, {})".format(
+                    g["kind"], g["shift"], g["hz"], g["why"]), kind, shift))
+        if got["notes"] != notes:
+            bad.append("notes {} (expected {})".format(got["notes"], notes))
+        print("{:<16} {}".format(label, "as expected ({} sample{})".format(len(expected), "" if len(expected) == 1 else "s") if not bad else "DIFFERENT"))
+        for line in bad:
+            print("    " + line)
+        for n, g in sorted(got["guesses"].items(), key=lambda kv: int(kv[0])):
+            print("    sample {}: {} {:+d}, {} Hz: {}".format(n, g["kind"], g["shift"], g["hz"], g["why"]))
+        problems += len(bad)
+    return problems
 
 
 # --- A test .xm ---
@@ -256,6 +367,7 @@ def main():
             with open(path, "wb") as f:
                 f.write(make())
             problems += compare(label, node(IMPORT_JS, song_js, import_js, path, json.dumps(picked)), expected, other)
+        problems += check_guesses(work, song_js, import_js)
     if problems:
         print("The importer doesn't do what's expected.")
         return 1

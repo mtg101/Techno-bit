@@ -36,7 +36,8 @@ speed and bpm (`F`). Pitch slides come later. The [song format](docs/song_format
   reads. It also checks the song and says which line has a mistake. Change `song.py`, then compile it again:
   `python tools/compile_song.py` (from this folder).
 - **The player loses its comments.** With all its explanations it's 27 KB. Without them, and indented with tabs
-  instead of spaces (a tab is 1 byte, 4 spaces are 4), it's 12 KB.
+  instead of spaces (a tab is 1 byte, 4 spaces are 4), it's 13 KB. The tracker page uses a copy that's
+  shortened as well (below): 8.4 KB, so its songs get about 12 KB instead of 7.
 
 So there are two copies of the player:
 
@@ -48,10 +49,38 @@ So there are two copies of the player:
 
 The copy is made by [tools/make_editor_copy.py](tools/make_editor_copy.py), which compiles the song for it too:
 run it (from this folder) after changing the player or the song; `python tools/make_editor_copy.py --check` says
-whether everything is up to date. It also puts the same copy in the [tracker](../tracker/) (`board_player.js`), for
-its **Save player** button. (Our own flash script, `C:\bin\microbit_flash.py main.py song.bin`, takes the
+whether everything is up to date. It also makes the [tracker](../tracker/)'s copy (`board_player.js`), the one
+its **Send to micro:bit**, **Download .hex** and **Save player** use: the same player again, but **shortened**
+(our own names made one or two letters long, spaces it doesn't need taken out). That's unreadable, on purpose:
+it's for creatives who only want their song on the board, and it leaves them about 12 KB for songs instead of 7.
+Every line still stays where it was, so if the board reports an error on a line, look up the same line in the
+explained player. `tools/check_tracker.py` plays every song with it too, sample for sample the same. (Our own flash script, `C:\bin\microbit_flash.py main.py song.bin`, takes the
 comments out and indents with tabs by itself when files don't fit, so from VS Code the explained player can be
 flashed as it is, with `player/song.bin`.)
+
+## A louder speaker
+
+The built-in speaker is tiny, and four voices share it. Each voice gets only a quarter of its swing, so a song
+sounds quieter than one board playing a single note in [the band](../band/). Making the samples bigger doesn't
+help: the speaker is already as loud as it gets. For real volume, clip on a speaker. The micro:bit sends the
+same sound to **pin 0** as to its own speaker, so the player needs no changes.
+
+Any speaker with a 3.5 mm **AUX IN** socket will do: a Bluetooth speaker, or computer speakers with their own power.
+You need a 3.5 mm aux cable (a plug at both ends) and two croc clip leads.
+
+![Pin 0 clipped to the plug's tip, GND clipped to its sleeve, the other plug in the speaker's AUX socket](docs/speaker_wiring.svg)
+
+1. **Turn the speaker's volume right down**, and switch it to AUX. Many speakers switch by themselves when a
+   cable goes in; some have a mode button.
+2. Plug one end of the aux cable into the speaker.
+3. On the other plug, clip **GND** to the **sleeve** (the long part nearest the handle), then **pin 0** to the
+   **tip**. The ring in between isn't used. Clip GND first: without it you get a buzz or nothing.
+4. Make sure the two clips don't touch each other.
+5. Play a song (the player, or **Send to micro:bit** from the tracker), then turn the speaker up slowly.
+   **B** stops it, as always.
+
+If it doesn't work: no sound usually means the speaker isn't on AUX or the GND clip has slipped. A loud buzz means
+GND isn't connected. The built-in speaker keeps playing too.
 
 ## Songs
 
@@ -111,6 +140,8 @@ python tools/compile_song.py songs/korobeiniki.py song.bin
   envelope. A drum is an instrument whose volume ends at 0: a kick is a square wave whose pitch drops a few
   semitones a tick; a snare is noise that fades.
 - **Mixing:** each frame, the voices' 32 samples are added together.
+- **Memory:** the patterns stay packed, as they are in `song.bin` (about 6 bytes a row); each row is unpacked just
+  before it plays. Unpacked, every row would take 20 bytes, and memory is the micro:bit's tightest limit.
 - **The song clock:** every note starts where it would be if it had been playing since the song began. Otherwise two
   voices playing the same note can start half a cycle apart and cancel each other out.
 

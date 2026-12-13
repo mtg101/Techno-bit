@@ -37,6 +37,7 @@ single/                    the single-board version (one board, MicroPython; the
   test_1_board.py ...        tests 1-6 (phase 1: how to mix 4 voices); kept, each taught us something
   test_6_four_voices.py
   docs/song_format.md        the song format (version 2)
+  docs/speaker_wiring.svg    a clip-on speaker on pin 0 (diagram for README's "A louder speaker")
   player/                    the player (main.py, fully explained), a song (song.py, text: the master copy) and
                              song.bin (the song compiled: what the player reads)
     editor/                  main.py without comments (tab-indented) + song.bin, for python.microbit.org
@@ -54,7 +55,8 @@ tracker/                   the tracker web page for writing single-board songs (
                              song.js = compile_song.py in JavaScript, player.js = main.py's sound in JavaScript,
                              sets.js = sets of instruments, tracker.js = the page, import.js = .mod/.xm import,
                              tour.js = "Show me" (a guide that drives the page);
-                             board_player.js and examples.js are made by make_editor_copy.py; lib/ = the micro:bit
+                             board_player.js (the player shortened: names made short, line for line the
+                             same, so songs get ~12 KB) and examples.js are made by make_editor_copy.py; lib/ = the micro:bit
                              Foundation's libraries (WebUSB send, files into MicroPython's hex) and MicroPython
                              v2.1.2's hex, for Send to micro:bit and Download .hex (how to rebuild: tracker/README.md)
 CLAUDE.md, PLAN.md, NOTES.md   for working on the project with Claude: these instructions, what's next, and our

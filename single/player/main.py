@@ -69,8 +69,16 @@ TRIANGLE = 1
 SAW = 2
 NOISE = 3
 DRAWN = 4
-patterns = {}     # number -> [rows, notes, instruments, volumes, effects, amounts]: each a bytearray,
-                  # 4 bytes (voices) a row
+patterns = {}     # number -> [rows, where its cells start in song_data]
+song_data = b""   # song.bin, kept as it is: the patterns stay packed (an unpacked row takes 20 bytes, a packed
+                  # one about 6), and each row is unpacked just before it plays (read_row)
+
+# One row's cells, unpacked by read_row: for each voice, its note, instrument, volume, effect and amount.
+row_notes = bytearray(VOICES)
+row_insts = bytearray(VOICES)
+row_volumes = bytearray(VOICES)
+row_effects = bytearray(VOICES)
+row_amounts = bytearray(VOICES)
 
 # Effects, one byte a cell: 0 = none ("..."), otherwise the effect's character, 0-F, plus 1. The amount is
 # the two hex digits after it, as a number: "A04" -> effect "A" (11), amount 4; "EC3" -> effect "E" (15),
@@ -90,7 +98,36 @@ def read_text(data, i):
     return [str(data[i + 1:i + 1 + n], "utf-8"), i + 1 + n]
 
 
+def read_row(at):
+    # Unpack the row whose cells start at byte "at" of song_data into row_notes, row_insts, row_volumes,
+    # row_effects and row_amounts. Returns where the next row starts.
+    data = song_data
+    for v in range(VOICES):
+        flags = data[at]
+        at = at + 1
+        row_notes[v] = NOTHING
+        row_insts[v] = 0
+        row_volumes[v] = NO_VOLUME
+        row_effects[v] = 0
+        row_amounts[v] = 0
+        if flags & HAS_NOTE:
+            row_notes[v] = data[at]
+            at = at + 1
+        if flags & HAS_INSTRUMENT:
+            row_insts[v] = data[at]
+            at = at + 1
+        if flags & HAS_VOLUME:
+            row_volumes[v] = data[at]
+            at = at + 1
+        if flags & HAS_EFFECT:
+            row_effects[v] = data[at]
+            row_amounts[v] = data[at + 1]
+            at = at + 2
+    return at
+
+
 def read_song(filename):
+    global song_data
     f = open(filename, "rb")
     data = f.read()
     f.close()
@@ -145,36 +182,17 @@ def read_song(filename):
             i = i + 2 + n
         instruments[number] = [wave, shape] + envelopes
     # The patterns: each a number, how many rows (less 1, so 256 fits in a byte), then every cell, row by row.
+    # They stay packed in song_data: here we only note where each one's cells start (and step over them).
+    song_data = data
     count = data[i]
     i = i + 1
     for k in range(count):
         number = data[i]
         rows = data[i + 1] + 1
         i = i + 2
-        cells = rows * VOICES
-        notes = bytearray(cells)
-        insts = bytearray(cells)
-        volumes = bytearray(cells)
-        effects = bytearray(cells)
-        amounts = bytearray(cells)
-        for c in range(cells):
-            volumes[c] = NO_VOLUME
-            flags = data[i]
-            i = i + 1
-            if flags & HAS_NOTE:
-                notes[c] = data[i]
-                i = i + 1
-            if flags & HAS_INSTRUMENT:
-                insts[c] = data[i]
-                i = i + 1
-            if flags & HAS_VOLUME:
-                volumes[c] = data[i]
-                i = i + 1
-            if flags & HAS_EFFECT:
-                effects[c] = data[i]
-                amounts[c] = data[i + 1]
-                i = i + 2
-        patterns[number] = [rows, notes, insts, volumes, effects, amounts]
+        patterns[number] = [rows, i]
+        for r in range(rows):
+            i = read_row(i)
 
 
 # --- Drawing the sounds ---
@@ -290,24 +308,25 @@ def draw_sounds():
     current = [0] * VOICES
     last = [0] * VOICES
     for p in song["order"]:
-        pattern = patterns[p]
-        for i in range(pattern[0] * VOICES):
-            v = i % VOICES
-            if pattern[2][i]:
-                current[v] = pattern[2][i]
-            code = pattern[1][i]
-            if code == STOP:
-                last[v] = 0
-            elif code != NOTHING:
-                last[v] = code
-            if current[v] and last[v]:
-                key = current[v] * 128 + last[v]
-                if key not in played:
-                    played[key] = [0]
-                if pattern[4][i] == 1:
-                    for up in (pattern[5][i] >> 4, pattern[5][i] & 15):
-                        if up not in played[key]:
-                            played[key].append(up)
+        rows, at = patterns[p]
+        for r in range(rows):
+            at = read_row(at)
+            for v in range(VOICES):
+                if row_insts[v]:
+                    current[v] = row_insts[v]
+                code = row_notes[v]
+                if code == STOP:
+                    last[v] = 0
+                elif code != NOTHING:
+                    last[v] = code
+                if current[v] and last[v]:
+                    key = current[v] * 128 + last[v]
+                    if key not in played:
+                        played[key] = [0]
+                    if row_effects[v] == 1:
+                        for up in (row_amounts[v] >> 4, row_amounts[v] & 15):
+                            if up not in played[key]:
+                                played[key].append(up)
     random.seed(1)  # the noise comes out the same every time
     noises = {}     # hold -> its noise, shared by every noise instrument and note with that hold
     # Two rounds: the noises first, then the rest. A noise is the biggest piece of memory (1,056 bytes in one
@@ -389,10 +408,20 @@ def play():
     loops = 0
     extra = spare  # our own name for the spare frame: "extra *= ..." below would hide "spare" otherwise
     r = 0                         # the row to start the next pattern at
+    notes = row_notes             # this row's cells, unpacked by read_row (our own short names for them)
+    insts = row_insts
+    volumes = row_volumes
+    effects = row_effects
+    amounts = row_amounts
     while True:
         pattern = patterns[order[position]]
         if r >= pattern[0]:
             r = 0
+        cells_at = pattern[1]     # where the pattern's packed cells start in song_data
+        k = 0
+        while k < r:
+            cells_at = read_row(cells_at)  # a D effect can start a pattern partway: step over the rows before
+            k = k + 1
         jump = -1                 # set by a B effect: the order list position to go to after this row
         break_row = -1            # set by a D effect: the row to start the next pattern at
         while r < pattern[0]:
@@ -409,21 +438,21 @@ def play():
                     yield quiet
                 display.show(Image.MUSIC_QUAVER)
                 stats[3] = time.ticks_us()  # the pause isn't a late frame: time the next wait from now
+            cells_at = read_row(cells_at)  # unpack this row's cells
             tick = 0
             while tick < speed:
                 # The cells. Each one starts on tick 0, or later if it has a note delay (EDx).
                 v = 0
                 while v < VOICES:
-                    i = r * VOICES + v
-                    effect = pattern[4][i]
-                    amount = pattern[5][i]
+                    effect = effects[v]
+                    amount = amounts[v]
                     starts = 0
                     if effect == 15 and amount >> 4 == 13:
                         starts = amount & 15  # EDx: start x ticks late
                     if tick == starts:
-                        if pattern[2][i]:
-                            instrument[v] = pattern[2][i]
-                        code = pattern[1][i]
+                        if insts[v]:
+                            instrument[v] = insts[v]
+                        code = notes[v]
                         if code == STOP:
                             playing[v] = SILENCE
                             at[v] = 0
@@ -433,8 +462,8 @@ def play():
                             sounding[v] = instrument[v]
                             age[v] = 0
                             volume[v] = 64  # a new note starts at full volume...
-                        if pattern[3][i] != NO_VOLUME:
-                            volume[v] = pattern[3][i]  # ...unless the volume part says otherwise
+                        if volumes[v] != NO_VOLUME:
+                            volume[v] = volumes[v]  # ...unless the volume part says otherwise
                         if effect == 13:
                             volume[v] = min(amount, 64)  # Cxx: set the volume (hex, as in .xm: C40 = 64)
                     if tick == 0:

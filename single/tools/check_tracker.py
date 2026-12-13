@@ -16,6 +16,7 @@ Usage (from the single/ folder; needs Node.js, https://nodejs.org, for the JavaS
 """
 
 import glob
+import json
 import os
 import subprocess
 import sys
@@ -164,14 +165,16 @@ def stop_waiting(ms):
     raise SongOver
 
 
-def run_player(folder):
-    """Run player/main.py on the PC once round the song in folder/song.bin: every sample it plays."""
+def run_player(folder, source=None):
+    """Run player/main.py (or the player given as source) on the PC once round the song in folder/song.bin:
+    every sample it plays."""
+    import re
     import time
-    with open(os.path.join(SINGLE, "player", "main.py"), encoding="utf-8") as f:
-        source = f.read()
-    marker = "LOOPS = 0 "
-    assert source.count(marker) == 1, "the player's LOOPS line has changed"
-    source = source.replace(marker, "LOOPS = 1 ")
+    if source is None:
+        with open(os.path.join(SINGLE, "player", "main.py"), encoding="utf-8") as f:
+            source = f.read()
+    source, found = re.subn(r"^LOOPS ?= ?0\b", "LOOPS = 1", source, flags=re.M)
+    assert found == 1, "the player's LOOPS line has changed"
     played = []
     saved = {name: sys.modules.get(name) for name in ("audio", "microbit", "gc")}
     sys.modules.update(pretend_modules(played))
@@ -207,6 +210,9 @@ def main():
     song_js = os.path.join(TRACKER, "song.js")
     player_js = os.path.join(TRACKER, "player.js")
     problems = 0
+    with open(os.path.join(TRACKER, "board_player.js"), encoding="utf-8") as f:
+        js = f.read()
+    short_player = json.loads(js[js.index("const BOARD_PLAYER = ") + len("const BOARD_PLAYER = "):js.rindex(";")])
     with tempfile.TemporaryDirectory() as work:
         test = os.path.join(work, "every_effect.py")
         with open(test, "w", encoding="utf-8") as f:
@@ -231,16 +237,17 @@ def main():
             with open(os.path.join(folder, "song.bin"), "wb") as f:
                 f.write(compile_song.pack(compile_song.read_text(quiet)))
             board = run_player(folder)
+            same_short = run_player(folder, short_player) == board  # the shortened copy the page uses
             js_raw = os.path.join(folder, "js.raw")
             node(PLAYER_JS, song_js, player_js, quiet, js_raw)
             with open(js_raw, "rb") as f:
                 page = f.read()
             same_sound = page == board
-            ok = same_bin and same_text and same_sound
+            ok = same_bin and same_text and same_sound and same_short
             problems += not ok
-            print("{:<20} song.bin {}, saved text {}, sound {} ({:,} samples)".format(
+            print("{:<20} song.bin {}, saved text {}, sound {} ({:,} samples), shortened player {}".format(
                 name, "same" if same_bin else "DIFFERENT", "same" if same_text else "DIFFERENT",
-                "same" if same_sound else "DIFFERENT", len(board)))
+                "same" if same_sound else "DIFFERENT", len(board), "same" if same_short else "DIFFERENT"))
     if problems:
         print("The tracker doesn't match: change tracker/song.js or tracker/player.js to match the Python.")
         return 1

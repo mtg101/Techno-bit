@@ -57,9 +57,13 @@ You need a **micro:bit V2** (the one with a speaker) and a USB cable.
 Either way, the song starts playing at once. **A** pauses it, and **A** again carries on; **B** stops it, and while it's paused or stopped, **B** starts it again from the beginning (so does **A** after a stop).
 
 The `.hex` holds MicroPython with the player (`main.py`) and the song (`song.bin`) inside (checked byte for
-byte against the flash script we use on the PC). To change the player in the
-[micro:bit Python editor](https://python.microbit.org/) instead: **Save song.bin** and **Save player**, open
-`main.py` there, add `song.bin` to the project, and send it from there.
+byte against the flash script we use on the PC). The player the page puts on the board is a **shortened** copy
+(names made short, so songs get about 12 KB of room instead of 7): it plays exactly the same, but it isn't for
+reading. To read or change the player, use the explained one,
+[single/player/main.py](../single/player/main.py), or its copy without comments for the
+[micro:bit Python editor](https://python.microbit.org/),
+[single/player/editor/main.py](../single/player/editor/main.py): open it there, add your `song.bin` (**Save
+song.bin**) to the project, and send it from there.
 
 **Save song.py** saves the song as text (the [song format](../single/docs/song_format.md)): that's the copy to
 keep, and **Open** reads it back.
@@ -93,7 +97,7 @@ Plain HTML and JavaScript; the only libraries are the micro:bit Educational Foun
 | [tracker.js](tracker.js) | The page: the grid, the keys, the panels, playing and saving |
 | [tour.js](tour.js) | **▶ Show me**, the quick guide: its steps (what it says, what it presses) are the list `STEPS` |
 | [import.js](import.js) | Reads `.mod` and `.xm` files into our songs, for **Import…**. Checked by [check_import.py](../single/tools/check_import.py) |
-| [board_player.js](board_player.js) | The player for the micro:bit, for **Save player**. Made by [make_editor_copy.py](../single/tools/make_editor_copy.py): don't change it here |
+| [board_player.js](board_player.js) | The player the page puts on the micro:bit (Send, Download .hex, Save player): shortened, line for line the same as the player. Made by [make_editor_copy.py](../single/tools/make_editor_copy.py): don't change it here |
 | [examples.js](examples.js) | The songs in [single/songs/](../single/songs/), for the **Examples** menu. Also made by make_editor_copy.py |
 | [lib/microbit_lib.js](lib/microbit_lib.js) | The libraries python.microbit.org uses: [microbit-connection](https://github.com/microbit-foundation/microbit-connection) (pair with a micro:bit and send it a hex over WebUSB) and [microbit-fs](https://github.com/microbit-foundation/microbit-fs) (put files into MicroPython's hex), bundled into one script |
 | [lib/micropython_hex.js](lib/micropython_hex.js) | [MicroPython v2.1.2 for the micro:bit V2](https://github.com/microbit-foundation/micropython-microbit-v2/releases), as a script. Loaded only when you first send or download |

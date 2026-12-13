@@ -70,7 +70,15 @@ SAW = 2
 NOISE = 3
 DRAWN = 4
 patterns = {}
+song_data = b""
 
+
+
+row_notes = bytearray(VOICES)
+row_insts = bytearray(VOICES)
+row_volumes = bytearray(VOICES)
+row_effects = bytearray(VOICES)
+row_amounts = bytearray(VOICES)
 
 
 
@@ -90,7 +98,36 @@ def read_text(data, i):
 	return [str(data[i + 1:i + 1 + n], "utf-8"), i + 1 + n]
 
 
+def read_row(at):
+
+
+	data = song_data
+	for v in range(VOICES):
+		flags = data[at]
+		at = at + 1
+		row_notes[v] = NOTHING
+		row_insts[v] = 0
+		row_volumes[v] = NO_VOLUME
+		row_effects[v] = 0
+		row_amounts[v] = 0
+		if flags & HAS_NOTE:
+			row_notes[v] = data[at]
+			at = at + 1
+		if flags & HAS_INSTRUMENT:
+			row_insts[v] = data[at]
+			at = at + 1
+		if flags & HAS_VOLUME:
+			row_volumes[v] = data[at]
+			at = at + 1
+		if flags & HAS_EFFECT:
+			row_effects[v] = data[at]
+			row_amounts[v] = data[at + 1]
+			at = at + 2
+	return at
+
+
 def read_song(filename):
+	global song_data
 	f = open(filename, "rb")
 	data = f.read()
 	f.close()
@@ -145,36 +182,17 @@ def read_song(filename):
 			i = i + 2 + n
 		instruments[number] = [wave, shape] + envelopes
 
+
+	song_data = data
 	count = data[i]
 	i = i + 1
 	for k in range(count):
 		number = data[i]
 		rows = data[i + 1] + 1
 		i = i + 2
-		cells = rows * VOICES
-		notes = bytearray(cells)
-		insts = bytearray(cells)
-		volumes = bytearray(cells)
-		effects = bytearray(cells)
-		amounts = bytearray(cells)
-		for c in range(cells):
-			volumes[c] = NO_VOLUME
-			flags = data[i]
-			i = i + 1
-			if flags & HAS_NOTE:
-				notes[c] = data[i]
-				i = i + 1
-			if flags & HAS_INSTRUMENT:
-				insts[c] = data[i]
-				i = i + 1
-			if flags & HAS_VOLUME:
-				volumes[c] = data[i]
-				i = i + 1
-			if flags & HAS_EFFECT:
-				effects[c] = data[i]
-				amounts[c] = data[i + 1]
-				i = i + 2
-		patterns[number] = [rows, notes, insts, volumes, effects, amounts]
+		patterns[number] = [rows, i]
+		for r in range(rows):
+			i = read_row(i)
 
 
 
@@ -290,24 +308,25 @@ def draw_sounds():
 	current = [0] * VOICES
 	last = [0] * VOICES
 	for p in song["order"]:
-		pattern = patterns[p]
-		for i in range(pattern[0] * VOICES):
-			v = i % VOICES
-			if pattern[2][i]:
-				current[v] = pattern[2][i]
-			code = pattern[1][i]
-			if code == STOP:
-				last[v] = 0
-			elif code != NOTHING:
-				last[v] = code
-			if current[v] and last[v]:
-				key = current[v] * 128 + last[v]
-				if key not in played:
-					played[key] = [0]
-				if pattern[4][i] == 1:
-					for up in (pattern[5][i] >> 4, pattern[5][i] & 15):
-						if up not in played[key]:
-							played[key].append(up)
+		rows, at = patterns[p]
+		for r in range(rows):
+			at = read_row(at)
+			for v in range(VOICES):
+				if row_insts[v]:
+					current[v] = row_insts[v]
+				code = row_notes[v]
+				if code == STOP:
+					last[v] = 0
+				elif code != NOTHING:
+					last[v] = code
+				if current[v] and last[v]:
+					key = current[v] * 128 + last[v]
+					if key not in played:
+						played[key] = [0]
+					if row_effects[v] == 1:
+						for up in (row_amounts[v] >> 4, row_amounts[v] & 15):
+							if up not in played[key]:
+								played[key].append(up)
 	random.seed(1)
 	noises = {}
 
@@ -389,10 +408,20 @@ def play():
 	loops = 0
 	extra = spare
 	r = 0
+	notes = row_notes
+	insts = row_insts
+	volumes = row_volumes
+	effects = row_effects
+	amounts = row_amounts
 	while True:
 		pattern = patterns[order[position]]
 		if r >= pattern[0]:
 			r = 0
+		cells_at = pattern[1]
+		k = 0
+		while k < r:
+			cells_at = read_row(cells_at)
+			k = k + 1
 		jump = -1
 		break_row = -1
 		while r < pattern[0]:
@@ -409,21 +438,21 @@ def play():
 					yield quiet
 				display.show(Image.MUSIC_QUAVER)
 				stats[3] = time.ticks_us()
+			cells_at = read_row(cells_at)
 			tick = 0
 			while tick < speed:
 
 				v = 0
 				while v < VOICES:
-					i = r * VOICES + v
-					effect = pattern[4][i]
-					amount = pattern[5][i]
+					effect = effects[v]
+					amount = amounts[v]
 					starts = 0
 					if effect == 15 and amount >> 4 == 13:
 						starts = amount & 15
 					if tick == starts:
-						if pattern[2][i]:
-							instrument[v] = pattern[2][i]
-						code = pattern[1][i]
+						if insts[v]:
+							instrument[v] = insts[v]
+						code = notes[v]
 						if code == STOP:
 							playing[v] = SILENCE
 							at[v] = 0
@@ -433,8 +462,8 @@ def play():
 							sounding[v] = instrument[v]
 							age[v] = 0
 							volume[v] = 64
-						if pattern[3][i] != NO_VOLUME:
-							volume[v] = pattern[3][i]
+						if volumes[v] != NO_VOLUME:
+							volume[v] = volumes[v]
 						if effect == 13:
 							volume[v] = min(amount, 64)
 					if tick == 0:

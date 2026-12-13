@@ -7,8 +7,10 @@ with tabs instead of 4 spaces (1 byte a level instead of 4: Python only needs in
 editors show a tab as wide as 4 spaces). Every line stays where it was (blank where a comment was), so the
 line numbers in error messages still match the explained player.
 
-The tracker page (tracker/) offers the same copy for download, and counts its size in its meter, so this also
-writes it into tracker/board_player.js. And it puts the songs in songs/ into tracker/examples.js, for the page's
+The tracker page (tracker/) puts the player on the board itself (Send to micro:bit, Download .hex), so this also
+writes it into tracker/board_player.js: a SHORTENED copy (our own names made short, spaces that aren't needed
+taken out), so songs made in the page get about twice the room. Every line still stays where it was, so an error
+on the board ("line 240") still points at the same line of the explained player. And it puts the songs in songs/ into tracker/examples.js, for the page's
 Examples menu (a page opened from disk can't read other files, so they go into it as a script).
 
 Usage (from the single/ folder):
@@ -20,8 +22,10 @@ Plain Python 3, nothing to install.
 """
 
 import ast
+import builtins
 import io
 import json
+import keyword
 import os
 import sys
 import tokenize
@@ -37,6 +41,8 @@ EXAMPLES_COPY = os.path.join(HERE, "..", "..", "tracker", "examples.js")
 SONGS = os.path.join(HERE, "..", "songs")
 FIRST_EXAMPLE = "korobeiniki.py"  # the best-known tune (the Tetris theme) goes first in the menu
 FIRST_LINE = "# The player without its comments, made by tools/make_editor_copy.py: read ../main.py for the explanations."
+SHORT_FIRST_LINE = "# Techno:bit player, shortened: read single/player/main.py"
+KEEP = {"LOOPS"}  # names the shortened copy keeps (check_tracker.py sets LOOPS to play the song once)
 
 FILE_SPACE = 20 * 1024  # the micro:bit's file system, as the editor counts it
 CHUNK = 128             # files are stored in 128-byte chunks...
@@ -99,6 +105,93 @@ def with_tabs(text):
     return text
 
 
+def short_names():
+    """Short names, shortest first: a, b, ... z, A ... Z, aa, ab ... (never a Python word or built-in name)."""
+    letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    size = 1
+    while True:
+        for n in range(len(letters) ** size):
+            name = ""
+            for k in range(size):
+                name = letters[n % len(letters)] + name
+                n //= len(letters)
+            if not keyword.iskeyword(name) and not hasattr(builtins, name):
+                yield name
+        size += 1
+
+
+def shorten(text):
+    """The program with our own names made short and the spaces it doesn't need taken out, for the board copy
+    the tracker page uses. Every line stays where it was, so line numbers in errors still match the player.
+    Names that aren't ours stay as they are: Python's words and built-ins, names from modules (audio,
+    display...), anything after a dot (.copyfrom), names given to a function by name (wait=True), and KEEP.
+    Checked: read back, it's the same program, token for token, apart from the names."""
+    tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    keep = set(KEEP)
+    count = {}
+    depth = 0
+    importing = False
+    for n, t in enumerate(tokens):
+        if t.type == tokenize.NAME and t.string in ("import", "from"):
+            importing = True
+        if t.type == tokenize.NEWLINE:
+            importing = False
+        if t.type == tokenize.OP and t.string in "([{":
+            depth += 1
+        if t.type == tokenize.OP and t.string in ")]}":
+            depth -= 1
+        if t.type != tokenize.NAME or keyword.iskeyword(t.string) or hasattr(builtins, t.string):
+            continue
+        before = tokens[n - 1].string if n else ""
+        after = tokens[n + 1].string if n + 1 < len(tokens) else ""
+        if importing or before == "." or (depth and after == "=" and before in "(,"):
+            keep.add(t.string)
+        count[t.string] = count.get(t.string, 0) + 1
+    # Our names, the most used first, so they get the shortest new names. A new name is never one we keep.
+    mine = sorted((name for name in count if name not in keep), key=lambda name: -count[name])
+    fresh = (name for name in short_names() if name not in keep)
+    rename = {name: next(fresh) for name in mine}
+    assert len(set(rename.values())) == len(rename), "two names were given the same short name"
+    lines = text.split("\n")
+    out = [""] * len(lines)
+    statement_start = True
+    previous = None
+    for t in tokens:
+        if t.type in (tokenize.NEWLINE, tokenize.ENDMARKER):
+            statement_start = True
+            continue
+        if t.type in (tokenize.NL, tokenize.COMMENT, tokenize.INDENT, tokenize.DEDENT):
+            continue
+        assert t.start[0] == t.end[0], "a token over several lines: shorten() can't keep the lines"
+        row = t.start[0] - 1
+        word = rename.get(t.string, t.string) if t.type == tokenize.NAME else t.string
+        if not out[row]:
+            # The line's first word: a statement keeps its indent; a line inside brackets needs none.
+            out[row] = (lines[row][:t.start[1]] if statement_start else "") + word
+        else:
+            a, b = out[row][-1], word[0]
+            wordy = lambda c: c.isalnum() or c == "_"
+            if (wordy(a) and (wordy(b) or t.type == tokenize.STRING)) or \
+                    (previous.type == tokenize.OP and t.type == tokenize.OP and a + b in (
+                        "==", "<=", ">=", "!=", "**", "//", "->", "<<", ">>", "+=", "-=", "*=", "/=", "%=",
+                        "&=", "|=", "^=", "@=", ":=")) or (a == "." and b.isdigit()) or (a.isdigit() and b == "."):
+                out[row] += " "
+            out[row] += word
+        statement_start = False
+        previous = t
+    out[0] = SHORT_FIRST_LINE
+    short = "\n".join(out)
+    # The same program: the same tokens in the same order, with the new names.
+    def words(source, names):
+        return [(t.type, names.get(t.string, t.string) if t.type == tokenize.NAME else t.string)
+                for t in tokenize.generate_tokens(io.StringIO(source).readline)
+                if t.type not in (tokenize.NL, tokenize.COMMENT, tokenize.INDENT, tokenize.DEDENT, tokenize.NEWLINE)]
+    assert words(short, {}) == words(text, rename), "the shortened copy isn't the same program"
+    assert len(out) == len(lines)
+    compile(short, "main.py", "exec")
+    return short
+
+
 def chunks(name, data):
     """How many chunks a file takes in the micro:bit's file system."""
     first = CHUNK - (3 + len(name)) - 1
@@ -123,10 +216,11 @@ def make():
 
 
 def tracker_copy(player):
-    """tracker/board_player.js: the board copy of the player, as a piece of JavaScript text for the page."""
-    return ("// The player for the micro:bit, as the tracker page offers it for download. Made by\n"
-            "// single/tools/make_editor_copy.py from single/player/main.py: don't change it here.\n"
-            "const BOARD_PLAYER = " + json.dumps(player.decode("utf-8")) + ";\n").encode("utf-8")
+    """tracker/board_player.js: the board copy of the player, shortened, as a piece of JavaScript text for the page."""
+    return ("// The player for the micro:bit, as the tracker page puts it on the board: shortened (names made short),\n"
+            "// line for line the same as single/player/main.py. Made by single/tools/make_editor_copy.py: don't\n"
+            "// change it here.\n"
+            "const BOARD_PLAYER = " + json.dumps(shorten(player.decode("utf-8"))) + ";\n").encode("utf-8")
 
 
 def examples_copy():
@@ -181,7 +275,8 @@ def main(args):
         print("Wrote player/editor/{} ({:,} bytes)".format(name, size))
     with open(TRACKER_COPY, "wb") as f:
         f.write(tracker_copy(files["main.py"]))
-    print("Wrote tracker/board_player.js (the same player, for the tracker page)")
+    short = len(shorten(files["main.py"].decode("utf-8")).encode("utf-8"))
+    print("Wrote tracker/board_player.js (the same player shortened, for the tracker page: {:,} bytes)".format(short))
     with open(EXAMPLES_COPY, "wb") as f:
         f.write(examples_copy())
     print("Wrote tracker/examples.js (the songs in songs/, for the tracker page's Examples menu)")

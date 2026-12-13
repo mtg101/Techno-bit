@@ -28,9 +28,11 @@ instruments with an editor, sets of instruments, effects explained, play, save a
 its `song.bin` are exactly the player's and the compiler's (`single/tools/check_tracker.py`). Online on GitHub
 Pages (https://mtg101.github.io/Techno-bit/tracker/); opens with Korobeiniki. It puts the song on a micro:bit
 itself: **Send to micro:bit** (WebUSB, pair once) or **Download .hex**, with the micro:bit Foundation's libraries
-(`tracker/lib/`): tried on a board, it works. No amps or speakers (13 Dec). Polish (solo, select/copy/transpose) and a Help guide with hear-it
+(`tracker/lib/`): tried on a board, it works. No amps (13 Dec), but a clip-on speaker on pin 0 for volume: wiring in `single/README.md` (13 Dec). Polish (solo, select/copy/transpose) and a Help guide with hear-it
 buttons (13 Dec). Import of `.mod`/`.xm` files, stage 1: the music (13 Dec). On the board, A pauses and B stops or starts again (13 Dec). Six winter songs in the examples (Christmas,
-Hanukkah, skating), for the CCC course's week 6 (13 Dec). Next (in `PLAN.md`): import
+Hanukkah, skating), for the CCC course's week 6 (13 Dec). A "Show me" guide in the tracker (13 Dec). The
+player keeps patterns packed: 6-7 KB more memory free; the tracker's copy of it is shortened: songs get ~12 KB
+of file space, was ~7 (13 Dec). Next (in `PLAN.md`): import
 stage 2, samples to waves.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
@@ -587,6 +589,46 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **Where the micro:bit's space goes; patterns kept packed (13 Dec).** Kuro: "there's so little space for the
+  tunes on the miucrobits - remind me where all our storage is going?", then "ok ram we're not ok on now i reread
+  your message - now i'm frustrated by both", "yes do both, packed patterns first".
+  - **Files (flash):** 512 KB, but MicroPython v2.1.2 itself is 416 KB (the language, music, speech, radio,
+    audio) and its file area is fixed at 20 KB when it's built (microbit-fs says 20,480). The player takes 13.4
+    KB of it, so a song.bin gets about 6.5 KB. Building our own MicroPython for more isn't worth it.
+  - **Memory (RAM):** about 54 KB free once the player is loaded. Before: Canon used 32 KB (sounds 14 KB,
+    patterns unpacked at 20 bytes a row 9 KB, Python's own overheads the rest).
+  - **The change:** `player/main.py` keeps song.bin as it is (`song_data`); a pattern is now [rows, where its
+    cells start]. `read_row` unpacks one row (4 cells) into five 4-byte arrays just before it plays; a D effect
+    starting a pattern partway steps over the rows before. `draw_sounds` walks the order list with read_row too.
+    The sound is unchanged: check_tracker, all 13 songs the same, sample for sample.
+  - **On the board** (quiet copies), memory used, before -> now: Canon 32,192 -> 26,144; Korobeiniki 29,504 ->
+    24,384; Jingle Bells 31,536 -> 25,056; Deck the Halls 30,992 -> 25,232; Maoz Tzur 33,312 -> 25,904; the rest
+    18-22 KB now. Played Canon right through with the speaker off: frames over 2.5 ms 63 (the old player, the
+    same test: 82), long waits about the same (1,531 / 1,475): unpacking a row each row costs no time to notice.
+  - **The page's meter** now counts sounds + song.bin + 7 KB (Python's overheads, measured: 6-8.3 KB across the
+    11 songs), so it shows about what the board really uses. Fits up to 33 KB (has played), "might not fit" to
+    40 KB.
+  - **`.mpy` tried, and it's out:** mpy-cross 1.18 made `hello.mpy` (51 bytes); on the board it's in the file
+    list, but `import hello` says "no module named 'hello'", and `sys.implementation` has no `mpy` entry: this
+    MicroPython was built without loading `.mpy` files.
+  - **Shortening names instead** (python-minifier 3.4, measured on main.py): 12.9 KB now (no comments, tabs);
+    10.6 KB without renaming; 8.7 KB renaming local names; 6.9 KB renaming all. Asked Kuro which copies.
+  - Kuro: "explain the sends and put thing - also if we do the short names, I assume we can have that generated
+    locally for us if we need to map line numbers?"; told: keeping every line in place needs no map at all (a
+    little less saved than squashing lines together). Kuro: "yep option a works - gives creatives more freadom
+    but still allows devs to work with it": shorten only the tracker's copy (Send, .hex, Save player), lines kept.
+  - `make_editor_copy.py`'s `shorten()`: our own names get one or two letters (the most used the shortest);
+    Python's words and built-ins, module names (audio, display...), anything after a dot, names given by name
+    in a call (wait=True) and LOOPS stay. Spaces it doesn't need come out; a line inside brackets loses its
+    indent. Checked when made: the same tokens in the same order apart from the names, the same number of lines.
+    tracker/board_player.js: 8,416 bytes (was 12,906). The python.microbit.org copy stays readable.
+  - check_tracker.py plays every song with the shortened copy too: all 13 the same, sample for sample.
+  - On the board: the shortened player loads Maoz Tzur with 27,968 bytes free (the readable one 27,456: short
+    names save memory too) and Canon with 27,728; it played Maoz Tzur right through (speaker off), timings like
+    the readable player's. The page's .hex holds it (main.py 8,576 bytes in the file system); with Korobeiniki
+    on, 7,296 bytes are still free: songs get about 11.8 KB, was about 7.3.
+  - Docs: single/README.md, tracker/README.md (to read or change the player, use single/player/), Save
+    player's hover text, CLAUDE.md's layout.
 - **"▶ Show me": a quick guide (13 Dec).** Kuro: "what would be really good is a little animated 'how to make
   a track' guide that shows making a new song, adding a basic drum beat and tune to a track, with what keys are
   pressed, as a quick intro guide". Chosen: a guide that drives the real page (so it can't go out of date), not a
@@ -714,6 +756,19 @@ version."
     Help with all 12 hear-it buttons; the earlier page test still passes; no errors in the page.
 - **No amps or speakers (13 Dec).** Kuro: "no we are not doing amps and speakers". The hardware step (a powered
   speaker or amplifier on pin 0) is off the plan; the built-in speaker is what we have.
+- **A clip-on speaker after all (13 Dec).** Kuro: "the tunes feel quiet on the microbits, compared to when
+  they're just playing a single note in band mode". Why: in the band one note gets the speaker's whole swing (and
+  a band has 4-8 speakers); here four voices share it, so each gets a quarter (`LOUDEST = 31`), and the speaker
+  is already at its limit (the 12 Dec loudness test). Kuro: "ok sounds like i need a speaker", then "i have a BT
+  speaker with aux 3.5mm jack in it - how do i clip this up and test it? And let's diagram this and include in
+  our docs". No code change: `audio.play` sends the sound to pin 0 as well as the built-in speaker
+  (MicroPython's default). The wiring: an aux cable, its plug's tip to pin 0 and its sleeve to GND (ring unused).
+  New: `single/docs/speaker_wiring.svg` (checked by turning it into a PNG in headless Chrome) and the section
+  "A louder speaker" in `single/README.md` (steps, volume down first, what to check if it's silent or buzzes).
+  Tried with Kuro's Bluetooth speaker (13 Dec). Kuro: "it works - sound quality isn't great, bit hissy - but to
+  be fair so it the song in the tracker - and its louder which is the important thing". The hiss is in the sound
+  itself (8-bit samples at 7,812 a second, as the tracker copies exactly), not the wiring; a bigger speaker just
+  lets you hear it.
 - **The page puts the song on a micro:bit (12 Dec).** Kuro: "now we need a direct web download to microbit with
   the tune - for the creatives who just want to make music", then "hey the makecode website just pairs then
   downloads... can't we do that?" and "plus we need a download hex". So two buttons, at the right of the play row

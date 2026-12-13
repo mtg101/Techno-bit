@@ -9,7 +9,9 @@ const $ = id => document.getElementById(id);
 const RATE = Player.RATE;
 const STORE = "technobit-tracker";
 const FILE_SPACE = 20 * 1024, CHUNK = 128, CHUNK_DATA = 126;  // the micro:bit's files, as make_editor_copy.py counts them
-const FITS = 25 * 1024, MIGHT_FIT = 31 * 1024;  // board memory for sounds + patterns: Maoz Tzur's 24.4 KB plays (13 Dec); about 31 KB didn't
+// The board's memory for a song (measured 13 Dec, with the patterns kept packed): its sounds, song.bin, and about
+// 7 KB more that Python needs for them. 33 KB has played; past 40 KB we haven't tried.
+const FITS = 33 * 1024, MIGHT_FIT = 40 * 1024, OVERHEAD = 7 * 1024;
 const two = Song.two;
 
 let song;
@@ -429,15 +431,14 @@ function renderMeter() {
     const playerSize = new TextEncoder().encode(BOARD_PLAYER).length;
     const files = (chunks("main.py", playerSize) + chunks("song.bin", result.bin.length)) * CHUNK;
     const filesPct = Math.round(files * 100 / FILE_SPACE);
-    const rows = Object.values(song.patterns).reduce((a, p) => a + p.length, 0);
-    const memory = Player.soundBytes(result.song) + rows * 20;
+    const memory = Player.soundBytes(result.song) + result.bin.length + OVERHEAD;
     const kb = n => (n / 1024).toFixed(1) + " KB";
     const filesCls = files <= FILE_SPACE ? "ok" : "bad";
     const memCls = memory <= FITS ? "ok" : memory <= MIGHT_FIT ? "warn" : "bad";
     const memText = memory <= FITS ? "fits" : memory <= MIGHT_FIT ? "might not fit: try it on a board" : "too big";
     m.innerHTML = 'song.bin ' + result.bin.length.toLocaleString() + ' bytes · <span class="' + filesCls +
         '" title="The player and song.bin together, of the micro:bit\'s 20 KB of files">files ' + filesPct + '%</span> · ' +
-        '<span class="' + memCls + '" title="Memory the board needs for the sounds and patterns. Maoz Tzur needs 24.4 KB and plays; about 31 KB ran out">memory ' +
+        '<span class="' + memCls + '" title="Memory the board needs for the song: its sounds, its patterns and the rest. Up to 33 KB has played on a board; past 40 KB is likely too much">memory ' +
         kb(memory) + ": " + memText + "</span>";
 }
 

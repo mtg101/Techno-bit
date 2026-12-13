@@ -14,9 +14,9 @@ const FILE_SPACE = 20 * 1024, CHUNK = 128, CHUNK_DATA = 126;  // the micro:bit's
 // the Bells with every screen effect, 13 Dec); 41.1 KB started with 10 KB still free (Canon, every effect).
 const FITS = 38 * 1024, MIGHT_FIT = 44 * 1024, OVERHEAD = 7 * 1024;
 // The OLED screen's memory on the board, for each choice: oled.py loaded and the screen started (measured 13 Dec
-// with Canon; the tracker view's part grows a little with the song).
-const OLED_MEMORY = {"tracker": 11.8, "tracker+flash": 12.2, "bars": 7.9, "bars+flash": 9.1,
-                     "tracker+bars": 15.7, "tracker+bars+flash": 16.6};
+// with Canon, 26.6 KB free with no screen; the tracker view's part grows a little with the song).
+const OLED_MEMORY = {"tracker": 11.6, "tracker+flash": 12.2, "bars": 7.5, "bars+flash": 9.1, "notes": 4.8,
+                     "notes+flash": 6.0, "waves": 4.9, "waves+flash": 6.1, "scope": 5.2, "scope+flash": 6.3};
 const OLED_STORE = "technobit-oled";
 const two = Song.two;
 
@@ -646,7 +646,8 @@ function playFrom(from) {
     src.connect(gain).connect(c.destination);
     src.start(when, offset / RATE);
     Object.assign(play, {src, start: when - offset / RATE, rows: out.rows, total: out.samples.length,
-                         heights: out.heights});
+                         samples: out.samples, heights: out.heights, notes: out.notes, louds: out.louds,
+                         voiceSounds: out.voiceSounds});
     src.onended = () => { if (play && play.src === src) stopPlayback(); };
 }
 
@@ -1064,6 +1065,9 @@ function showPhone(s) {
     $("phoneby").textContent = s.by ? "by " + s.by : "";
     $("phonemsg").textContent = s.message.join(" ");
     $("phone").hidden = false;
+    // The rest of the page goes away meanwhile: the tracker is wider than a phone, and the phone's browser would
+    // make the page that wide, with the song's page cut off at the side.
+    document.body.classList.add("phonemode");
 }
 
 async function sendLink() {
@@ -1085,7 +1089,7 @@ async function sendLink() {
 // --- The OLED screen (optional) ---
 // A little screen on the micro:bit (pins 19 and 20) can show the song as it plays: single/player/oled.py does it
 // on the board. Which effects, if any, is a setting of this page (kept in the browser, not in the song). Only the
-// effects picked go on the board: board_oled.js has a ready-made shortened oled.py for each choice. The pretend
+// effect picked goes on the board: board_oled.js has a ready-made shortened oled.py for each choice. The pretend
 // screen here is drawn by oled.js, a copy of oled.py's drawing (single/tools/check_oled.py checks they match).
 
 const oled = {fx: "", flash: false, track: 4};
@@ -1123,7 +1127,7 @@ function oledFile() {
 }
 
 function makeOled(s) {
-    return oled.fx ? Oled.make(s, oled.fx.split("+"), oled.flash ? oled.track : 0) : null;
+    return oled.fx ? Oled.make(s, oled.fx, oled.flash ? oled.track : 0) : null;
 }
 
 // While the song plays: what the board's screen would do at this moment (sample "at", in this row).
@@ -1131,8 +1135,10 @@ function followOled(at, row) {
     const screen = play.screen;
     if (!screen) return;
     const ms = performance.now();
-    const effect = screen.effects[screen.effect];
+    const effect = screen.effect;
     const number = play.song.order[row.position];
+    const frames = play.heights.length / 4;
+    const frame = Math.max(1, Math.min(Math.floor(at / 32), frames - 1)), f = frame * 4;   // the frame playing now
     if (play.rowsSeen !== play.oledRow) {   // a new row
         play.oledRow = play.rowsSeen;
         if (screen.flashTrack) {
@@ -1144,11 +1150,17 @@ function followOled(at, row) {
             screen.tracker(number, row.row);
         }
     }
-    if (effect === "bars" && ms - play.barsAt >= screen.BARS_EVERY) {
+    const every = {bars: screen.BARS_EVERY, notes: screen.NOTES_EVERY}[effect] || screen.PICTURE_EVERY;
+    if (effect !== "tracker" && ms - play.barsAt >= every) {
         play.barsAt = ms;
-        const f = Math.min(Math.floor(at / 32), play.heights.length / 4 - 1) * 4;
         screen.place(row.position, number);
-        screen.bars(play.heights.subarray(f, f + 4));
+        if (effect === "bars") screen.bars(play.heights.subarray(f, f + 4));
+        else if (effect === "notes") screen.notes(play.notes.subarray(f, f + 4));
+        else if (effect === "waves") {
+            screen.waves(play.voiceSounds.slice(f, f + 4), Array.from(play.louds.subarray(f, f + 4), n => n / 4096));
+        } else if (effect === "scope") {
+            screen.scope(play.samples.subarray(f * 8 - 32, f * 8), play.samples.subarray(f * 8, f * 8 + 32));
+        }
     }
     if (screen.flashTrack && ms - play.fadeAt >= screen.FLASH_EVERY) {
         play.fadeAt = ms;
@@ -1166,7 +1178,7 @@ function drawOledStill() {
     const screen = makeOled(s);
     const number = s.order[view.pos];
     screen.place(view.pos, number);
-    if (screen.effects[0] === "tracker" && s.patterns[number]) screen.tracker(number, Math.min(view.row, s.patterns[number].length - 1));
+    if (screen.effect === "tracker" && s.patterns[number]) screen.tracker(number, Math.min(view.row, s.patterns[number].length - 1));
     paintOled(screen);
 }
 
@@ -1644,12 +1656,6 @@ function setUp() {
     $("oledfx").onchange = saveOled;
     $("oledflash").onchange = saveOled;
     $("oledtrack").onchange = saveOled;
-    $("oled").onclick = () => {   // the logo, on the board: the next effect
-        if (play && play.screen && play.screen.effects.length > 1) {
-            play.screen.next();
-            play.oledRow = -1;
-        }
-    };
     $("share").onclick = openShare;
     $("shareclose").onclick = () => $("sharebox").close();
     $("sharecopy").onclick = () => copyLink(shareLink, "Link copied: paste it into an email or message.");
@@ -1660,6 +1666,7 @@ function setUp() {
         stopPlayback();
         phoneDismissed = true;
         $("phone").hidden = true;
+        document.body.classList.remove("phonemode");
         history.replaceState(null, "", location.pathname + location.search);
     };
     window.addEventListener("hashchange", openLink);   // a song link pasted into this tab's address

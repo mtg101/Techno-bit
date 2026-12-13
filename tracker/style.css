@@ -31,7 +31,7 @@ body {
     flex-direction: column;
 }
 
-header, #transport {
+header, #songinfo, #transport {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -77,7 +77,7 @@ main {
 #left { border-right: 1px solid var(--line); }
 #right { border-left: 1px solid var(--line); }
 #left label, #right label { display: block; margin: 6px 0; }
-#oled { display: block; width: 192px; height: 96px; image-rendering: pixelated; background: #000; border: 3px solid #111; border-radius: 3px; cursor: pointer; }
+#oled { display: block; width: 192px; height: 96px; image-rendering: pixelated; background: #000; border: 3px solid #111; border-radius: 3px; }
 #oledon[hidden] { display: none; }
 .buttons { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
 
@@ -276,6 +276,8 @@ button.helpbtn { border-color: var(--inst); color: var(--inst); }
     background: var(--bg); padding: 24px; font-size: 18px; text-align: center;
 }
 #phone[hidden] { display: none; }
+body.phonemode > :not(#phone) { display: none !important; }
+#phone { box-sizing: border-box; }
 #phone .phonename { color: var(--inst); margin: 0; }
 #phone h1 { font-size: 30px; margin: 16px 0 4px; }
 #phone .hint { font-size: 16px; }

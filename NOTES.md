@@ -38,7 +38,8 @@ screen showing the song (optional, 13 Dec): `single/player/oled.py`, drawn betwe
 view, level bars, a beat flash, the logo switching; only the effects picked go on the board (six ready-made
 shortened copies); the tracker has an OLED option with a pretend screen that draws the same dots
 (`tools/check_oled.py`). **Share…** takes a song home: the
-whole song inside a link, shown as a QR code for a phone (13 Dec). Next: Kuro checks it all.
+whole song inside a link, shown as a QR code for a phone (13 Dec). Five OLED effects, one at a time: tracker view, bars, notes, waves,
+scope (13 Dec). Next: Kuro checks it all.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -594,6 +595,37 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **OLED: three more effects, one effect at a time; the tracker's header in two rows; the phone page fits (13 Dec).**
+  Kuro: "yes but - let's limit it to one effect at a time on the board - simplifies things".
+  - **One effect a board:** `oled.py` has `EFFECT = "tracker"` (tracker, bars, notes, waves or scope); the logo
+    switching is gone. The beat flash stays an extra on top of any effect. 10 ready-made copies (each effect, with
+    and without the flash), 4.3-6.0 KB. Found and fixed: the full `oled.py` ran every effect's drawing in `step()`
+    (the copies only worked because the others were cut out): each now checks it's the EFFECT.
+  - **Notes:** a heart-monitor sweep: every 30 ms one new column (a dot for each track's note, the song's lowest
+    note at the bottom, highest at the top) and 3 blank columns ahead of it; only those 4 columns are sent (25 bytes,
+    the screen's own "these columns, these pages" window), so it costs almost nothing to send.
+  - **Waves:** 4 windows of 30 columns: the first 30 samples of each track's sound (4 ms), scaled by its volume,
+    joined up as lines. **Scope:** the frame just made for the speaker and the one before (64 samples); it starts
+    where the sound first rises through the middle (a trigger), 32 samples at 4 columns each. Both redraw the 6 blue
+    pages (768 bytes) at most every 40 ms.
+  - **The player** now shares `voice_sound` (each voice's sound) and `now[4]` (the frame just made): one list item
+    a frame. check_tracker: all songs the same sound.
+  - **Memory** (Canon, the page's files; 26.6 KB free with no screen): notes 4.8 KB (+flash 6.0), waves 4.9 (6.1),
+    scope 5.2 (6.3), bars 7.5, tracker 11.6. **On the board, silent, Canon right through** (expected 57.6 s): notes
+    57.6 s, scope 57.8, waves+flash 58.2: no errors (the tracker view was 58.3-58.4).
+  - **The page:** Shows: off / tracker view / level bars / notes / waves / scope. player.js also records each
+    voice's note, loudness (out of 4096: voice_level is exactly that / 4096) and sound every frame, for the pretend
+    screen. `check_oled.py` rewritten: per song (noise swapped for triangle, both sides), what the player shares
+    each frame is the same in player.js; oled.js draws the same pages as oled.py for every effect, each side from
+    its own run of the song; all 10 board copies draw what the full oled.py draws. All same; a deliberately broken
+    waves and scope drawing are caught. Headless page test: each effect draws while playing, the meter counts each.
+  - **The header** (Kuro: "the top menu row wraps on any reasonable size window - let's split it up - move the
+    title/trak info below the gile/help stuff"): Title, By, bpm and speed have their own row; at 1280 wide the top
+    row fits.
+  - **The phone page** (Kuro: "qr share basically works: bit fiddly with the huge qr but to be expected, but the
+    phone page is too wide"): the tracker underneath made the phone's page as wide as the tracker; now it's hidden
+    while the phone page shows (the page is 390 wide on a 390 screen in the emulator).
+- **OLED checked on Kuro's screen (13 Dec):** "the oled stuff works on my hardware - so move onto the other fx".
 - **Share: taking a song home with a QR code (13 Dec).** Kuro: "If a student makes a cool song, they need to be
   able to save it and take it home". Talked through: Pastebin (Kuro: "13+ is an issue"); the song inside a link
   (too long to write down: Kuro wants "a url that can be written down or shown in a QR code"); a save button on a

@@ -100,19 +100,23 @@ yellow for its top strip and blue below. Wire it to the micro:bit through an edg
 Only pins 19 and 20 work: MicroPython on the micro:bit uses them for I2C and ignores others.
 
 **What it shows:** the song's title, and where it is (its place in the order list and the pattern) in the yellow
-strip, and one of these effects below:
+strip, and one of these effects below (one at a time):
 
 - **Tracker view:** 6 rows of the pattern, the playing row lit up, scrolling as it plays.
 - **Level bars:** a bar for each track, jumping with how loud it is, with a peak dot that falls slowly.
-- With both, **touch the logo** to switch between them.
+- **Notes:** each track's note as a dot, high notes high, drawn across the screen like a heart monitor: the tune
+  draws its own shape (runs, chords, the bass line).
+- **Waves:** each track's wave as it is right now, in 4 windows: square, triangle, saw and noise look different,
+  and you can see the volume and the duty change. Each window shows 4 ms, so a high note fits more waves in.
+- **Scope:** the sound going to the speaker, all 4 tracks mixed, as an oscilloscope shows it.
 - **Beat flash** (on or off): the screen lights up bright on each note of one track (the drums, usually), and
   fades back.
 
-**Putting it on:** in the [tracker](../tracker/), pick the effects under **OLED screen** (left). **Send to
+**Putting it on:** in the [tracker](../tracker/), pick the effect under **OLED screen** (left). **Send to
 micro:bit** and **Download .hex** then put the screen's program, `oled.py`, on the board with the song; **Save
-player** saves it beside `main.py`. Only the effects picked go on, because files are tight: the tracker view
-takes about 5.5 KB of the 20 KB, everything about 7 KB, so a song gets about 4.5-6 KB instead of 12. The meter
-counts it, and the memory too (8-17 KB). The page's pretend screen shows what the board's will.
+player** saves it beside `main.py`. Only the effect picked goes on, because files are tight: it takes 4.3-6 KB
+of the 20 KB, so a song gets about 6-7 KB instead of 12. The meter counts it, and the memory too (5-12 KB: the
+tracker view needs the most, as it keeps every note's letters ready). The page's pretend screen shows what the board's will.
 
 **How it works:** [player/oled.py](player/oled.py) is the screen's program, fully explained. The sound comes
 first: `main.py` plays the song with `audio.play(..., wait=False)`, so MicroPython stops whatever else is
@@ -120,7 +124,8 @@ running to make each sound frame. In the time left, `main.py`'s loop calls the s
 small thing each time: draws a picture, or sends 32 bytes of one (a whole picture is 1 KB, about 25 ms to send:
 too long to send in one go). Only the parts that changed are sent. A board test found this leaves the sound
 alone, and in listening tests Kuro heard no difference. `oled.py` is too big for the board with its
-explanations, so `tools/make_editor_copy.py` makes shortened copies, one for each choice of effects, for the
+explanations, so `tools/make_editor_copy.py` makes shortened copies, one for each effect (with and without
+the flash), for the
 tracker (`tracker/board_oled.js`); `tools/check_oled.py` checks the tracker's pretend screen draws exactly the
 same dots. The letters are the classic "glcdfont", from Tinkertanker's
 [OLED extension for MakeCode](https://github.com/tinkertanker/pxt-oled-ssd1306) (MIT licence).

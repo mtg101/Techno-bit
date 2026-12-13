@@ -12,10 +12,6 @@
   <h1>Techno:bit tracker</h1>
   <button id="helpbtn" class="helpbtn" title="How the tracker works: rows, tracks, patterns, notes, instruments and effects, with sounds to hear">? Help</button>
   <button id="tourbtn" class="helpbtn" title="A quick guide: watch a little song being made, key by key (your song comes back after)">▶ Show me</button>
-  <label title="The song's name: it names the files you save">Title <input id="title" size="13" placeholder="My song"></label>
-  <label title="Who made it">By <input id="by" size="8" placeholder="you"></label>
-  <label title="Beats a minute: with speed, how fast rows go (a row lasts speed x 2.5 / bpm seconds)">bpm <input id="bpm" type="number" min="32" max="255"></label>
-  <label title="Ticks a row: envelopes and effects move once a tick. More ticks = slower rows">speed <input id="speed" type="number" min="1" max="31"></label>
   <span class="gap"></span>
   <button id="new" title="Start a new song">New</button>
   <button id="open" title="Open a song.py">Open…</button>
@@ -28,6 +24,13 @@
   <button id="saveplayer" title="Save the player (main.py) for the micro:bit: shortened to leave room for songs (to read it, see single/player/main.py)">Save player</button>
   <button id="share" title="Take the song home: a QR code for a phone's camera. The whole song is in the link: nothing is uploaded">Share…</button>
 </header>
+
+<div id="songinfo">
+  <label title="The song's name: it names the files you save">Title <input id="title" size="28" placeholder="My song"></label>
+  <label title="Who made it">By <input id="by" size="28" placeholder="you"></label>
+  <label title="Beats a minute: with speed, how fast rows go (a row lasts speed x 2.5 / bpm seconds)">bpm <input id="bpm" type="number" min="32" max="255"></label>
+  <label title="Ticks a row: envelopes and effects move once a tick. More ticks = slower rows">speed <input id="speed" type="number" min="1" max="31"></label>
+</div>
 
 <div id="transport">
   <button id="playsong" title="Play the whole song (Shift+Space: from the cursor)">▶ Song</button>
@@ -62,17 +65,19 @@
 
     <h2>OLED screen</h2>
     <p class="hint">An extra for a micro:bit with a little screen plugged in (see Help): what it shows as the song plays.</p>
-    <label title="What the screen shows. Off: nothing extra goes on the micro:bit. Each effect takes some of the micro:bit's files and memory (the meter at the top counts it)">Shows
+    <label title="What the screen shows: the tracker view (the pattern scrolling), level bars (how loud each track is), notes (each track's note, drawn across like a heart monitor), waves (each track's wave shape) or scope (the sound going to the speaker). Off: nothing extra goes on the micro:bit. Each effect takes some of the micro:bit's files and memory (the meter at the top counts it)">Shows
       <select id="oledfx">
         <option value="">off</option>
         <option value="tracker">tracker view</option>
         <option value="bars">level bars</option>
-        <option value="tracker+bars">both (touch the logo)</option>
+        <option value="notes">notes</option>
+        <option value="waves">waves</option>
+        <option value="scope">scope</option>
       </select>
     </label>
     <div id="oledon">
       <label title="The screen lights up bright on each note of this track (the drums, usually), and fades back"><input type="checkbox" id="oledflash"> Beat flash on track <select id="oledtrack"><option>1</option><option>2</option><option>3</option><option selected>4</option></select></label>
-      <canvas id="oled" width="128" height="64" title="The screen as the micro:bit would show it, as the song plays. With both effects, click it to switch (on the micro:bit: touch the logo)"></canvas>
+      <canvas id="oled" width="128" height="64" title="The screen as the micro:bit would show it, as the song plays"></canvas>
     </div>
   </section>
 
@@ -349,8 +354,8 @@
   <h3>An OLED screen</h3>
   <p>A micro:bit with a little screen plugged in (a 128x64 SSD1306: SCL to pin 19, SDA to pin 20) can show the song
   as it plays. Under <b>OLED screen</b> (left), pick what it shows: the pattern scrolling past, a bar for each
-  track jumping with how loud it is, or both (touch the logo to switch); the beat flash lights it up on each note
-  of one track. Send or download, and the screen's program goes on with the song. It takes room the song could
+  track jumping with how loud it is, each track's note drawn across the screen, each track's wave, or the sound
+  going to the speaker (a scope). The beat flash lights it up on each note of one track. Send or download, and the screen's program goes on with the song. It takes room the song could
   use, so it's off unless you pick it. The pretend screen shows what the real one will.</p>
 </dialog>
 

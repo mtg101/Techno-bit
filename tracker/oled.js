@@ -5,10 +5,13 @@
 // checks the two draw exactly the same dots.) Only the drawing is copied: on the board the pictures go to the
 // screen a piece at a time between sound frames; here they're drawn straight onto a canvas.
 //
-//   const screen = Oled.make(song, effects, flashTrack)  effects: ["tracker"], ["bars"] or both; flashTrack 0-4
+//   const screen = Oled.make(song, effect, flashTrack)  effect: tracker, bars, notes, waves or scope; flashTrack 0-4
 //   screen.place(position, pattern)    the yellow strip's second line
 //   screen.tracker(pattern, row)       the tracker view, with this row playing
 //   screen.bars(heights)               the bars, from each voice's height now (0-48, as the player records them)
+//   screen.notes(codes)                the notes' next column, from each voice's note code now
+//   screen.waves(samples, levels)      each voice's wave: its sound's samples, and how loud (0-1)
+//   screen.scope(before, latest)       the scope, from the last two frames for the speaker (32 samples each)
 //   screen.beat(code) / screen.fade()  the beat flash: a row's note on the flash track; fading, every 15 ms
 //   screen.pages                       8 pages of 128 bytes: one byte is 8 dots, the top dot its lowest bit
 //   screen.bright                      the brightness (0-255)
@@ -17,7 +20,7 @@
 
 const Oled = (function () {
     const WIDTH = 128, PAGES = 8;
-    const FALL = 3, BARS_EVERY = 30;
+    const FALL = 3, BARS_EVERY = 30, NOTES_EVERY = 30, PICTURE_EVERY = 40;
     const DIM = 0x20, FADE = 24, FLASH_EVERY = 15, USUAL = 0xCF;
     const STOP = 97;
     const NOTE_NAMES = "C-C#D-D#E-F-F#G-G#A-A#B-";
@@ -81,15 +84,32 @@ const Oled = (function () {
         return page;
     }
 
-    function make(song, effects, flashTrack) {
+    // The song's lowest and highest note codes (the notes effect fits them to the screen's height).
+    function noteRange(song) {
+        let low = 255, high = 0;
+        for (const rows of Object.values(song.patterns)) {
+            for (const row of rows) {
+                for (const cell of row) {
+                    if (cell && cell[0] && cell[0] !== STOP) {
+                        low = Math.min(low, cell[0]);
+                        high = Math.max(high, cell[0]);
+                    }
+                }
+            }
+        }
+        return low <= high ? [low, high] : [49, 49];
+    }
+
+    function make(song, effect, flashTrack) {
         const blank = new Uint8Array(WIDTH);
         const screen = {
             pages: Array.from({length: PAGES}, () => new Uint8Array(WIDTH)),
-            effects, effect: 0, flashTrack,
+            effect, flashTrack,
             bright: flashTrack ? DIM : USUAL,
-            height: [0, 0, 0, 0], peak: [0, 0, 0, 0],
-            BARS_EVERY, FLASH_EVERY,
+            height: [0, 0, 0, 0], peak: [0, 0, 0, 0], x: 0,
+            BARS_EVERY, NOTES_EVERY, PICTURE_EVERY, FLASH_EVERY,
         };
+        const [low, high] = noteRange(song);
         const title = Array.from(song.title).slice(0, 21).join("");
         screen.pages[0] = line(title, Math.floor((WIDTH - Array.from(title).length * 6) / 2), false);
 
@@ -125,9 +145,67 @@ const Oled = (function () {
             }
         };
 
-        screen.next = function () {   // touching the logo: the next effect, on a fresh blue part
-            screen.effect = (screen.effect + 1) % effects.length;
-            for (let p = 2; p < PAGES; p++) screen.pages[p] = blank;
+        screen.notes = function (codes) {
+            // A new column at x (a dot for each voice's note), then 3 blank ones: only these change.
+            const spread = Math.max(1, high - low);
+            const column = [0, 0, 0, 0, 0, 0];
+            for (let v = 0; v < 4; v++) {
+                if (!codes[v]) continue;
+                const y = Math.max(0, Math.min(47, 47 - Math.floor((codes[v] - low) * 47 / spread)));
+                column[y >> 3] |= 1 << (y & 7);
+            }
+            for (let p = 0; p < 6; p++) {
+                const page = new Uint8Array(screen.pages[2 + p]);
+                page.set([column[p], 0, 0, 0], screen.x);
+                screen.pages[2 + p] = page;
+            }
+            screen.x = screen.x < WIDTH - 4 ? screen.x + 1 : 0;
+        };
+
+        // Drawing lines: light column x from height a to b (0 = the top of the blue part, 47 the bottom).
+        let canvas;
+        function span(x, a, b) {
+            if (a > b) [a, b] = [b, a];
+            for (let p = a >> 3; p <= b >> 3; p++) {
+                const top = p * 8;
+                const lo = a > top ? a - top : 0, hi = b < top + 7 ? b - top : 7;
+                canvas[p][x] |= (0xFF << lo) & (0xFF >> (7 - hi));
+            }
+        }
+
+        screen.waves = function (samples, levels) {
+            canvas = Array.from({length: 6}, () => new Uint8Array(WIDTH));
+            for (let v = 0; v < 4; v++) {
+                let last = -1;
+                for (let i = 0; i < 30; i++) {
+                    const y = 23 - Math.trunc((samples[v][i] - 128) * levels[v] * 23 / 31);
+                    span(v * 32 + 1 + i, last < 0 ? y : last, y);
+                    last = y;
+                }
+            }
+            for (let p = 0; p < 6; p++) screen.pages[2 + p] = canvas[p];
+        };
+
+        screen.scope = function (before, latest) {
+            let start = 0;
+            for (let i = 0; i < 31; i++) {
+                if (before[i] < 128 && 128 <= before[i + 1]) { start = i; break; }
+            }
+            const ys = [];
+            for (let j = 0; j < 33; j++) {
+                const k = start + j;
+                const s = k < 32 ? before[k] : latest[k - 32];
+                ys.push(Math.floor((255 - s) * 47 / 255));
+            }
+            canvas = Array.from({length: 6}, () => new Uint8Array(WIDTH));
+            let last = ys[0];
+            for (let x = 0; x < WIDTH; x++) {
+                const j = x >> 2, f = x & 3;
+                const y = Math.floor((ys[j] * (4 - f) + ys[j + 1] * f) / 4);
+                span(x, last, y);
+                last = y;
+            }
+            for (let p = 0; p < 6; p++) screen.pages[2 + p] = canvas[p];
         };
 
         screen.beat = function (code) {

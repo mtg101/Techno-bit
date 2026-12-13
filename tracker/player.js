@@ -8,8 +8,11 @@
 //     samples: a Uint8Array, 128 = silence, as the speaker gets them
 //     rows: [{at, position, row}]: the sample where each row starts (for the cursor)
 //     sounds: how many bytes of sound the board would draw for this song (for the memory meter)
-//     heights: each voice's bar for the pretend OLED screen, 4 a frame: 0-48, as oled.py works it out from
-//              main.py's voice_note and voice_level (0 when the voice has no note)
+//     for the pretend OLED screen, 4 a frame (one for each voice), what main.py shares with oled.py:
+//     heights: each voice's bar, 0-48, as oled.py works it out from voice_note and voice_level (0: no note)
+//     notes:   each voice's note code (voice_note; 0: none)
+//     louds:   how loud each voice is, out of 4096 (voice_level is this / 4096, exactly)
+//     voiceSounds: the sound each voice is playing (voice_sound): its samples ([0] of a sound)
 //   options: {position, row}: start here (the voices' instruments are picked up from before it);
 //            {loops}: stop after going round the song this many times (1 if not given)
 //            {mute}: [true/false for each track]: a muted track is silent (the page's mute buttons)
@@ -214,7 +217,7 @@ const Player = (function () {
         const out = new Uint8Array(MOST_SAMPLES);
         const rowsAt = [];
         let frames = 0;
-        const heights = new Uint8Array(Math.ceil(MOST_SAMPLES / FRAME) * VOICES);
+        const heights = [], notes = [], louds = [], soundsPlayed = [];
 
         let framePays = song.bpm * 128;
         let speed = song.speed;
@@ -339,7 +342,10 @@ const Player = (function () {
                         }
                         out.set(mix, clock);
                         for (let v = 0; v < VOICES; v++) {
-                            heights[frames * VOICES + v] = note[v] ? Math.min(48, Math.trunc(scale[v] * 48)) : 0;
+                            heights.push(note[v] ? Math.min(48, Math.trunc(scale[v] * 48)) : 0);
+                            notes.push(note[v]);
+                            louds.push(Math.round(scale[v] * 4096));
+                            soundsPlayed.push(playing[v][0]);
                         }
                         clock = clock + FRAME;
                         frames++;
@@ -366,7 +372,8 @@ const Player = (function () {
 
         function finish() {
             return {samples: out.slice(0, clock), rows: rowsAt, sounds: drawn.bytes, rate: RATE,
-                    heights: heights.slice(0, frames * VOICES)};
+                    heights: Uint8Array.from(heights), notes: Uint8Array.from(notes),
+                    louds: Uint16Array.from(louds), voiceSounds: soundsPlayed};
         }
     }
 

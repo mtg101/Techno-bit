@@ -43,8 +43,8 @@ first (1, 2... the others, in the menu's order).
 - **The meter** (top right): how big the compiled song is, how much of the micro:bit's file space the player and
   song take (and the OLED screen's program, if it's on), and whether the board has the memory to play it.
 - **OLED screen** (left, below the order list): for a micro:bit with a little screen plugged in. Pick what it
-  shows (the tracker view, level bars, or both) and the beat flash; the pretend screen shows what the board's will
-  as the song plays (click it to switch, as touching the logo does on the board). It's a setting of the page, kept
+  shows (the tracker view, level bars, notes, waves or scope) and the beat flash; the pretend screen shows what
+  the board's will as the song plays. It's a setting of the page, kept
   in the browser, not part of the song. Wiring: [single/README.md](../single/README.md#an-oled-screen-optional).
 - **Send to micro:bit** and **Download .hex** (top right): put the song on a micro:bit (below).
 - **Share…** (top): take the song home with a phone (below).

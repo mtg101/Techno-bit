@@ -131,6 +131,9 @@ def pretend_modules(played):
         def copyfrom(self, source):
             self.d[:] = bytes(source)[:32]
 
+        def __getitem__(self, i):  # a sample (oled.py's scope reads them)
+            return self.d[i]
+
         def __iadd__(self, other):  # adding frames: each sample, kept within 0-255
             for i in range(32):
                 self.d[i] = max(0, min(255, self.d[i] + other.d[i] - 128))

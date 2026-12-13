@@ -379,11 +379,12 @@ STOPPED = Image.SQUARE  # the stop sign: a square
 again = False  # set by play() when B is pressed while paused: start the song again from the beginning
 
 # What's playing, for anything that wants to show it (oled.py, if it's there): the order list position, its
-# pattern, the row, and a count of rows started (it changes when a new row starts); and each voice's note code
-# (0: none) and how loud it is (0 to 1).
-now = [0, 0, 0, 0]
+# pattern, the row, a count of rows started (it changes when a new row starts), and the frame just made for the
+# speaker; and each voice's note code (0: none), how loud it is (0 to 1), and the sound it's playing.
+now = [0, 0, 0, 0, None]
 voice_note = [0] * VOICES
 voice_level = [0.0] * VOICES
+voice_sound = [SILENCE] * VOICES
 
 # Measured while playing: frames made, longest time making one, longest wait between the speaker's
 # asks, when it last asked, frames that took over SLOW to make, waits over LONG_WAIT.
@@ -406,7 +407,7 @@ def play():
     owed = 0
     flip = 0
     clock = 0                     # samples played since the song began: the song clock
-    playing = [SILENCE] * VOICES  # what each voice is playing
+    playing = voice_sound         # what each voice is playing (shared too)
     at = [0] * VOICES             # where each voice reads next
     instrument = [0] * VOICES     # each voice's last instrument
     volume = [64] * VOICES        # each voice's volume, 0-64
@@ -420,6 +421,7 @@ def play():
     for v in range(VOICES):
         note[v] = 0
         scale[v] = 1.0
+        playing[v] = SILENCE
     extra = spare  # our own name for the spare frame: "extra *= ..." below would hide "spare" otherwise
     r = 0                         # the row to start the next pattern at
     notes = row_notes             # this row's cells, unpacked by read_row (our own short names for them)
@@ -584,6 +586,7 @@ def play():
                     stats[1] = max(stats[1], made)
                     if made > SLOW:
                         stats[4] = stats[4] + 1
+                    now[4] = out
                     yield out
             if jump >= 0 or break_row >= 0:
                 break  # a B or D effect: this pattern ends after this row
@@ -635,7 +638,7 @@ print("Free memory (bytes): " + str(gc.mem_free()))
 # sounds it's in pieces, and a big request might not be found.
 screen = None
 if oled:
-    screen = oled.start(song, patterns, song_data, now, voice_note, voice_level)
+    screen = oled.start(song, patterns, song_data, now, voice_note, voice_level, voice_sound, outs)
     gc.collect()
 
 

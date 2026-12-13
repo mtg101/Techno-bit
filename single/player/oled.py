@@ -6,14 +6,19 @@
 #
 # The screen: the two-colour kind is yellow for its top 16 rows and blue below.
 #   - The yellow strip: the song's title, and where the song is: its place in the order list and the pattern.
-#   - The blue part, one of these EFFECTS (touch the logo for the next one):
+#   - The blue part: one EFFECT:
 #       tracker   6 rows of the pattern with the playing row lit up, scrolling as it plays
 #       bars      a bar for each track, jumping with how loud it is, with a peak dot that falls slowly
+#       notes     each track's note as a dot, high notes high, drawn across the screen like a heart monitor:
+#                 the tune draws its own shape (runs, chords, the bass line)
+#       waves     each track's wave as it is now, in 4 windows: square, triangle, saw and noise look different,
+#                 and the window shows 4 ms of it (a high note fits more of its waves in), as loud as it is
+#       scope     the sound going to the speaker, all 4 tracks mixed, as an oscilloscope shows it
 #   - The BEAT FLASH (if it's on): the screen lights up bright on each note of one track (the drums, usually),
 #     and fades back.
-# Only the effects picked go on the board, to save space: lines between "# [bars]" and "# [end]" are only for
+# Only the effect picked goes on the board, to save space: lines between "# [bars]" and "# [end]" are only for
 # the bars, and so on ("# [tracker flash]": for either). tools/make_editor_copy.py cuts out the rest, sets the
-# EFFECTS line, and shortens what's left, for the tracker page to put on a board.
+# EFFECT line, and shortens what's left, for the tracker page to put on a board.
 #
 # The sound comes first. main.py plays the song with audio.play(..., wait=False): the speaker asks for each
 # sound frame when it needs one, and MicroPython stops whatever this file is doing to make it. main.py's own
@@ -24,12 +29,12 @@
 # The screen's dots come in 8 PAGES, each 8 rows of dots tall and 128 columns wide: one byte is one column of
 # 8 dots in a page, the top dot in its lowest bit. Pages 0 and 1 are the yellow strip, pages 2 to 7 the blue.
 
-from microbit import i2c, pin19, pin20, pin_logo
+from microbit import i2c, pin19, pin20
 import time
 
-EFFECTS = ("tracker", "bars")  # the effects, in the order the logo goes through them: the first one starts
+EFFECT = "tracker"   # what the blue part shows: tracker, bars, notes, waves or scope (see above)
 # [flash]
-FLASH_TRACK = 4                # the beat flash: bright on each note of this track (1-4)
+FLASH_TRACK = 4      # the beat flash: bright on each note of this track (1-4)
 # [end]
 
 WIDTH = 128
@@ -39,6 +44,12 @@ GIVE_UP = 20         # sends that fail one after another before the screen is le
 # [bars]
 BARS_EVERY = 30      # ms between pictures of the bars
 FALL = 3             # how far (dots) a bar falls back each picture, when its track gets quieter
+# [end]
+# [notes]
+NOTES_EVERY = 30     # ms between columns of the notes: across the screen in about 4 seconds
+# [end]
+# [waves scope]
+PICTURE_EVERY = 40   # ms between pictures of the waves or the scope (at most: sending one takes about 50)
 # [end]
 # [flash]
 DIM = 0x20           # with the beat flash on: the screen's brightness between beats (0-255; 0xCF is usual)
@@ -83,7 +94,10 @@ DIGITS = ([LETTERS[(48 - 32 + d) * 6:(48 - 32 + d) * 6 + 6] for d in range(10)],
           [LIT_LETTERS[(48 - 32 + d) * 6:(48 - 32 + d) * 6 + 6] for d in range(10)])
 NOTE_NAMES = "C-C#D-D#E-F-F#G-G#A-A#B-"
 # [end]
-# [tracker flash]
+# [waves scope]
+BLANK_PAGE = b"\x40" + b"\x00" * WIDTH  # a blue page with nothing on it, to draw on
+# [end]
+# [tracker flash notes]
 
 # How main.py's song.bin packs a cell (see docs/song_format.md): a byte of flags, then the parts it has.
 HAS_NOTE = 1
@@ -109,7 +123,7 @@ SET_UP = bytes((0x00,         # 0x00 first: "commands follow"
                 0xAF))        # screen on
 
 
-def start(song, patterns, song_data, now, voice_note, voice_level):
+def start(song, patterns, song_data, now, voice_note, voice_level, voice_sound, outs):
     # Called by main.py before the song starts. Returns the screen, or None if no screen answers (then the
     # song plays without one).
     try:
@@ -119,20 +133,30 @@ def start(song, patterns, song_data, now, voice_note, voice_level):
         return None
     for address in (0x3C, 0x3D):  # the two addresses these screens use
         if address in found:
-            return Screen(address, song, patterns, song_data, now, voice_note, voice_level)
+            return Screen(address, song, patterns, song_data, now, voice_note, voice_level, voice_sound, outs)
     print("No screen found (oled.py is here, but no screen answered): playing without one")
     return None
 
 
 class Screen:
-    def __init__(self, address, song, patterns, song_data, now, voice_note, voice_level):
+    def __init__(self, address, song, patterns, song_data, now, voice_note, voice_level, voice_sound, outs):
         self.address = address
         self.song = song
         self.patterns = patterns
         self.data = song_data
         self.now = now
+        # [bars notes]
         self.voice_note = voice_note
+        # [end]
+        # [bars waves]
         self.voice_level = voice_level
+        # [end]
+        # [waves]
+        self.voice_sound = voice_sound
+        # [end]
+        # [scope]
+        self.outs = outs
+        # [end]
         # The picture: one bytearray a page, a 0x40 first ("dots follow") and then its 128 columns, so a
         # whole page goes in one send. A piece from the middle of a page needs a 0x40 just before it: send()
         # puts one there for a moment. Drawing a page makes a new bytearray for it (see line()).
@@ -147,7 +171,6 @@ class Screen:
         self.set_up = False
         self.misses = 0                # sends in a row that failed
         self.place_seen = -1           # the order list position shown in the yellow strip
-        self.effect = 0                # which of EFFECTS is showing
         # [tracker flash]
         self.rows_of = -1              # the pattern whose rows' places are in self.row_starts
         self.rows = 0                  # how many rows it has
@@ -163,17 +186,31 @@ class Screen:
         self.next_rows = [-1] * 6
         self.next_pages = [None] * 6
         # [end]
-        # [logo]
-        self.touched = False           # the logo, last time it was looked at
-        self.logo_at = 0               # when (ms) the logo was last looked at
+        # [bars notes waves scope]
+        self.drawn_at = 0              # when (ms) the last picture was drawn
         # [end]
         # [bars]
-        self.bars_at = 0               # when (ms) the bars were last drawn
         self.height = [0] * 4          # each bar's height and peak dot (dots, 0-48)
         self.peak = [0] * 4
         self.bar_bytes = [-1] * 24     # each bar's byte in each blue page, as last drawn (6 pages x 4 bars)
         self.bar_pieces = {}           # a bar's 28 columns, for each byte it can be (see make_pieces())
         self.bar_parts = [b"\x40", b"\x00\x00", b"", b"\x00" * 4, b"", b"\x00" * 4, b"", b"\x00" * 4, b"", b"\x00\x00"]
+        # [end]
+        # [notes]
+        self.low = 49                  # the song's lowest and highest notes (see make_pieces())
+        self.high = 49
+        self.x = 0                     # the column the next notes go in
+        self.column = [0] * 6          # its byte in each blue page
+        # The columns x to x+3, blue pages only: the new column, then 3 blank ones (the gap that moves ahead).
+        self.window_command = bytearray((0x00, 0x21, 0, 3, 0x22, 2, 7))
+        self.window = bytearray(1 + 6 * 4)  # 0x40, then each page's 4 columns
+        self.window[0] = 0x40
+        # [end]
+        # [waves scope]
+        self.canvas = [None] * 6       # the blue pages of the picture being drawn
+        # [end]
+        # [scope]
+        self.ys = [0] * 33             # the scope's 33 samples, as heights
         # [end]
         # [flash]
         self.beat_seen = -1            # now[3] when the beat flash last looked at a row
@@ -307,31 +344,46 @@ class Screen:
         # The pieces pictures are made of, all made now, before the song plays. Made while it plays, they'd land
         # in the gaps between the player's own short-lived bits, and stay there, leaving the free memory in
         # pieces too small to use (a MemoryError, with plenty free).
+        # [tracker notes]
+        # Every note the song plays: a look through all its patterns. The tracker view draws each one, plain and
+        # lit; the notes find the lowest and highest, to fit the song's notes to the screen's height.
+        data = self.data
+        low = 255
+        high = 0
+        for number in self.patterns:
+            rows, at = self.patterns[number]
+            for r in range(rows):
+                for v in range(4):
+                    flags = data[at]
+                    if flags & HAS_NOTE:
+                        code = data[at + 1]
+                        # [tracker]
+                        self.word(code, 0)
+                        self.word(code, 1)
+                        # [end]
+                        if code != STOP:
+                            low = min(low, code)
+                            high = max(high, code)
+                    at = at + 1 + (flags & 1) + (flags >> 1 & 1) + (flags >> 2 & 1) + (flags >> 3 & 1) * 2
         # [tracker]
-        if "tracker" in EFFECTS:
-            # Every note the song plays, plain and lit: a look through all its patterns.
-            data = self.data
-            for number in self.patterns:
-                rows, at = self.patterns[number]
-                for r in range(rows):
-                    for v in range(4):
-                        flags = data[at]
-                        if flags & HAS_NOTE:
-                            self.word(data[at + 1], 0)
-                            self.word(data[at + 1], 1)
-                        at = at + 1 + (flags & 1) + (flags >> 1 & 1) + (flags >> 2 & 1) + (flags >> 3 & 1) * 2
-            self.word(0, 0)
-            self.word(0, 1)
+        self.word(0, 0)
+        self.word(0, 1)
+        # [end]
+        # [notes]
+        if low <= high:
+            self.low = low
+            self.high = high
+        # [end]
         # [end]
         # [bars]
-        if "bars" in EFFECTS:
-            # Every byte a bar can be: k dots filled from the bottom, maybe with a peak dot above them.
-            for k in range(9):
-                fill = (0xFF << (8 - k)) & 0xFF
-                self.bar_piece(fill)
-                for dot in range(8 - k):
-                    self.bar_piece(fill | (1 << dot))
+        # Every byte a bar can be: k dots filled from the bottom, maybe with a peak dot above them.
+        for k in range(9):
+            fill = (0xFF << (8 - k)) & 0xFF
+            self.bar_piece(fill)
+            for dot in range(8 - k):
+                self.bar_piece(fill | (1 << dot))
         # [end]
+        pass  # (the waves and the scope have no pieces to make: this keeps the function whole without the rest)
 
     # [bars]
     def bar_piece(self, byte):
@@ -455,17 +507,103 @@ class Screen:
                 self.put(2 + p, bytearray(b"".join(parts)))
     # [end]
 
-    # [logo]
-    def show_effect(self, n):
-        # Change to effect n: a fresh blue part, drawn by the new effect.
-        self.effect = n
-        for p in range(2, PAGES):
-            self.put(p, self.blank)
-        for k in range(6):
-            self.kept_rows[k] = -1
-        for k in range(24):
-            self.bar_bytes[k] = 0
-        self.row_seen = -1
+    # [notes]
+    def draw_notes(self):
+        # The notes: one new column, a dot for each track's note at its height (the song's lowest note at the
+        # bottom, its highest at the top), then a gap of 3 blank columns ahead of it, wiping what was there.
+        # Only those 4 columns are sent, straight away (25 bytes): the rest of the picture stays on the screen.
+        column = self.column
+        for p in range(6):
+            column[p] = 0
+        notes = self.voice_note
+        spread = max(1, self.high - self.low)
+        for v in range(4):
+            code = notes[v]
+            if code:
+                y = 47 - (code - self.low) * 47 // spread
+                y = 0 if y < 0 else 47 if y > 47 else y
+                column[y >> 3] = column[y >> 3] | (1 << (y & 7))
+        window = self.window
+        for p in range(6):
+            window[1 + p * 4] = column[p]
+        x = self.x
+        command = self.window_command
+        command[2] = x
+        command[3] = x + 3
+        if self.write(command) and self.write(window):
+            self.x = x + 1 if x < WIDTH - 4 else 0
+    # [end]
+
+    # [waves scope]
+    def new_canvas(self):
+        # Fresh blue pages to draw on.
+        for p in range(6):
+            self.canvas[p] = bytearray(BLANK_PAGE)
+
+    def span(self, x, a, b):
+        # Light the dots in column x from height a to height b (0 = the top of the blue part, 47 the bottom):
+        # a line from one point of a wave to the next, so steep parts stay joined up.
+        if a > b:
+            a, b = b, a
+        p = a >> 3
+        while p <= b >> 3:
+            top = p * 8
+            low = a - top if a > top else 0
+            high = b - top if b < top + 7 else 7
+            page = self.canvas[p]
+            page[x + 1] = page[x + 1] | ((0xFF << low) & (0xFF >> (7 - high)))
+            p = p + 1
+
+    def show_canvas(self):
+        for p in range(6):
+            self.put(2 + p, self.canvas[p])
+    # [end]
+
+    # [waves]
+    def draw_waves(self):
+        # Each track's wave: the first 30 samples of the sound it's playing (4 ms), as loud as it's playing, in
+        # a window 30 columns wide. The middle of a window is silence; a quiet track's wave is flatter.
+        self.new_canvas()
+        for v in range(4):
+            samples = self.voice_sound[v][0]
+            level = self.voice_level[v]
+            last = -1
+            for i in range(30):
+                y = 23 - int((samples[i] - 128) * level * 23 / 31)
+                self.span(v * 32 + 1 + i, y if last < 0 else last, y)
+                last = y
+        self.show_canvas()
+    # [end]
+
+    # [scope]
+    def draw_scope(self):
+        # The sound going to the speaker: the frame just made (32 samples, 4 ms) and the one before it. Like an
+        # oscilloscope's trigger, the picture starts where the sound rises through the middle (the first time
+        # it does), so a steady note stays still. 32 samples from there, 4 columns each, joined up.
+        latest = self.now[4]
+        if latest is None:
+            return
+        outs = self.outs
+        before = outs[0] if latest is outs[1] else outs[1]
+        start = 0
+        for i in range(31):
+            if before[i] < 128 <= before[i + 1]:
+                start = i
+                break
+        ys = self.ys
+        for j in range(33):
+            k = start + j
+            s = before[k] if k < 32 else latest[k - 32]
+            ys[j] = (255 - s) * 47 // 255  # 0-255 as a height: 255 at the top, 0 at the bottom
+        self.new_canvas()
+        last = ys[0]
+        for x in range(WIDTH):
+            j = x >> 2
+            f = x & 3
+            y = (ys[j] * (4 - f) + ys[j + 1] * f) // 4  # between two samples: part way from one to the next
+            self.span(x, last, y)
+            last = y
+        self.show_canvas()
     # [end]
 
     # --- Each step ---
@@ -476,15 +614,6 @@ class Screen:
             time.sleep_ms(20)  # the screen stopped answering: leave it, and let the song play on
             return
         ms = time.ticks_ms()
-        # [logo]
-        if time.ticks_diff(ms, self.logo_at) > 50:
-            # The logo: a new touch shows the next effect.
-            self.logo_at = ms
-            touched = pin_logo.is_touched()
-            if touched and not self.touched:
-                self.show_effect((self.effect + 1) % len(EFFECTS))
-            self.touched = touched
-        # [end]
         # [flash]
         if self.flash(ms):
             return
@@ -492,10 +621,10 @@ class Screen:
         if self.sending >= 0 or any(self.changed):
             self.send()
             return
-        # The last picture is all sent: the next one, if it's time.
-        effect = EFFECTS[self.effect]
+        # The last picture is all sent: the next one, if it's time. (Each effect checks it's the one picked: in
+        # this full file they're all here; in the board's copies only the one picked is left.)
         # [tracker]
-        if effect == "tracker" and self.now[3] != self.row_seen:
+        if EFFECT == "tracker" and self.now[3] != self.row_seen:
             # A new row: the tracker view moves on. (In a fast song, rows that come while a picture is still
             # being sent are skipped: the screen shows the newest row it can.)
             self.row_seen = self.now[3]
@@ -504,10 +633,31 @@ class Screen:
             return
         # [end]
         # [bars]
-        if effect == "bars" and time.ticks_diff(ms, self.bars_at) >= BARS_EVERY:
-            self.bars_at = ms
+        if EFFECT == "bars" and time.ticks_diff(ms, self.drawn_at) >= BARS_EVERY:
+            self.drawn_at = ms
             self.draw_place()
             self.draw_bars()
+            return
+        # [end]
+        # [notes]
+        if EFFECT == "notes" and time.ticks_diff(ms, self.drawn_at) >= NOTES_EVERY:
+            self.drawn_at = ms
+            self.draw_place()
+            self.draw_notes()
+            return
+        # [end]
+        # [waves]
+        if EFFECT == "waves" and time.ticks_diff(ms, self.drawn_at) >= PICTURE_EVERY:
+            self.drawn_at = ms
+            self.draw_place()
+            self.draw_waves()
+            return
+        # [end]
+        # [scope]
+        if EFFECT == "scope" and time.ticks_diff(ms, self.drawn_at) >= PICTURE_EVERY:
+            self.drawn_at = ms
+            self.draw_place()
+            self.draw_scope()
             return
         # [end]
         time.sleep_ms(1)  # nothing to do: wait a moment

@@ -381,9 +381,10 @@ again = False
 
 
 
-now = [0, 0, 0, 0]
+now = [0, 0, 0, 0, None]
 voice_note = [0] * VOICES
 voice_level = [0.0] * VOICES
+voice_sound = [SILENCE] * VOICES
 
 
 
@@ -406,7 +407,7 @@ def play():
 	owed = 0
 	flip = 0
 	clock = 0
-	playing = [SILENCE] * VOICES
+	playing = voice_sound
 	at = [0] * VOICES
 	instrument = [0] * VOICES
 	volume = [64] * VOICES
@@ -420,6 +421,7 @@ def play():
 	for v in range(VOICES):
 		note[v] = 0
 		scale[v] = 1.0
+		playing[v] = SILENCE
 	extra = spare
 	r = 0
 	notes = row_notes
@@ -584,6 +586,7 @@ def play():
 					stats[1] = max(stats[1], made)
 					if made > SLOW:
 						stats[4] = stats[4] + 1
+					now[4] = out
 					yield out
 			if jump >= 0 or break_row >= 0:
 				break
@@ -635,7 +638,7 @@ print("Free memory (bytes): " + str(gc.mem_free()))
 
 screen = None
 if oled:
-	screen = oled.start(song, patterns, song_data, now, voice_note, voice_level)
+	screen = oled.start(song, patterns, song_data, now, voice_note, voice_level, voice_sound, outs)
 	gc.collect()
 
 

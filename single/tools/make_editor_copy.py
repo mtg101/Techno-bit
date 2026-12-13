@@ -44,11 +44,11 @@ FIRST_EXAMPLE = "korobeiniki.py"  # the best-known tune (the Tetris theme) goes 
 FIRST_LINE = "# The player without its comments, made by tools/make_editor_copy.py: read ../main.py for the explanations."
 OLED_COPY = os.path.join(HERE, "..", "..", "tracker", "board_oled.js")
 OLED_FIRST_LINE = "# Techno:bit screen, shortened: read single/player/oled.py"
-OLED_KEEP = ("start", "step", "EFFECTS", "FLASH_TRACK")  # main.py calls start and step; the page sets the others
-# The screen's variants: the effects in the blue part (the first one starts; the logo goes through them), each
-# with or without the beat flash. Named as the page names them: "tracker", "bars+flash", "tracker+bars"...
-OLED_VARIANTS = [effects + flash for effects in (("tracker",), ("bars",), ("tracker", "bars"))
-                 for flash in ((), ("flash",))]
+OLED_KEEP = ("start", "step", "EFFECT", "FLASH_TRACK")  # main.py calls start and step; the page sets the others
+# The screen's variants: one effect in the blue part, with or without the beat flash. Named as the page names
+# them: "tracker", "tracker+flash", "bars", ...
+OLED_EFFECTS = ("tracker", "bars", "notes", "waves", "scope")
+OLED_VARIANTS = [(effect,) + flash for effect in OLED_EFFECTS for flash in ((), ("flash",))]
 SHORT_FIRST_LINE = "# Techno:bit player, shortened: read single/player/main.py"
 KEEP = {"LOOPS"}  # names the shortened copy keeps (check_tracker.py sets LOOPS to play the song once)
 
@@ -248,14 +248,12 @@ def make():
 
 
 def oled_variant(text, picked):
-    """oled.py with only the picked effects ("tracker", "bars", "flash"): the lines between "# [names]" and
-    "# [end]" stay only if one of the names was picked ("logo" counts as picked when there are two effects),
-    and the EFFECTS line says which effects there are. Blocks can be inside blocks."""
+    """oled.py with only the picked effect and maybe the flash (("tracker",), ("bars", "flash")...): the lines
+    between "# [names]" and "# [end]" stay only if one of the names was picked, and the EFFECT line says which
+    effect it is. Blocks can be inside blocks."""
     picked = set(picked)
-    effects = tuple(e for e in ("tracker", "bars") if e in picked)
-    assert effects, "a screen needs the tracker view or the bars"
-    if len(effects) > 1:
-        picked.add("logo")
+    effects = [e for e in OLED_EFFECTS if e in picked]
+    assert len(effects) == 1, "a screen has one effect"
     out = []
     stack = []
     for line in text.split("\n"):
@@ -271,9 +269,9 @@ def oled_variant(text, picked):
         out.append(line if all(stack) else "")
     assert not stack, "a # [...] block in oled.py has no # [end]"
     text = "\n".join(out)
-    line = 'EFFECTS = ("tracker", "bars")'
-    assert text.count(line) == 1, "oled.py's EFFECTS line has changed"
-    return text.replace(line, "EFFECTS = (" + ", ".join('"%s"' % e for e in effects) + ("," if len(effects) == 1 else "") + ")")
+    line = 'EFFECT = "tracker"'
+    assert text.count(line) == 1, "oled.py's EFFECT line has changed"
+    return text.replace(line, 'EFFECT = "%s"' % effects[0])
 
 
 def oled_board_copy(picked):

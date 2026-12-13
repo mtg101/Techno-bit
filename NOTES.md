@@ -29,7 +29,8 @@ its `song.bin` are exactly the player's and the compiler's (`single/tools/check_
 Pages (https://mtg101.github.io/Techno-bit/tracker/); opens with Korobeiniki. It puts the song on a micro:bit
 itself: **Send to micro:bit** (WebUSB, pair once) or **Download .hex**, with the micro:bit Foundation's libraries
 (`tracker/lib/`): tried on a board, it works. No amps or speakers (13 Dec). Polish (solo, select/copy/transpose) and a Help guide with hear-it
-buttons (13 Dec). Import of `.mod`/`.xm` files, stage 1: the music (13 Dec). On the board, A pauses and B stops or starts again (13 Dec). Next (in `PLAN.md`): import
+buttons (13 Dec). Import of `.mod`/`.xm` files, stage 1: the music (13 Dec). On the board, A pauses and B stops or starts again (13 Dec). Six winter songs in the examples (Christmas,
+Hanukkah, skating), for the CCC course's week 6 (13 Dec). Next (in `PLAN.md`): import
 stage 2, samples to waves.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
@@ -586,6 +587,39 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **▶ for the song's instruments (13 Dec).** Kuro: "instruments: there needs to be a way to preview/play
+  instruments in the tune (like there is for the sets of instruments)". Each instrument in the list now has a ▶,
+  as in the sets, that plays it on the note the song uses it for most (C-4 if none yet), without picking it.
+  Help and tracker/README.md say so. Tested headless (muted): every instrument has its ▶ and note (Korobeiniki:
+  lead C-5, arpchord A-4, octbass A-2, drums C-4); it plays; no errors.
+- **Winter songs (13 Dec).** Kuro: "I think I'll use this tracker and player as part of the week 6 2026
+  course. Scratch for making winter scenes, plus microbits for winter songs. So let's add a few winter songs to
+  our examples".
+  - Out of copyright, the tunes only, arranged by us: **Jingle Bells** (Pierpont, 1857; C major, bpm 160: verse
+    and chorus, sleigh bells as short noise on the drum track, a bell lead in the chorus), **Deck the Halls**
+    (traditional Welsh; bpm 140: a saw lead, then a harmony a third below), **We Wish You a Merry Christmas**
+    (traditional English; a waltz, 48-row patterns of 4 bars of 12, oom-pah-pah bass), **Carol of the Bells**
+    (Leontovych's *Shchedryk*, 1914, Leontovych died 1921; G minor, 3/4, 48-row patterns: the bell figure over a
+    falling bass G F Eb D, building up, a breakdown an octave up, a drop with arpeggio chords). Only the 1914
+    tune: Wilhousky's English words and arrangement (1936) are still in copyright and not used.
+  - Written with a one-off composing script (not kept: the songs are the master copies). Melodies checked bar by
+    bar for length.
+  - On the board (quiet test copies): free memory after loading Jingle Bells 22,496, Deck the Halls 23,040, We
+    Wish You 28,320, Carol of the Bells 28,112 bytes. check_tracker: all the same.
+  - Docs: single/README.md, tracker/README.md, CLAUDE.md's layout.
+  - Kuro: "good but all xmas/xian - can we find a hannakah song and maybe something else not xian/xmas?". Two
+    more, notes read by a small parser straight from the LilyPond scores in Wikipedia's articles (not from
+    memory): **Maoz Tzur** (the traditional version; an old German folk tune; C major, bpm 132, 20 bars: a bell
+    over arpeggio chords, then with a harmony a third below on the same bell, quieter) and **The Skaters' Waltz**
+    (Waldteufel, 1882, Waltz 1's 16 bars; A major, 3/4, bpm 180, 48-row patterns: the lower line of the score as
+    the tune, its upper notes in bars 12-15 as a harmony; second time a bell an octave up doubled by the lead).
+    Hanukkah, O Hanukkah has no score there (and I Have a Little Dreidel, 1927, is still in copyright).
+  - Maoz Tzur first ran out of memory on the board (9 instruments: a lead, a bell and a harmony each needing
+    their own sounds). Now the bell plays both the tune and the harmony: memory used 33,312, free 20,720 bytes
+    (Canon, the fullest before, 32,192 / 21,856). Played right through on the board with its speaker off
+    (`speaker.off()`, 95 s): no errors. Skaters' Waltz: used 28,752, free 25,280.
+    The page's meter estimates Maoz Tzur at 24.4 KB, over its 24 KB "fits" line: since it plays, the line
+    is now 25 KB (`FITS` in tracker.js).
 - **The board's buttons: A pauses, B stops or starts again (13 Dec).** Kuro, about a song sent from the tracker:
   "it stops when you press b but it also needs a way to start it again - hmm actually want pause too. OK A is
   play / pause, B when paused starts song from beginning."

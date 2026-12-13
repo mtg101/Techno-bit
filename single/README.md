@@ -68,7 +68,23 @@ Five whole songs, each a 64-row track as on the Amiga: 4 channels, 64 rows a pat
   bass.
 - [starfield.py](songs/starfield.py): slow synthwave: saw strings, a saw bass with accents, a breakdown.
 
-Korobeiniki's and Canon's notes come from the band's tunes; the other three are new tunes, written for Techno:bit.
+Six winter songs, for a winter week (out of copyright, the tunes only, arranged for Techno:bit):
+
+- [jingle_bells.py](songs/jingle_bells.py): Jingle Bells (J. L. Pierpont, 1857): sleigh bells on the drum track,
+  arpeggio chords, a bell for the chorus.
+- [deck_the_halls.py](songs/deck_the_halls.py): Deck the Halls (traditional Welsh): a saw lead; the second time
+  round, a harmony a third below the tune.
+- [we_wish_you.py](songs/we_wish_you.py): We Wish You a Merry Christmas (traditional English): a waltz, 3 beats a
+  bar, so its patterns are 48 rows; an oom-pah-pah bass.
+- [carol_of_the_bells.py](songs/carol_of_the_bells.py): Carol of the Bells (Mykola Leontovych's *Shchedryk*,
+  1914): the four-note bell figure goes round while the parts build up over a falling bass; 48-row patterns.
+- [maoz_tzur.py](songs/maoz_tzur.py): Ma'oz Tzur, the Hanukkah song (an old German folk tune; the traditional
+  version, from the score in Wikipedia's article): a bell over arpeggio chords, then with a harmony.
+- [skaters_waltz.py](songs/skaters_waltz.py): The Skaters' Waltz (Emile Waldteufel, 1882; its famous first tune,
+  from the score in Wikipedia's article): a waltz in 48-row patterns, skates swishing on the drum track.
+
+Korobeiniki's and Canon's notes come from the band's tunes; Neon Grid, Pixel Quest and Starfield are new tunes,
+written for Techno:bit.
 Each song has its compiled `.bin` beside it, and each fits on the board. All of them are in the tracker's
 **Examples** menu ([the tracker](../tracker/README.md)).
 

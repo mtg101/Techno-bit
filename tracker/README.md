@@ -10,8 +10,9 @@ install. Or open [index.html](index.html) from a copy of this project: it works 
 is kept in the browser between visits, but save it as a file too. The first time you open the page (or if the song
 kept is still empty), it opens Korobeiniki, ready to play: press **▶ Song**. **New** starts an empty song.
 
-**Examples** (top of the page) opens a song to play and take apart: five 64-row tracks in old-school styles
-(Korobeiniki, Canon, Neon Grid, Pixel Quest, Starfield). They're the songs in [single/songs/](../single/songs/). A link can open one: `index.html?example=0` opens the
+**Examples** (top of the page) opens a song to play and take apart: eleven tracks in old-school styles
+(Korobeiniki, Canon, Neon Grid, Pixel Quest, Starfield, and six winter songs: Jingle Bells, Deck the Halls, We
+Wish You a Merry Christmas, Carol of the Bells, Maoz Tzur, The Skaters' Waltz). They're the songs in [single/songs/](../single/songs/). A link can open one: `index.html?example=0` opens the
 first (1, 2... the others, in the menu's order).
 
 ## What's on the page
@@ -28,7 +29,8 @@ first (1, 2... the others, in the menu's order).
   octave (with nothing selected: the note at the cursor).
 - **The order list** (left): which pattern plays when. Repeat a pattern, make a new one, copy one.
 - **The instruments** (right): pick one to change it: its wave (square, triangle, saw, noise, or one you draw)
-  and its envelopes (volume, pitch and duty, one number a tick). The note buttons play it.
+  and its envelopes (volume, pitch and duty, one number a tick). The note buttons play it, and each one's ▶ in
+  the list plays it on the note the song uses it for most (so a drum sounds like a drum, a bass like a bass).
 - **Sets of instruments** (right, below): ready-made drum kits, melody and bass sounds, the band's sounds and
   game sounds. Try them, add one or the whole set.
 - **Play**: the whole song, the pattern (round and round), or from the cursor. The sound is the micro:bit's:

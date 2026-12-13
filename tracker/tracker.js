@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 const RATE = Player.RATE;
 const STORE = "technobit-tracker";
 const FILE_SPACE = 20 * 1024, CHUNK = 128, CHUNK_DATA = 126;  // the micro:bit's files, as make_editor_copy.py counts them
-const FITS = 24 * 1024, MIGHT_FIT = 31 * 1024;  // board memory for sounds + patterns: Korobeiniki's 23 KB plays; about 31 KB didn't
+const FITS = 25 * 1024, MIGHT_FIT = 31 * 1024;  // board memory for sounds + patterns: Maoz Tzur's 24.4 KB plays (13 Dec); about 31 KB didn't
 const two = Song.two;
 
 let song;
@@ -278,7 +278,14 @@ function renderInstruments() {
     ul.innerHTML = "";
     for (const n of instNumbers()) {
         const li = document.createElement("li");
-        li.textContent = two(n) + " " + song.instruments[n].name;
+        const name = document.createElement("span");
+        name.textContent = two(n) + " " + song.instruments[n].name;
+        const code = usualNote(n);
+        const t = document.createElement("button");
+        t.textContent = "▶";
+        t.title = "Hear it (" + Song.noteName(code) + ", the note the song plays it on most)";
+        t.onclick = e => { e.stopPropagation(); previewInstrument(song.instruments[n], code); };
+        li.append(name, t);
         if (n === view.inst) li.className = "on";
         li.title = "Click to pick it: new notes use it, and the editor below changes it";
         li.onclick = () => { view.inst = n; renderInstruments(); renderEditor(); };
@@ -286,6 +293,19 @@ function renderInstruments() {
     }
     const on = ul.querySelector(".on");
     if (on) on.scrollIntoView({block: "nearest"});
+}
+
+// The note an instrument is played on most in the song (C-4 if no note uses it yet): what its ▶ plays,
+// so a drum sounds like a drum and a bass like a bass.
+function usualNote(n) {
+    const count = {};
+    for (const p of Object.values(song.patterns))
+        for (const row of p)
+            for (const c of row)
+                if (c && c[1] === n && c[0] >= 1 && c[0] <= 96) count[c[0]] = (count[c[0]] || 0) + 1;
+    let best = Song.noteCode("C-4"), most = 0;
+    for (const code in count) if (count[code] > most) { most = count[code]; best = Number(code); }
+    return best;
 }
 
 function renderEditor() {
@@ -416,7 +436,7 @@ function renderMeter() {
     const memText = memory <= FITS ? "fits" : memory <= MIGHT_FIT ? "might not fit: try it on a board" : "too big";
     m.innerHTML = 'song.bin ' + result.bin.length.toLocaleString() + ' bytes · <span class="' + filesCls +
         '" title="The player and song.bin together, of the micro:bit\'s 20 KB of files">files ' + filesPct + '%</span> · ' +
-        '<span class="' + memCls + '" title="Memory the board needs for the sounds and patterns. Korobeiniki needs 23 KB and plays; about 31 KB ran out">memory ' +
+        '<span class="' + memCls + '" title="Memory the board needs for the sounds and patterns. Maoz Tzur needs 24.4 KB and plays; about 31 KB ran out">memory ' +
         kb(memory) + ": " + memText + "</span>";
 }
 

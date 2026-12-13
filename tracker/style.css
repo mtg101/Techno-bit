@@ -98,8 +98,8 @@ main {
 #order li:hover, #instruments li:hover { background: #262a34; }
 #order li.on, #instruments li.on { background: var(--cursor); color: white; }
 #order li.playing { outline: 1px solid var(--fx); }
-#setlist li span { flex: 1; }
-#setlist button { padding: 0 6px; }
+#setlist li span, #instruments li span { flex: 1; }
+#setlist button, #instruments button { padding: 0 6px; }
 
 #centre {
     display: flex;

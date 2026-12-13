@@ -45,8 +45,10 @@ single/                    the single-board version (one board, MicroPython; the
   tools/band_to_song.py      a band tune's tracks 1-4 -> songs/<name>.py, the band's sounds as instruments
   tools/check_tracker.py     checks tracker/ still matches compile_song.py and main.py exactly (needs Node.js)
   tools/check_import.py      checks tracker/import.js: the band's .xm files and test .mod/.xm files (needs Node.js)
-  songs/                     whole songs, each with its .bin, all 64-row old-school tracks: korobeiniki and canon
-                             (arranged from the band's notes), neon_grid, pixel_quest, starfield (new tunes); the tracker's
+  songs/                     whole songs, each with its .bin, old-school tracks: korobeiniki and canon (arranged from
+                             the band's notes), neon_grid, pixel_quest, starfield (new tunes), and six winter songs
+                             (jingle_bells, deck_the_halls, we_wish_you, carol_of_the_bells, maoz_tzur,
+                             skaters_waltz; the 3/4 ones have 48-row patterns); the tracker's
                              Examples menu (tracker/examples.js, made by make_editor_copy.py: run it after changing them)
 tracker/                   the tracker web page for writing single-board songs (index.html: open it in a browser):
                              song.js = compile_song.py in JavaScript, player.js = main.py's sound in JavaScript,

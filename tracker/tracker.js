@@ -13,8 +13,11 @@ const FITS = 24 * 1024, MIGHT_FIT = 31 * 1024;  // board memory for sounds + pat
 const two = Song.two;
 
 let song;
-const view = {pos: 0, row: 0, track: 0, field: 0, octave: 4, step: 1, inst: 1, typed: 0};
+// The cursor (position in the order list, row, track, field), the keyboard's octave and step, the instrument new
+// notes use, and the selected block (sel: from row r0, track v0 to row r1, track v1; null when nothing is selected).
+const view = {pos: 0, row: 0, track: 0, field: 0, octave: 4, step: 1, inst: 1, typed: 0, sel: null};
 const mute = [false, false, false, false];
+const solo = [false, false, false, false];
 let undoStack = [], redoStack = [];
 let clipboard = null;
 
@@ -153,18 +156,35 @@ function renderOrder() {
     if (on) on.scrollIntoView({block: "nearest"});
 }
 
+// Which tracks are silent: with any track on solo, only the solo tracks play; otherwise the muted ones are silent.
+function silentTracks() {
+    const anySolo = solo.some(Boolean);
+    return [0, 1, 2, 3].map(v => anySolo ? !solo[v] : mute[v]);
+}
+
 function renderTracks() {
     const div = $("tracks");
     div.innerHTML = "";
+    const silent = silentTracks();
     for (let v = 0; v < 4; v++) {
         const t = document.createElement("div");
-        t.innerHTML = "<span>Track " + (v + 1) + "</span>";
-        const b = document.createElement("button");
-        b.textContent = mute[v] ? "muted" : "mute";
-        b.className = mute[v] ? "muted" : "";
-        b.title = "Mute or unmute this track (from the next time you press play)";
-        b.onclick = () => { mute[v] = !mute[v]; renderTracks(); $("grid").focus(); };
-        t.appendChild(b);
+        const name = document.createElement("span");
+        name.textContent = "Track " + (v + 1);
+        name.title = "Track " + (v + 1) + ": plays one sound at a time. The 4 tracks play together";
+        if (silent[v]) name.className = "silent";
+        const m = document.createElement("button");
+        m.textContent = "M";
+        m.className = mute[v] ? "muted" : "";
+        m.title = "Mute: silence this track. Click again to hear it";
+        m.onclick = () => { mute[v] = !mute[v]; renderTracks(); remix(); };
+        const s = document.createElement("button");
+        s.textContent = "S";
+        s.className = solo[v] ? "solo" : "";
+        s.title = "Solo: hear only this track (and any other on solo). Click again to hear them all";
+        s.onclick = () => { solo[v] = !solo[v]; renderTracks(); remix(); };
+        const buttons = document.createElement("span");
+        buttons.append(m, s);
+        t.append(name, buttons);
         div.appendChild(t);
     }
 }
@@ -197,6 +217,44 @@ function renderGrid() {
     }
     $("grid").innerHTML = html.join("");
     if (play && play.lastRow >= 0) markPlaying(play.rows[play.lastRow]);
+    markSel();
+    markCursor();
+}
+
+// The selected block as rows top..bottom and tracks left..right, or null. A selection belongs to one pattern.
+function selBox() {
+    const s = view.sel;
+    if (!s || s.pos !== view.pos) return null;
+    const last = pattern().length - 1;
+    return {top: Math.min(s.r0, s.r1, last), bottom: Math.min(Math.max(s.r0, s.r1), last),
+            left: Math.min(s.v0, s.v1), right: Math.max(s.v0, s.v1)};
+}
+
+function describeBox(b) {
+    return "rows " + b.top + "-" + b.bottom + ", " +
+        (b.left === b.right ? "track " + (b.left + 1) : "tracks " + (b.left + 1) + "-" + (b.right + 1));
+}
+
+function markSel() {
+    const grid = $("grid");
+    grid.querySelectorAll(".c.sel").forEach(c => c.classList.remove("sel"));
+    const b = selBox();
+    if (!b) return;
+    for (let r = b.top; r <= b.bottom; r++) {
+        const cells = grid.children[r].querySelectorAll(".c");
+        for (let v = b.left; v <= b.right; v++) cells[v].classList.add("sel");
+    }
+}
+
+// Stretch the selection from where it started (or from the cursor) to row r, track v; the cursor goes there.
+function select(r, v) {
+    if (!selBox()) view.sel = {pos: view.pos, r0: view.row, v0: view.track};
+    view.sel.r1 = r;
+    view.sel.v1 = v;
+    view.row = r;
+    view.track = v;
+    view.typed = 0;
+    markSel();
     markCursor();
 }
 
@@ -389,6 +447,65 @@ const EFFECTS = [
     ["1xx 2xx 3xx", "Pitch slides", "not played yet: the board ignores them for now"],
 ];
 
+// --- Little songs for Help's "hear it" buttons ---
+// Each is a list of rows, a row a list of cells (track 1, 2...). A cell: [note, instrument, volume, effect].
+// Instruments: 1 lead, 2 piano, 3 kick, 4 hat, 5 bass, all from the sets.
+const cellOf = (note, inst, vol, fx) => [Song.noteCode(note), inst || 0, vol === undefined ? null : vol, fx || null];
+const fxOnly = fx => [0, 0, null, fx];
+const SCALE = ["C-4", "D-4", "E-4", "F-4", "G-4", "A-4", "B-4", "C-5"];
+const rowsOf = (n, fn) => Array.from({length: n}, (_, r) => fn(r));
+const DEMOS = {
+    // Effects (the key is the effect's code in EFFECTS)
+    "0xy": () => rowsOf(24, r => [r === 0 ? cellOf("C-4", 1, undefined, "047") : r === 12 ? cellOf("A-3", 1, undefined, "037") :
+                                  fxOnly(r < 12 ? "047" : "037")]),
+    "Axy": () => rowsOf(32, r => [r === 0 ? cellOf("C-4", 1, 64) : r === 16 ? cellOf("C-4", 1, 0) : fxOnly(r < 16 ? "A01" : "A10")]),
+    "Cxx": () => rowsOf(16, r => [r % 4 === 0 ? cellOf("C-4", 1, undefined, ["", "C30", "C18", "C08"][r / 4]) : null]),
+    "ECx": () => rowsOf(32, r => [r % 2 === 0 ? cellOf(SCALE[(r / 2) % 8], 1, undefined, r >= 16 ? "EC2" : "") : null]),
+    "EDx": () => rowsOf(32, r => [r % 8 === 0 ? cellOf("C-4", 3) : null,
+                                  r % 2 === 0 ? cellOf("C-4", 4, undefined, r >= 16 && r % 4 === 2 ? "ED3" : "") : null]),
+    "Fxx": () => rowsOf(32, r => [r % 2 === 0 ? cellOf(SCALE[(r / 2) % 8], 1, undefined, r === 16 ? "F03" : "") : null]),
+    // Help's other buttons
+    scale: () => rowsOf(16, r => [r % 2 === 0 ? cellOf(SCALE[r / 2], 1) : null]),
+    four: () => rowsOf(32, r => [
+        r % 4 === 0 ? cellOf(["E-4", "G-4", "A-4", "G-4", "E-4", "D-4", "C-4", "D-4"][r / 4], 1) : null,
+        r === 0 ? cellOf("C-3", 5) : r === 16 ? cellOf("A-2", 5) : null,
+        r % 8 === 0 ? cellOf("C-4", 3) : null,
+        r % 2 === 0 ? cellOf("C-4", 4) : null,
+    ]),
+};
+
+function demoSong(rows) {
+    const named = (set, name) => setInstruments(set).find(inst => inst.name === name);
+    const p = emptyPattern(rows.length);
+    rows.forEach((cells, r) => cells.forEach((c, v) => { if (c) p[r][v] = c; }));
+    return {title: "", by: "", message: [], bpm: 150, speed: 6, restart: 0, order: [0], patterns: {0: p},
+            instruments: {1: named(SETS[2], "lead"), 2: named(SETS[2], "piano"), 3: named(SETS[0], "kick"),
+                          4: named(SETS[0], "hat"), 5: setInstruments(SETS[3])[0]}};
+}
+
+function playDemo(name) {
+    stopPlayback();
+    playLittle(demoSong(DEMOS[name]()));
+}
+
+// The effects table (under Keys and effects, and in Help), with a ▶ for each effect there's a demo of.
+function fillEffects(table) {
+    for (const [code, name, what] of EFFECTS) {
+        const tr = table.insertRow();
+        tr.insertCell().textContent = code;
+        tr.insertCell().textContent = name + ": " + what;
+        const td = tr.insertCell();
+        if (DEMOS[code]) {
+            const b = document.createElement("button");
+            b.textContent = "▶";
+            b.className = "hear";
+            b.title = "Hear it";
+            b.onclick = () => playDemo(code);
+            td.appendChild(b);
+        }
+    }
+}
+
 function explainEffect(fx) {
     const k = fx[0], xy = parseInt(fx.slice(1), 16), x = xy >> 4, y = xy & 15;
     switch (k) {
@@ -411,6 +528,12 @@ function explainEffect(fx) {
 function describeCursor() {
     const s = $("status");
     s.className = "";
+    const b = selBox();
+    if (b) {
+        s.textContent = "Selected " + describeBox(b) + ": Ctrl+C copy · Ctrl+X cut · Delete clear · " +
+            "Ctrl+↑/↓ a semitone up/down, Ctrl+Shift+↑/↓ an octave · Esc unselect";
+        return;
+    }
     const cell = pattern()[view.row][view.track] || [0, 0, null, null];
     const where = "Pattern " + two(patNum()) + ", row " + view.row + ", track " + (view.track + 1) + ": ";
     let text;
@@ -463,26 +586,50 @@ function startPlayback(mode) {
         return;
     }
     let s = result.song;
-    const options = {mute: mute.slice()};
+    const options = {};
     if (mode === "pattern") s = Object.assign({}, s, {order: [patNum()], restart: 0});
     if (mode === "here") {
         options.position = view.pos;
         options.row = view.row;
     }
-    const out = Player.render(s, options);
-    if (!out.samples.length) return;
+    play = {song: s, options, mode, lastRow: -1};
+    playFrom(null);
+    if (play) requestAnimationFrame(followPlay);
+}
+
+// Make the sound (with the tracks muted or on solo as they are now) and start it. `from(when)` says how many samples
+// in to start, given the moment it will start (making the sound takes a moment, so that's worked out after).
+function playFrom(from) {
+    const out = Player.render(play.song, Object.assign({mute: silentTracks()}, play.options));
+    if (!out.samples.length) { play = null; return; }
     const c = ctx();
+    const when = c.currentTime + 0.05;
+    const offset = from ? from(when, out.samples.length) : 0;
+    if (offset === null) return;
     const src = c.createBufferSource();
     src.buffer = toBuffer(out.samples);
-    src.loop = mode === "pattern";
+    src.loop = play.mode === "pattern";
     const gain = c.createGain();
     gain.gain.value = 0.8;
     src.connect(gain).connect(c.destination);
-    const start = c.currentTime + 0.05;
-    src.start(start);
-    play = {src, start, rows: out.rows, total: out.samples.length, mode, lastRow: -1};
+    src.start(when, offset / RATE);
+    Object.assign(play, {src, start: when - offset / RATE, rows: out.rows, total: out.samples.length});
     src.onended = () => { if (play && play.src === src) stopPlayback(); };
-    requestAnimationFrame(followPlay);
+}
+
+// Mute or solo pressed while playing: carry on from the same moment with the new mix. (The player makes the same
+// samples every time, so the music doesn't jump: only the tracks change.)
+function remix() {
+    if (!play) return;
+    const old = play.src;
+    playFrom((when, total) => {
+        let at = Math.floor((when - play.start) * RATE);
+        if (play.mode === "pattern") at %= total;
+        if (at < 0 || at >= total) return null;   // just starting, or ending: leave it be
+        old.onended = null;
+        try { old.stop(when); } catch (e) { /* stopped already */ }
+        return at;
+    });
 }
 
 function followPlay() {
@@ -544,8 +691,12 @@ function previewInstrument(inst, code) {
     const rows = Math.max(1, Math.min(256, Math.ceil(0.8 / rowSeconds)));
     const p = emptyPattern(rows);
     p[0][0] = [code, 1, null, null];
-    const s = {title: "", by: "", message: [], bpm: song.bpm, speed: song.speed, restart: 0, order: [0],
-               instruments: {1: inst}, patterns: {0: p}};
+    playLittle({title: "", by: "", message: [], bpm: song.bpm, speed: song.speed, restart: 0, order: [0],
+                instruments: {1: inst}, patterns: {0: p}});
+}
+
+// Play a little song once (an instrument's note, or a Help demo), fading out at the end.
+function playLittle(s) {
     const out = Player.render(s);
     if (previewSrc) try { previewSrc.stop(); } catch (e) { /* done already */ }
     const c = ctx();
@@ -590,12 +741,91 @@ function advance(rows) {
 function move(fn) {
     fn();
     view.typed = 0;
+    view.sel = null;   // moving without Shift drops the selection
     clampView();
+    markSel();
     markCursor();
+}
+
+// Empty every cell in a block.
+function clearBox(b) {
+    change(() => {
+        const p = pattern();
+        for (let r = b.top; r <= b.bottom; r++) for (let v = b.left; v <= b.right; v++) p[r][v] = null;
+    }, {editor: false});
+}
+
+// Ctrl+C / Ctrl+X: copy (or cut) the selection; with nothing selected, the cursor's whole track in this pattern.
+function copyBlock(cut) {
+    const p = pattern();
+    const b = selBox() || {top: 0, bottom: p.length - 1, left: view.track, right: view.track};
+    clipboard = [];
+    for (let r = b.top; r <= b.bottom; r++) clipboard.push(clone(p[r].slice(b.left, b.right + 1)));
+    if (cut) clearBox(b);
+    status((cut ? "Cut " : "Copied ") + describeBox(b) + ": Ctrl+V pastes it at the cursor.");
+}
+
+// Ctrl+V: the copied block goes in with its top left corner at the cursor (anything past the edges is left out).
+function pasteBlock() {
+    if (!clipboard) return status("Nothing copied yet: select some cells (Shift+arrows, or drag) and press Ctrl+C.", true);
+    change(() => {
+        const p = pattern();
+        clipboard.forEach((cells, i) => cells.forEach((cell, j) => {
+            if (view.row + i < p.length && view.track + j < 4) p[view.row + i][view.track + j] = clone(cell);
+        }));
+    }, {editor: false});
+    status("Pasted " + clipboard.length + " rows of " + clipboard[0].length + (clipboard[0].length > 1 ? " tracks" : " track") +
+           " at row " + view.row + ", track " + (view.track + 1) + ".");
+}
+
+// Ctrl+Up/Down: every note in the selection (or the note under the cursor) up or down `by` semitones.
+function transpose(by) {
+    const p = pattern();
+    const b = selBox() || {top: view.row, bottom: view.row, left: view.track, right: view.track};
+    let notes = 0, outside = 0;
+    for (let r = b.top; r <= b.bottom; r++) {
+        for (let v = b.left; v <= b.right; v++) {
+            const c = p[r][v];
+            if (!c || c[0] < 1 || c[0] > 96) continue;   // no note here, or === (stop)
+            notes++;
+            if (c[0] + by < 1 || c[0] + by > 96) outside++;
+        }
+    }
+    if (!notes) return status("No notes to move here: select some (Shift+arrows, or drag), or put the cursor on a note.", true);
+    if (outside) {
+        return status("Can't: " + outside + (outside > 1 ? " notes" : " note") + " would go " +
+                      (by > 0 ? "above B-7, the highest" : "below C-0, the lowest") + ".", true);
+    }
+    change(() => {
+        const q = pattern();
+        for (let r = b.top; r <= b.bottom; r++) {
+            for (let v = b.left; v <= b.right; v++) {
+                const c = q[r][v];
+                if (c && c[0] >= 1 && c[0] <= 96) q[r][v] = [c[0] + by, c[1], c[2], c[3]];
+            }
+        }
+    }, {editor: false});
+    if (notes === 1 && !selBox()) {   // one note: hear it
+        const c = pattern()[view.row][view.track];
+        const inst = song.instruments[c[1]] || song.instruments[view.inst];
+        if (inst) previewInstrument(inst, c[0]);
+    }
+    status("Moved " + notes + (notes > 1 ? " notes " : " note ") + (by > 0 ? "up " : "down ") +
+           (Math.abs(by) === 12 ? "an octave." : "a semitone."));
 }
 
 function gridKey(e) {
     const k = e.key, p = pattern();
+    // Shift + a move: stretch the selection
+    const n = p.length, r = view.row, v = view.track;
+    const to = {
+        ArrowUp: [Math.max(0, r - 1), v], ArrowDown: [Math.min(n - 1, r + 1), v],
+        ArrowLeft: [r, Math.max(0, v - 1)], ArrowRight: [r, Math.min(3, v + 1)],
+        PageUp: [Math.max(0, r - 16), v], PageDown: [Math.min(n - 1, r + 16), v], Home: [0, v], End: [n - 1, v],
+    }[k];
+    if (e.shiftKey && to) return select(to[0], to[1]);
+    if (k === "Escape") return move(() => {});
+    if (k === "Delete" && selBox()) return clearBox(selBox());
     if (k === "ArrowUp") return move(() => { view.row = (view.row - 1 + p.length) % p.length; });
     if (k === "ArrowDown") return move(() => { view.row = (view.row + 1) % p.length; });
     if (k === "ArrowLeft") return move(() => {
@@ -673,25 +903,21 @@ function gridKey(e) {
 }
 
 document.addEventListener("keydown", e => {
+    if ($("help").open) return;   // Help is open: its own keys (Esc closes it)
     const t = e.target;
     if (t.matches("input, select, textarea")) {
         if (e.key === "Escape" || (e.key === "Enter" && t.tagName === "INPUT")) { t.blur(); $("grid").focus(); }
         return;
     }
     if (e.ctrlKey || e.metaKey) {
-        const k = e.key.toLowerCase();
+        const k = e.key.toLowerCase(), inGrid = document.activeElement === $("grid");
         if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
         else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redo(); }
-        else if (k === "c" && document.activeElement === $("grid")) {
+        else if (inGrid && (k === "c" || k === "x")) { e.preventDefault(); copyBlock(k === "x"); }
+        else if (inGrid && k === "v") { e.preventDefault(); pasteBlock(); }
+        else if (inGrid && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
             e.preventDefault();
-            clipboard = pattern().map(row => clone(row[view.track]));
-            status("Copied track " + (view.track + 1) + " of pattern " + two(patNum()) + ": Ctrl+V pastes it at the cursor.");
-        } else if (k === "v" && document.activeElement === $("grid") && clipboard) {
-            e.preventDefault();
-            change(() => {
-                const p = pattern();
-                clipboard.forEach((cell, i) => { if (view.row + i < p.length) p[view.row + i][view.track] = clone(cell); });
-            }, {editor: false});
+            transpose((e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 12 : 1));
         }
         return;
     }
@@ -821,26 +1047,43 @@ function setUp() {
     for (let o = 0; o <= 7; o++) $("octave").add(new Option(o, o));
     for (let s = 0; s <= 8; s++) $("step").add(new Option(s, s));
     SETS.forEach((set, i) => $("sets").add(new Option(set.name, i)));
-    const table = $("effects");
-    for (const [code, name, what] of EFFECTS) {
-        const tr = table.insertRow();
-        tr.insertCell().textContent = code;
-        tr.insertCell().textContent = name + ": " + what;
-    }
+    fillEffects($("effects"));
+    fillEffects($("helpeffects"));
+    // Help
+    $("helpbtn").onclick = () => { stopPlayback(); $("help").showModal(); };
+    $("helpclose").onclick = () => $("help").close();
+    $("help").addEventListener("close", () => { if (previewSrc) try { previewSrc.stop(); } catch (e) { /* done */ } });
+    document.querySelectorAll("#help [data-note]").forEach(b => {
+        b.onclick = () => previewInstrument(demoSong([]).instruments[1], Song.noteCode(b.dataset.note));
+    });
+    document.querySelectorAll("#help [data-demo]").forEach(b => { b.onclick = () => playDemo(b.dataset.demo); });
 
     // Any button gives the keyboard back to the pattern afterwards, so Space and the note keys keep working.
     document.addEventListener("click", e => {
         if (e.target.closest("button, #order li, #instruments li")) setTimeout(() => $("grid").focus(), 0);
     });
+    // Click a cell to put the cursor there; drag (or Shift+click) to select a block.
+    let dragging = false;
     $("grid").addEventListener("mousedown", e => {
-        const f = e.target.dataset && e.target.dataset.f;
-        if (f === undefined) return;
-        view.row = Number(e.target.dataset.r);
-        view.track = Number(e.target.dataset.v);
-        view.field = Number(f);
+        const d = e.target.dataset;
+        if (!d || d.f === undefined) return;
+        if (e.shiftKey) return select(Number(d.r), Number(d.v));
+        view.row = Number(d.r);
+        view.track = Number(d.v);
+        view.field = Number(d.f);
         view.typed = 0;
+        view.sel = null;
+        dragging = true;
+        markSel();
         markCursor();
     });
+    $("grid").addEventListener("mouseover", e => {
+        const d = e.target.dataset;
+        if (!dragging || !(e.buttons & 1) || !d || d.f === undefined) return;
+        const r = Number(d.r), v = Number(d.v);
+        if (selBox() || r !== view.row || v !== view.track) select(r, v);
+    });
+    window.addEventListener("mouseup", () => { dragging = false; });
 
     $("title").onchange = e => change(() => { song.title = e.target.value.trim(); });
     $("by").onchange = e => change(() => { song.by = e.target.value.trim(); });

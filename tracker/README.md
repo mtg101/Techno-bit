@@ -16,10 +16,16 @@ first (1, 2... the others, in the menu's order).
 
 ## What's on the page
 
+- **? Help** (top left): how trackers work, step by step (rows, tracks, cells, notes, patterns, instruments,
+  effects), with buttons to hear notes, 4 tracks together, and each effect.
 - **The pattern** (the middle): 4 tracks. Each cell is a note, an instrument, a volume and an effect, like
   `C-4 01 v48 A04`. Click a cell, then type: the bottom row of letters (Z S X D C V...) is a piano keyboard, the
   row above it the octave up; `1` is `===` (stop). The full list of keys and effects is under **Keys and effects**
-  at the bottom of the page, and the line above it explains whatever the cursor is on.
+  at the bottom of the page, and the line above it explains whatever the cursor is on. Above each track, **M**
+  mutes it and **S** (solo) plays only it, even while the song plays.
+- **Select, copy and transpose:** Shift+arrows (or drag with the mouse) selects a block of cells. Ctrl+C, Ctrl+X
+  and Ctrl+V copy, cut and paste it; Delete clears it; Ctrl+↑/↓ moves its notes a semitone, Ctrl+Shift+↑/↓ an
+  octave (with nothing selected: the note at the cursor).
 - **The order list** (left): which pattern plays when. Repeat a pattern, make a new one, copy one.
 - **The instruments** (right): pick one to change it: its wave (square, triangle, saw, noise, or one you draw)
   and its envelopes (volume, pitch and duty, one number a tick). The note buttons play it.

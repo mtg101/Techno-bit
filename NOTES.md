@@ -28,7 +28,8 @@ instruments with an editor, sets of instruments, effects explained, play, save a
 its `song.bin` are exactly the player's and the compiler's (`single/tools/check_tracker.py`). Online on GitHub
 Pages (https://mtg101.github.io/Techno-bit/tracker/); opens with Korobeiniki. It puts the song on a micro:bit
 itself: **Send to micro:bit** (WebUSB, pair once) or **Download .hex**, with the micro:bit Foundation's libraries
-(`tracker/lib/`): tried on a board, it works. No amps or speakers (13 Dec). Next (in `PLAN.md`): polish the page.
+(`tracker/lib/`): tried on a board, it works. No amps or speakers (13 Dec). Polish (solo, select/copy/transpose) and a Help guide with hear-it
+buttons (13 Dec). Next (in `PLAN.md`): importing `.mod`/`.xm` files.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -584,6 +585,27 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **Tracker polish and help (13 Dec).** Kuro: "seems like polish & help are pretty easy - i nearly included import
+  too but there's the instrument mapping... - so 1 and 2 pls".
+  - **Solo** (S) next to mute (M) on each track; with any track on solo only those play. Both now work while
+    playing: the page makes the sound again with the new mix and carries on from the same sample (it works out the
+    moment to switch after making the sound, which takes ~20 ms; a first try worked it out before, and the
+    music would have jumped back: the test caught it). A silent track's name is crossed out.
+  - **Select a block:** Shift+arrows (or Page Up/Down, Home, End), dragging with the mouse, or Shift+click; Esc
+    drops it, so does moving without Shift. **Ctrl+C / Ctrl+X / Ctrl+V** copy, cut and paste a block (with nothing
+    selected, Ctrl+C copies the cursor's whole track, as before); **Delete** clears it.
+  - **Transpose:** Ctrl+↑/↓ a semitone, Ctrl+Shift+↑/↓ an octave, on the block or the note at the cursor (heard
+    when it's one note). Refused, with the count, if any note would go past C-0 or B-7. `===` is left alone.
+  - The drawn-wave editor was already there (wave "drawn": draw on the canvas, choose 2-32 points).
+  - **Help:** a **? Help** button opens a guide: what a tracker is, rows and time, tracks, a cell, notes, patterns
+    and the order list, instruments, effects, select/copy/transpose, examples, the micro:bit. Buttons to hear
+    notes (C-3, C-4, C#4, C-5, a scale), 4 tracks together, and each effect that has a sound (arpeggio, volume
+    slide, volume, cut, delay, speed: little songs of their own, played by the page's player); the effects table
+    under Keys and effects has the same ▶ buttons. Hover help added where it was missing (title, by, rows, wave,
+    sets, the tracks). The example library was already done (the Examples menu).
+  - Checked (headless, muted): selecting, copy and paste (cell for cell), transpose up and back and undo, the
+    out-of-range refusal, cut and delete with undo, dragging, solo while playing (same point, within 0.1 ms),
+    Help with all 12 hear-it buttons; the earlier page test still passes; no errors in the page.
 - **No amps or speakers (13 Dec).** Kuro: "no we are not doing amps and speakers". The hardware step (a powered
   speaker or amplifier on pin 0) is off the plan; the built-in speaker is what we have.
 - **The page puts the song on a micro:bit (12 Dec).** Kuro: "now we need a direct web download to microbit with

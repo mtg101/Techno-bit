@@ -17,16 +17,7 @@ Kuro (10 Dec): "We're going to park the band version for now. The new focus is t
 
 ### Next (in this order, unless Kuro picks another)
 
-1. [ ] **Polish the page:** mute/solo, copy/paste, transpose; a drawn-wave editor.
-2. [ ] **Help** (Kuro, 11 Dec), for students who've never seen a tracker:
-   - trackers explained: rows, channels, patterns, the order list, how time runs down the page;
-   - hover help on every button and field;
-   - the notes and the effects explained (what `C-4` means, what each effect code does), ideally with a
-     little "hear it" button;
-   - a library of example tunes to open, play and take apart. **Copyright, as for the band:** only
-     out-of-copyright melodies (composer dead 70+ years, or traditional), arranged by us, and/or new tunes
-     made with AI. Credit sources.
-3. [ ] **Import `.mod` and `.xm` files** (Kuro, 11 Dec): open a ProTracker `.mod` or FastTracker `.xm`.
+1. [ ] **Import `.mod` and `.xm` files** (Kuro, 11 Dec): open a ProTracker `.mod` or FastTracker `.xm`.
    - The notes and patterns mostly carry over; effects only where ours match (the rest dropped, with a list
      of what was dropped).
    - Their instruments are recorded samples, and the board has none. So the page plays each sample, and the
@@ -34,8 +25,8 @@ Kuro (10 Dec): "We're going to park the band version for now. The new focus is t
    - Channels: mods often have more than 4; the student picks which 4 to keep (or the page suggests the
      busiest).
    - `band/tools/xm.py` already reads `.xm` files in Python: a guide for the JavaScript version.
-   - Copyright: importing someone's mod to play with is fine for practice, but the example library (2) and
-     anything shared stays out-of-copyright or our own.
+   - Copyright: importing someone's mod to play with is fine for practice, but the examples and anything
+     shared stay out-of-copyright or our own (composer dead 70+ years, or traditional; credit sources).
 
 ### After that
 

@@ -10,8 +10,9 @@
 
 <header>
   <h1>Techno:bit tracker</h1>
-  <label>Title <input id="title" size="22" placeholder="My song"></label>
-  <label>By <input id="by" size="14" placeholder="you"></label>
+  <button id="helpbtn" class="helpbtn" title="How the tracker works: rows, tracks, patterns, notes, instruments and effects, with sounds to hear">? Help</button>
+  <label title="The song's name: it names the files you save">Title <input id="title" size="22" placeholder="My song"></label>
+  <label title="Who made it">By <input id="by" size="14" placeholder="you"></label>
   <label title="Beats a minute: with speed, how fast rows go (a row lasts speed x 2.5 / bpm seconds)">bpm <input id="bpm" type="number" min="32" max="255"></label>
   <label title="Ticks a row: envelopes and effects move once a tick. More ticks = slower rows">speed <input id="speed" type="number" min="1" max="31"></label>
   <span class="gap"></span>
@@ -52,7 +53,7 @@
       <button id="patnew" title="Make a new empty pattern and play it next">New pattern</button>
       <button id="patcopy" title="Copy this pattern into a new one and play it next">Copy pattern</button>
     </div>
-    <label>Rows in this pattern <input id="rows" type="number" min="1" max="256"></label>
+    <label title="How long this pattern is: 64 rows is usual, 16 rows is one bar">Rows in this pattern <input id="rows" type="number" min="1" max="256"></label>
     <label title="Where the song goes back to after the end of the order list">Restart at <input id="restart" type="number" min="0" max="255"></label>
   </section>
 
@@ -74,7 +75,7 @@
         <span id="instnum"></span>
         <input id="instname" size="12" title="The instrument's name: one word">
       </div>
-      <label>Wave
+      <label title="The shape of the sound: square is buzzy, triangle soft, saw bright, noise for drums; or draw your own">Wave
         <select id="wave">
           <option value="0">square</option>
           <option value="1">triangle</option>
@@ -99,10 +100,10 @@
     </div>
 
     <h2>Sets of instruments</h2>
-    <select id="sets"></select>
+    <select id="sets" title="Ready-made instruments: press ▶ to hear one, + add to put it in your song"></select>
     <p id="setabout" class="hint"></p>
     <ul id="setlist"></ul>
-    <button id="setall">Add the whole set</button>
+    <button id="setall" title="Add every instrument in this set to your song">Add the whole set</button>
   </section>
 </main>
 
@@ -119,9 +120,11 @@
           <tr><td>1 or `</td><td>=== stop: the track goes silent</td></tr>
           <tr><td>0-9, A-F</td><td>in the instrument, volume and effect columns: type the number</td></tr>
           <tr><td>Arrows, Tab, Page Up/Down</td><td>move around (Tab: the next track)</td></tr>
-          <tr><td>Delete</td><td>clear (on a note: the note and its instrument)</td></tr>
+          <tr><td>Delete</td><td>clear (on a note: the note and its instrument; with a block selected: the block)</td></tr>
           <tr><td>Insert / Backspace</td><td>push this track's rows down / pull them up</td></tr>
-          <tr><td>Ctrl+C / Ctrl+V</td><td>copy this track of the pattern / paste it at the cursor</td></tr>
+          <tr><td>Shift+arrows, or drag</td><td>select a block (Esc: unselect)</td></tr>
+          <tr><td>Ctrl+C / Ctrl+X / Ctrl+V</td><td>copy / cut the block (nothing selected: this track of the pattern) / paste it at the cursor</td></tr>
+          <tr><td>Ctrl+↑ / Ctrl+↓</td><td>the block's notes (or the note at the cursor) a semitone up / down; with Shift, an octave</td></tr>
           <tr><td>Space / Shift+Space</td><td>play this pattern or stop / play from the cursor</td></tr>
           <tr><td>F1-F7</td><td>the keyboard's octave</td></tr>
           <tr><td>Ctrl+Z / Ctrl+Y</td><td>undo / redo</td></tr>
@@ -136,6 +139,77 @@
     </div>
   </details>
 </footer>
+
+<dialog id="help">
+  <div class="helphead">
+    <h2>How the tracker works</h2>
+    <button id="helpclose" title="Close (Esc)">Close</button>
+  </div>
+
+  <h3>What's a tracker?</h3>
+  <p>A tracker writes music as a list that runs down the screen, like the paper roll in a music box. Each line is
+  a <b>row</b>: one step of time. Press <b>▶ Song</b> and watch the highlight run down the rows: that's the music
+  playing. Lots of music for 1980s and 90s computer games was made like this.</p>
+
+  <h3>Rows: time runs down the page</h3>
+  <p>A row is a short step: at the start (bpm 150, speed 6) a tenth of a second. Every 4th row is a lighter line,
+  a <b>beat</b>; every 16th, darker, starts a <b>bar</b>. So a kick drum on every 4th row is a steady beat.
+  <b>bpm</b> and <b>speed</b> (at the top) set how fast the rows go: a higher bpm, or a lower speed, is faster.</p>
+
+  <h3>Tracks: 4 sounds at once</h3>
+  <p>The 4 columns are <b>tracks</b>. Each plays one sound at a time, and the 4 play together: drums on one, a bass
+  on another, a tune and chords on the others, say. A note keeps going until the next note on its track, or until
+  <code>===</code> stops it. <b>M</b> mutes a track; <b>S</b> (solo) plays only that one.
+  <button data-demo="four">▶ hear 4 tracks</button></p>
+
+  <h3>A cell</h3>
+  <p>On each row, each track has 4 parts: <code>C-4 01 v48 A04</code> is the <b>note</b> (C, in octave 4), the
+  <b>instrument</b> (01), the <b>volume</b> (48 out of 64) and an <b>effect</b> (A04). Dots mean "nothing new": the
+  track carries on as it was. Fill in only what you need: often just a note.</p>
+
+  <h3>Notes</h3>
+  <p>A note is a letter (C D E F G A B), then <code>-</code>, or <code>#</code> for a sharp (the black keys on a
+  piano), then the octave: a bigger number is higher. <code>C-4</code> is middle C, and <code>C-5</code> the same
+  note an octave up. Click the pattern and type: the bottom row of letters (<b>Z S X D C V G B H N J M</b>) is a
+  piano keyboard, the row above (<b>Q 2 W 3 E</b>…) the octave up, and F1-F7 change the octave. Key <b>1</b> puts
+  in <code>===</code> (stop).
+  <button data-note="C-3">▶ C-3</button> <button data-note="C-4">▶ C-4</button>
+  <button data-note="C#4">▶ C#4</button> <button data-note="C-5">▶ C-5</button>
+  <button data-demo="scale">▶ a scale</button></p>
+
+  <h3>Patterns and the order list</h3>
+  <p>A <b>pattern</b> is one page of rows (usually 64): a few seconds of music. The <b>order list</b> (on the left)
+  says which patterns play, in what order. Use a pattern more than once to repeat it (a chorus, say) without
+  writing it again. When the list ends, the song goes back to <b>Restart at</b> and plays on.</p>
+
+  <h3>Instruments</h3>
+  <p>An instrument is a <b>wave</b> (square: buzzy; triangle: soft; saw: bright; noise: drums; or one you draw)
+  and <b>envelopes</b>: lists of numbers that change it as it plays, one number a tick (a tick is a sixth of a row
+  at speed 6). A volume list like <code>64 32 16 0</code> makes a short, plucky sound; a pitch list that falls
+  fast makes a kick drum. Pick an instrument on the right to change it, and press its note buttons to hear it.
+  Not sure where to start? Add some from <b>Sets of instruments</b>.</p>
+
+  <h3>Effects</h3>
+  <p>An effect changes how a note plays: three characters, the first for which effect, the other two for how
+  much. The amounts are in hex: 0-9 and then A-F, so <code>10</code> is sixteen and <code>40</code> is
+  sixty-four.</p>
+  <table id="helpeffects"></table>
+
+  <h3>Select, copy and transpose</h3>
+  <p>Shift+arrows, or dragging with the mouse, selects a block. <b>Ctrl+C</b> copies it, <b>Ctrl+X</b> cuts it,
+  <b>Ctrl+V</b> pastes it at the cursor, and <b>Delete</b> clears it. <b>Ctrl+↑/↓</b> moves its notes up or down a
+  semitone, <b>Ctrl+Shift+↑/↓</b> an octave (with nothing selected, the note under the cursor). With nothing
+  selected, Ctrl+C copies the cursor's whole track. Ctrl+Z undoes anything.</p>
+
+  <h3>Take an example apart</h3>
+  <p><b>Examples</b> (at the top) opens finished songs. Play one, mute tracks to hear each part on its own, and
+  change things to see what happens. Undo brings back what you had.</p>
+
+  <h3>On the micro:bit</h3>
+  <p><b>Send to micro:bit</b> (Chrome or Edge) or <b>Download .hex</b> puts your song on a micro:bit V2, and it
+  plays straight away (<b>B</b> stops it). It's the same sound as the page, only quieter: it's a small speaker.
+  <b>Save song.py</b> keeps your song as a file, and <b>Open</b> brings it back.</p>
+</dialog>
 
 <script src="song.js"></script>
 <script src="player.js"></script>

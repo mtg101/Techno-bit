@@ -75,7 +75,7 @@ The path on Kuro's PC is `C:\Code\microbit\Techno;bit` (note the semicolon). Git
   the tunes at once, the radio), say the plan first.
 - **Check before handing over** (see "Checks" below): run the tools, check every link in the docs still works.
 - **Keep `NOTES.md` and `PLAN.md` up to date** as you go. NOTES: what was decided, Kuro's words (quoted), what
-  was checked; keep its Summary current. PLAN: tick steps off, add new ones. The student-facing docs (README.md, band/README.md, band/docs/, band/tools/README.md, single/README.md) must always match
+  was checked; keep its Summary current. PLAN: only what's still to do (no Done list): take a step off once it's done (its record goes in NOTES), add new ones. The student-facing docs (README.md, band/README.md, band/docs/, band/tools/README.md, single/README.md) must always match
   what's in the project.
 - Line endings: the repo has CRLF files that git shows as modified when only line endings differ. That's
   harmless; check with `git diff --ignore-cr-at-eol`.

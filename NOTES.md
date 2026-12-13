@@ -28,7 +28,7 @@ instruments with an editor, sets of instruments, effects explained, play, save a
 its `song.bin` are exactly the player's and the compiler's (`single/tools/check_tracker.py`). Online on GitHub
 Pages (https://mtg101.github.io/Techno-bit/tracker/); opens with Korobeiniki. It puts the song on a micro:bit
 itself: **Send to micro:bit** (WebUSB, pair once) or **Download .hex**, with the micro:bit Foundation's libraries
-(`tracker/lib/`). Next (in `PLAN.md`): Kuro tries sending to a board; then louder, with hardware.
+(`tracker/lib/`): tried on a board, it works. No amps or speakers (13 Dec). Next (in `PLAN.md`): polish the page.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -584,6 +584,8 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **No amps or speakers (13 Dec).** Kuro: "no we are not doing amps and speakers". The hardware step (a powered
+  speaker or amplifier on pin 0) is off the plan; the built-in speaker is what we have.
 - **The page puts the song on a micro:bit (12 Dec).** Kuro: "now we need a direct web download to microbit with
   the tune - for the creatives who just want to make music", then "hey the makecode website just pairs then
   downloads... can't we do that?" and "plus we need a download hex". So two buttons, at the right of the play row
@@ -601,8 +603,9 @@ version."
   - Checked: the hex the page builds (headless Chrome, Korobeiniki) sets the same 467,236 bytes of flash as
     `microbit_flash.py main.py song.bin` makes on the PC, 0 different (compared by memory, not text: MicroPython's
     own hex uses old-style type 02 address lines, which microbit-fs rewrites as type 04). WebUSB is there on the
-    page from disk too (Chrome counts file:// as secure). Not yet tried: a real send to a board (needs Kuro's click
-    in the browser's box).
+    page from disk too (Chrome counts file:// as secure).
+  - **On a board (13 Dec):** Kuro tried the buttons on the live page: "that works!"
+  - The CCC course (Blocks to Python, Week 6, its students page and helper guide) now links the live tracker.
 - **Page tests muted (12 Dec).** Kuro: "why does every thing i ask you make some loud sound on my pc?" Headless
   Chrome still plays out loud: every page test was playing the examples through his speakers. All test scripts
   now start Chrome with `--mute-audio`; CLAUDE.md says so.

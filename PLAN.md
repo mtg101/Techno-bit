@@ -1,9 +1,9 @@
 # Techno:bit: the plan
 
-What's next, in order. When a step is done, tick it here and note it in `NOTES.md`, which is the history of what
-we decided and why; this file only looks forward.
+What's still to do, in order: only plans, nothing finished. When a step is done, take it off here and note it in
+`NOTES.md`, which is the history of what we did, decided and why.
 
-Last updated: 12 December 2026.
+Last updated: 13 December 2026.
 
 ---
 
@@ -11,32 +11,14 @@ Last updated: 12 December 2026.
 
 **The idea:** one micro:bit V2 plays a full 4-voice tune on its own. A **MicroPython** program (the player) mixes
 the voices and plays them through the built-in speaker. Every sound is made by maths (square waves, noise, and
-later triangle, saw and drawn waves), not recordings. Later, students write songs in a tracker web page (HTML,
+later triangle, saw and drawn waves), not recordings. Students write songs in the tracker web page (HTML,
 JavaScript, Web Audio) on GitHub Pages. MicroPython, not MakeCode, so the band's Blocks rules don't apply here.
 Kuro (10 Dec): "We're going to park the band version for now. The new focus is this single microbit version."
 
 ### Next (in this order, unless Kuro picks another)
 
-1. [ ] **Try Send to micro:bit and Download .hex on a board** (Kuro): pair once, send, send again after a
-   change (quicker: only what changed), and copy a downloaded `.hex` onto the drive. Online once pushed.
-2. [ ] **Louder, with hardware:** the speaker is already as loud as it gets (tested 12 Dec). The sound also goes
-   out on pin 0: try a powered speaker or an amplifier board there, and note what works for the club.
-
-**To watch:** the memory clear-outs (one every ~1.3 s) make one frame a few milliseconds late. The speaker's
-frames in hand cover that so far (the longest gap between frames, 9.8 ms with instruments, is about what test 6 had
-with no hiccups), but a busier song could tip it over. The fix if so: small clear-outs of our own at safe moments.
-Measured on a board (12 Dec, with instruments): a tick's work averages 0.9 ms of its 16.7 ms, at most 4 ms; the
-song plays in exact real time. (The count of "waits over 6.5 ms" isn't a sign of lateness: the speaker asks for
-frames unevenly, which showed even in test 2.)
-
-### After that
-
-- **Parked (12 Dec, Kuro: "park pitch slides, sort out instruments and test song"):** pitch slides (`1` up, `2`
-  down, `3` slide to a note), the last effects. A sliding note's pitch changes every tick, so it needs a new loop
-  drawn as it moves, which may be too slow for the board: a test of its own first.
-
-4. **Polish the page:** mute/solo, copy/paste, transpose; a drawn-wave editor.
-5. **Help** (Kuro, 11 Dec), for students who've never seen a tracker:
+1. [ ] **Polish the page:** mute/solo, copy/paste, transpose; a drawn-wave editor.
+2. [ ] **Help** (Kuro, 11 Dec), for students who've never seen a tracker:
    - trackers explained: rows, channels, patterns, the order list, how time runs down the page;
    - hover help on every button and field;
    - the notes and the effects explained (what `C-4` means, what each effect code does), ideally with a
@@ -44,7 +26,7 @@ frames unevenly, which showed even in test 2.)
    - a library of example tunes to open, play and take apart. **Copyright, as for the band:** only
      out-of-copyright melodies (composer dead 70+ years, or traditional), arranged by us, and/or new tunes
      made with AI. Credit sources.
-6. **Import `.mod` and `.xm` files** (Kuro, 11 Dec): open a ProTracker `.mod` or FastTracker `.xm`.
+3. [ ] **Import `.mod` and `.xm` files** (Kuro, 11 Dec): open a ProTracker `.mod` or FastTracker `.xm`.
    - The notes and patterns mostly carry over; effects only where ours match (the rest dropped, with a list
      of what was dropped).
    - Their instruments are recorded samples, and the board has none. So the page plays each sample, and the
@@ -52,68 +34,14 @@ frames unevenly, which showed even in test 2.)
    - Channels: mods often have more than 4; the student picks which 4 to keep (or the page suggests the
      busiest).
    - `band/tools/xm.py` already reads `.xm` files in Python: a guide for the JavaScript version.
-   - Copyright: importing someone's mod to play with is fine for practice, but the example library (5) and
+   - Copyright: importing someone's mod to play with is fine for practice, but the example library (2) and
      anything shared stays out-of-copyright or our own.
 
-### Done (the details and Kuro's words are in `NOTES.md`)
+### After that
 
-- **The page puts the song on a micro:bit (12 Dec):** **Send to micro:bit** (WebUSB, Chrome and Edge: pair once, as
-  MakeCode does) and **Download .hex** (any browser). The hex is MicroPython v2.1.2 + main.py + song.bin, the same
-  byte for byte as `microbit_flash.py` makes. Libraries: the micro:bit Foundation's, in `tracker/lib/`.
-
-- **The tracker on GitHub Pages (12 Dec):** https://mtg101.github.io/Techno-bit/tracker/ (Kuro: "yes put it on github pages"). Served
-  from `main` as the files are (`.nojekyll`), so a push updates it.
-
-- **Kuro tried the tracker (12 Dec):** "ok so that rocks - tracker works". Then, from Kuro: the grid follows the
-  music as it plays; the Examples menu (five 64-row old-school tracks: Korobeiniki and Canon arranged from the
-  band's notes, and three new tunes). Starfield played on a board. Loudness: the speaker is at its limit already,
-  so the player stays as it is.
-
-- **The tracker page, first version (12 Dec):** `tracker/`, opened straight from disk. Kuro: "i just need a
-  tracker as... tracks, instruments, sets of instruments, fx, etc", "can you just get to mvp please".
-  - **Tracks:** 4 tracks, tracker keys for notes (by key position, any keyboard layout), typing into the
-    instrument, volume and effect columns, insert/delete rows, copy/paste a track, undo/redo, mute.
-  - **Order list:** repeat, remove, change a position's pattern, new and copied patterns, rows, restart.
-  - **Instruments:** edit the wave (square and duty, triangle, saw, noise, drawn with the mouse) and the
-    volume, pitch and duty envelopes (typed, drawn as bars), and hear them.
-  - **Sets of instruments:** basic drums, the band's sounds, melody (piano-, trumpet-, guitar-ish, organ,
-    flute, bell, strings, chords...), bass, game sounds.
-  - **Effects:** each one explained under the grid as the cursor reaches it, and a table.
-  - **Play:** song, pattern (round and round) or from the cursor, with the row followed on screen.
-  - **Save and open:** `song.py`, `song.bin` and the player (`main.py`); a meter for file space and memory.
-  - **Examples menu:** five 64-row old-school tracks: Korobeiniki and Canon (arranged from the band's notes),
-    Neon Grid, Pixel Quest, Starfield (new tunes).
-  - **Exact:** `song.js` makes the same `song.bin` as `compile_song.py` and `player.js` the same samples as the
-    player, for every song (`single/tools/check_tracker.py`).
-
-- **Phase 1, the sound (12 Dec):** tests 1-6 in `single/`. One micro:bit plays 4 voices cleanly on MicroPython
-  v2.1.2: notes are exact loops started by a song clock, drums are one-shots, rows are timed in quarter-samples
-  so the tempo never drifts. Test 6: 6.8 KB of sounds, 49 KB free. Kuro: "no hiccups, and it sounded good
-  enough for now".
-- **Phase 2, the song format and the player (12 Dec):** format version 1 (`single/docs/song_format.md`): our own
-  text file that follows `.xm` (rows, `bpm` + `speed`, the full cell: note, instrument, volume, effect), kept in
-  `song.py` as a string so python.microbit.org can open it. The player (`single/player/main.py`) reads it and
-  plays notes, note-offs, instruments and the volume column. Kuro: "sounds good".
-- **Effects (12 Dec), all but the pitch slides:** the player counts ticks (`speed` a row), as `.xm` does, and
-  plays `0` arpeggio, `A` volume slide, `B` jump, `C` set volume, `D` pattern break, `F` speed/bpm, `EC` note cut,
-  `ED` note delay. Each checked with its own test song on the PC, then heard on a board. Kuro: "sounds good",
-  "yeah sound good".
-- **Instruments from the song (12 Dec), format version 2:** each instrument is a wave (square with a duty,
-  triangle, saw, noise, or drawn with up to 32 numbers from 0 to 15) and volume, pitch (whole semitones) and duty
-  envelopes, one number a tick, with an optional loop. The player has no sounds built in: it draws every loop an
-  instrument can need before the song starts, and each tick picks the loop and the volume. Squares at full volume
-  play exactly as before; on a board a tick's work averages 0.9 ms of its 16.7. Listening test 6, old drums
-  against new: Kuro "can't really tell the difference".
-- **A real song (12 Dec):** `single/songs/korobeiniki.py`, the band's Korobeiniki tracks 1-4 (16 patterns, a
-  64-step order list, ~7 minutes), made by `single/tools/band_to_song.py`, with the band's ten sounds as
-  instruments. 5.3 KB compiled. It plays on a board (Kuro: "it's playing music") once the sounds were made
-  smaller (loops chosen by pitch error, one shared noise loop: 21 -> 13 KB) and a flasher bug that changed bytes
-  in `song.bin` was fixed.
-- **Fitting the board (12 Dec):** songs are compiled: `single/tools/compile_song.py` checks `song.py` and packs it
-  into `song.bin` as `.xm` packs patterns (~0.5 KB a 64-row pattern instead of 4.4), and the player reads
-  `song.bin`. The player goes on the board without comments and indented with tabs: `single/tools/
-  make_editor_copy.py` makes `single/player/editor/` for python.microbit.org, and `C:\bin\microbit_flash.py
-  main.py song.bin` does the same by itself when files don't fit. Player + example song: 58% of the 20 KB.
+- **Parked (12 Dec, Kuro: "park pitch slides, sort out instruments and test song"):** pitch slides (`1` up, `2`
+  down, `3` slide to a note), the last effects. A sliding note's pitch changes every tick, so it needs a new loop
+  drawn as it moves, which may be too slow for the board: a test of its own first.
 
 ### Possible extras: visual effects on an OLED or LED strips
 

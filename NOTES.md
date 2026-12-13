@@ -595,6 +595,20 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **Next: play together (13 Dec, planned).** Kuro: "we could borrow from the band idea - radio controlled multiple
+  devices playing - but because each device has 4 tracks just doing it with a friend works with 2 of them, more is
+  just a bonus - plan that pls". Planned in PLAN.md (each board its own 4-track part, board 1 leads by radio as the
+  band's conductor does; a board test first), with questions for Kuro. His answers: "extra boards can choose -
+  either extra tracks or the same to make things louder"; "max 16 tracks, for 4 boards"; "radio group is seleceted
+  in code / web tracker"; "oled - yes each board can have or not have oled so we need to support that". Plan
+  updated: 4 parts of 4 tracks, each board sent its part with its own settings (part, lead/follow, group, OLED).
+  Choosing on the board too (every part on every board: only small songs fit)? Kuro: "tracker only".
+- **LED strips dropped (13 Dec):** Kuro: "So we don't ned to plan for LED strips". Taken off the plan.
+- **The player's garbage left as it is (13 Dec):** the player makes a memoryview slice a voice a frame (~1,000 a
+  second), so MicroPython clears up about once a second (~4 ms, the frame after comes late: most of the ~1%
+  lateness measured). Fixes (slices made once and kept: memory; copying without slicing: AudioFrame.copyfrom wants
+  a whole object) cost more than they'd gain. Kuro: "i'm not noticing it, so the gc is working well enough remove
+  from plan".
 - **Checked by Kuro (13 Dec):** the phone page fits ("phone is fixed"), the QR code fits its box after a fix
   (the box is at most 900 wide; the code was sized from the window), and the effects: "this is seriously cool for
   a cheap microcrontroller and a a $5 screen".

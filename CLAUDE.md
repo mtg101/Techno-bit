@@ -58,12 +58,13 @@ single/                    the single-board version (one board, MicroPython; the
 tracker/                   the tracker web page for writing single-board songs (index.html: open it in a browser):
                              song.js = compile_song.py in JavaScript, player.js = main.py's sound in JavaScript,
                              sets.js = sets of instruments, tracker.js = the page, import.js = .mod/.xm import,
-                             tour.js = "Show me" (a guide that drives the page), oled.js = oled.py's drawing in
+                             tour.js = "Show me" (a guide that drives the page), share.js = Share (the whole
+                             song packed into a link, #1..., shown as a QR code: nothing uploaded), oled.js = oled.py's drawing in
                              JavaScript (the pretend screen);
                              board_player.js (the player shortened: names made short, line for line the
                              same, so songs get ~12 KB), board_oled.js (oled.py shortened, one copy for each
                              choice of effects) and examples.js are made by make_editor_copy.py; lib/ = the micro:bit
-                             Foundation's libraries (WebUSB send, files into MicroPython's hex) and MicroPython
+                             Foundation's libraries (WebUSB send, files into MicroPython's hex), qrcode.js (MIT) and MicroPython
                              v2.1.2's hex, for Send to micro:bit and Download .hex (how to rebuild: tracker/README.md)
 CLAUDE.md, PLAN.md, NOTES.md   for working on the project with Claude: these instructions, what's next, and our
                            running notes (the history)

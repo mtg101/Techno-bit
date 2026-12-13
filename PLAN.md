@@ -32,6 +32,9 @@ Last updated: 13 December 2026.
      per track, flash on the beat; the title and pattern/row in the yellow strip. The tracker: an OLED option
      (which effects go on the board), a pretend screen beside the grid, the meter counting its space.
    - [ ] Then: falling notes, each voice's wave, maybe an oscilloscope.
+2. [ ] **Share: try it with a real phone** (NOTES, 13 Dec). Push, then on the live tracker: Share… with a big song
+   (Canon), scan the screen with a phone, Play on the phone, send the link on, open it on a computer. If phones
+   struggle with the code: split a big song over two codes.
 
 - **OLED screen:** the tracker rows scrolling past, the song's name and pattern number, a little oscilloscope
   of the sound wave, the message from the song file.

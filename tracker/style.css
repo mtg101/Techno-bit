@@ -182,7 +182,7 @@ code { color: var(--note); }
 button.hear { padding: 0 6px; }
 button.helpbtn { border-color: var(--inst); color: var(--inst); }
 
-#help, #importbox {
+#help, #importbox, #sharebox {
     background: var(--panel);
     color: var(--text);
     border: 1px solid var(--line);
@@ -193,8 +193,8 @@ button.helpbtn { border-color: var(--inst); color: var(--inst); }
     font-size: 14px;
     line-height: 1.45;
 }
-#help::backdrop, #importbox::backdrop { background: rgba(0, 0, 0, 0.6); }
-#help .helphead, #importbox .helphead {
+#help::backdrop, #importbox::backdrop, #sharebox::backdrop { background: rgba(0, 0, 0, 0.6); }
+#help .helphead, #importbox .helphead, #sharebox .helphead {
     position: sticky;
     top: 0;
     background: var(--panel);
@@ -204,7 +204,7 @@ button.helpbtn { border-color: var(--inst); color: var(--inst); }
     padding: 12px 0 6px;
     border-bottom: 1px solid var(--line);
 }
-#help h2, #importbox h2 { margin: 0; font-size: 17px; }
+#help h2, #importbox h2, #sharebox h2 { margin: 0; font-size: 17px; }
 #importbox { max-width: 560px; }
 #importbox.wide { max-width: 820px; }
 #impinsttable { border-collapse: collapse; font-size: 13px; margin: 6px 0; width: 100%; }
@@ -221,7 +221,7 @@ button.helpbtn { border-color: var(--inst); color: var(--inst); }
 #impreport { padding-left: 18px; }
 #impintro ol { padding-left: 20px; margin: 8px 0; }
 #impintro li { margin: 4px 0; }
-#importbox .error { color: var(--bad); min-height: 1em; }
+#importbox .error, #sharebox .error { color: var(--bad); min-height: 1em; }
 #help h3 { font-size: 14px; margin: 16px 0 4px; color: var(--inst); }
 #help p { margin: 4px 0; }
 #help button { padding: 1px 7px; font-size: 13px; }
@@ -265,3 +265,19 @@ button.helpbtn { border-color: var(--inst); color: var(--inst); }
 .tourbuttons button { font-size: 15px; padding: 5px 12px; }
 .tourlit { outline: 3px solid var(--fx) !important; outline-offset: 1px; border-radius: 3px; animation: glow 0.9s ease-in-out infinite alternate; }
 @keyframes glow { from { outline-color: var(--fx); } to { outline-color: transparent; } }
+
+/* Share: the QR code (dark on white, with a white border round it: phones need both), and the page a phone gets */
+#sharebox { max-width: 900px; text-align: center; }
+#sharebox p { text-align: left; margin: 8px 0; }
+#shareqr { display: block; margin: 8px auto; image-rendering: pixelated; border: none; }
+#sharebox .buttons { justify-content: center; }
+#phone {
+    position: fixed; inset: 0; z-index: 50; overflow-y: auto;
+    background: var(--bg); padding: 24px; font-size: 18px; text-align: center;
+}
+#phone[hidden] { display: none; }
+#phone .phonename { color: var(--inst); margin: 0; }
+#phone h1 { font-size: 30px; margin: 16px 0 4px; }
+#phone .hint { font-size: 16px; }
+#phone button { font-size: 18px; padding: 10px 18px; margin: 8px 4px; }
+#phone button.big { display: block; width: 100%; font-size: 20px; padding: 16px; margin: 20px 0 8px; background: var(--cursor); }

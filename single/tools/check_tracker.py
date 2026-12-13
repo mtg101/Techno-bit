@@ -7,7 +7,8 @@ After changing either Python program, change its copy the same way, then run thi
 player/ and songs/ and a test song of its own that uses every effect and every kind of wave:
     1. song.js compiles the same song.bin as compile_song.py, byte for byte, and the song.py it writes compiles to
        the same bytes again;
-    2. player.js makes the same sound as the player, sample for sample. The player runs here on the PC with
+    2. share.js (Share: the song in a link) gives back exactly the same song from its link;
+    3. player.js makes the same sound as the player, sample for sample. The player runs here on the PC with
        pretend micro:bit modules (as our other PC checks do). Noise uses a different random number generator in
        the browser, so for this check each noise instrument is swapped for a triangle wave, in both.
 
@@ -99,6 +100,15 @@ const fs = require("fs");
 const s = Song.readText(fs.readFileSync(process.argv[2], "utf8"));
 fs.writeFileSync(process.argv[3], Song.pack(s));
 fs.writeFileSync(process.argv[4], Song.writeText(s));
+"""
+
+LINK_JS = """
+global.Song = require(process.argv[1]);
+const Share = require(process.argv[2]), fs = require("fs");
+const s = Song.readText(fs.readFileSync(process.argv[3], "utf8"));
+Share.pack(s).then(Share.unpack).then(back => {
+    fs.writeFileSync(process.argv[4], Song.writeText(back) === Song.writeText(s) ? "same" : "DIFFERENT");
+}, e => fs.writeFileSync(process.argv[4], "BROKEN: " + e.message));
 """
 
 PLAYER_JS = """
@@ -229,6 +239,10 @@ def main():
             with open(js_bin, "rb") as f:
                 same_bin = f.read() == expected
             same_text = compile_song.pack(compile_song.read_text(js_text)) == expected
+            link_out = os.path.join(folder, "link.txt")
+            node(LINK_JS, song_js, os.path.join(TRACKER, "share.js"), path, link_out)
+            with open(link_out, encoding="utf-8") as f:
+                link = f.read()
             # 2. The player: the same samples (noise swapped for a triangle, in both).
             with open(path, encoding="utf-8") as f:
                 text = f.read().replace("wave noise", "wave triangle")
@@ -244,13 +258,13 @@ def main():
             with open(js_raw, "rb") as f:
                 page = f.read()
             same_sound = page == board
-            ok = same_bin and same_text and same_sound and same_short
+            ok = same_bin and same_text and same_sound and same_short and link == "same"
             problems += not ok
-            print("{:<20} song.bin {}, saved text {}, sound {} ({:,} samples), shortened player {}".format(
-                name, "same" if same_bin else "DIFFERENT", "same" if same_text else "DIFFERENT",
+            print("{:<20} song.bin {}, saved text {}, link {}, sound {} ({:,} samples), shortened player {}".format(
+                name, "same" if same_bin else "DIFFERENT", "same" if same_text else "DIFFERENT", link,
                 "same" if same_sound else "DIFFERENT", len(board), "same" if same_short else "DIFFERENT"))
     if problems:
-        print("The tracker doesn't match: change tracker/song.js or tracker/player.js to match the Python.")
+        print("The tracker doesn't match: change tracker/song.js, share.js or player.js to match.")
         return 1
     print("The tracker matches the compiler and the player.")
     return 0

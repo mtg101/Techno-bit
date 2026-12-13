@@ -988,6 +988,100 @@ function download(data, name, type) {
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
+// --- Share: the song in a link, and a QR code of it (share.js packs it) ---
+// Nothing is uploaded: the whole song is inside the link. A phone's camera reads the QR code and opens the link;
+// on a phone the page shows just the song, with a button to send the link on to a computer.
+
+let shareLink = "";
+
+async function openShare() {
+    const result = check();
+    if (result.error) return status("Fix this first: " + result.error, true);
+    const text = await Share.pack(result.song);
+    shareLink = Share.link(text);
+    const code = Share.qr(text);
+    const canvas = $("shareqr");
+    $("sharebig").hidden = !!code;
+    canvas.hidden = !code;
+    if (code) {
+        // As big as fits in the box with its words, in whole dots: a white border 4 dots wide round it, as QR
+        // codes need.
+        const n = code.getModuleCount(), around = n + 8;
+        const room = Math.min(window.innerWidth * 0.9 - 60, window.innerHeight * 0.88 - 190);
+        const dot = Math.max(2, Math.floor(room / around));
+        canvas.width = canvas.height = around * dot;
+        canvas.style.width = canvas.style.height = around * dot + "px";
+        const c = canvas.getContext("2d");
+        c.fillStyle = "#fff";
+        c.fillRect(0, 0, canvas.width, canvas.height);
+        c.fillStyle = "#000";
+        for (let y = 0; y < n; y++) {
+            for (let x = 0; x < n; x++) {
+                if (code.isDark(y, x)) c.fillRect((x + 4) * dot, (y + 4) * dot, dot, dot);
+            }
+        }
+    }
+    $("sharebox").showModal();
+}
+
+async function copyLink(link, said) {
+    try {
+        await navigator.clipboard.writeText(link);
+        status(said);
+        return true;
+    } catch (e) {
+        status("The browser wouldn't copy it: use the QR code, or Save song.py.", true);
+        return false;
+    }
+}
+
+// A link with a song in it (#1...): open the song. Undo brings back the one you had.
+async function openLink() {
+    const hash = location.hash;
+    if (hash.length < 3) return;
+    let s;
+    try {
+        s = await Share.unpack(hash.slice(1));
+    } catch (e) {
+        return status("Couldn't open the song in this link: " + e.message, true);
+    }
+    stopPlayback();
+    change(() => { song = s; view.pos = 0; view.row = 0; view.inst = instNumbers()[0] || 1; });
+    status("Opened " + (s.title || "the song") + " from the link. Undo brings back the song you had.");
+    if (window.matchMedia("(hover: none) and (pointer: coarse)").matches && !phoneDismissed) {
+        showPhone(s);   // a phone or tablet: just the song, and the link to send on (it stays in the address)
+    } else {
+        // The song is in the tracker now (and kept in the browser): take it out of the address, so reloading
+        // the page doesn't open it again over your changes.
+        history.replaceState(null, "", location.pathname + location.search);
+    }
+}
+
+let phoneDismissed = false;
+
+function showPhone(s) {
+    $("phonetitle").textContent = s.title || "A Techno:bit song";
+    $("phoneby").textContent = s.by ? "by " + s.by : "";
+    $("phonemsg").textContent = s.message.join(" ");
+    $("phone").hidden = false;
+}
+
+async function sendLink() {
+    const link = location.href;
+    const title = "Techno:bit song: " + (song.title || "my song");
+    if (navigator.share) {
+        try {
+            await navigator.share({title, text: title + " (open the link on a computer)", url: link});
+            return;
+        } catch (e) {
+            if (e.name === "AbortError") return;   // closed the share menu
+        }
+    }
+    if (await copyLink(link, "Link copied.")) {
+        alert("The link is copied: paste it into an email or message to yourself, and open it on your computer.");
+    }
+}
+
 // --- The OLED screen (optional) ---
 // A little screen on the micro:bit (pins 19 and 20) can show the song as it plays: single/player/oled.py does it
 // on the board. Which effects, if any, is a setting of this page (kept in the browser, not in the song). Only the
@@ -1556,6 +1650,19 @@ function setUp() {
             play.oledRow = -1;
         }
     };
+    $("share").onclick = openShare;
+    $("shareclose").onclick = () => $("sharebox").close();
+    $("sharecopy").onclick = () => copyLink(shareLink, "Link copied: paste it into an email or message.");
+    $("phoneplay").onclick = () => startPlayback("song");
+    $("phonestop").onclick = () => stopPlayback();
+    $("phonesend").onclick = sendLink;
+    $("phonetracker").onclick = () => {
+        stopPlayback();
+        phoneDismissed = true;
+        $("phone").hidden = true;
+        history.replaceState(null, "", location.pathname + location.search);
+    };
+    window.addEventListener("hashchange", openLink);   // a song link pasted into this tab's address
     $("send").onclick = sendToBoard;
     $("savehex").onclick = saveHex;
 
@@ -1710,3 +1817,4 @@ renderAll();
 renderSets();
 renderMeter();
 $("grid").focus();
+openLink();

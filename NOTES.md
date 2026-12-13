@@ -37,7 +37,8 @@ of file space, was ~7 (13 Dec). Import gets a first step and four CityXen songs 
 screen showing the song (optional, 13 Dec): `single/player/oled.py`, drawn between sound frames: the tracker
 view, level bars, a beat flash, the logo switching; only the effects picked go on the board (six ready-made
 shortened copies); the tracker has an OLED option with a pretend screen that draws the same dots
-(`tools/check_oled.py`). Next: Kuro checks it all.
+(`tools/check_oled.py`). **Share…** takes a song home: the
+whole song inside a link, shown as a QR code for a phone (13 Dec). Next: Kuro checks it all.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -593,6 +594,30 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **Share: taking a song home with a QR code (13 Dec).** Kuro: "If a student makes a cool song, they need to be
+  able to save it and take it home". Talked through: Pastebin (Kuro: "13+ is an issue"); the song inside a link
+  (too long to write down: Kuro wants "a url that can be written down or shown in a QR code"); a save button on a
+  public site (Kuro: "an invite to ddos or getting banned for using too much storage"); USB sticks (Kuro: "I'm not
+  plugging any USB storage device that's been in to one into my personal laptop"); school accounts (none: the
+  club only uses the school's rooms and laptops). Chosen: the song inside the link, shown as a QR code; whoever
+  picks the child up scans it, the phone shows the song and sends the link on to the home computer. Kuro: "go for it".
+  - **`tracker/share.js`:** the song's text, each pattern a track at a time without row numbers (a track's cells
+    repeat: deflate finds them; the row numbers alone cost ~40%), squeezed with deflate-raw (the browser's
+    CompressionStream), written in 43 characters (0-9 A-Z $*+-./:, 3 for 2 bytes) that a QR code stores in its
+    alphanumeric mode (5.5 bits each instead of 8). Link: `https://mtg101.github.io/Techno-bit/tracker/#1...` (1 =
+    the packing's version: old links must keep working). Sizes: plain text deflated was 1.4-2.5 KB (QR version
+    ~40, too dense); now 1,150-1,560 characters, QR versions 20-24 (97-113 squares), Canon 1,606 with the address.
+  - **The page:** **Share…** (top) shows the QR code (as big as fits, white border) and Copy link; a song too big
+    for one code says so. Opening a link: on a computer the song opens in the tracker (Undo brings back the one you
+    had; the `#...` is taken out of the address so a reload doesn't open it over your changes); on a phone or tablet
+    (no hover, coarse pointer) a simple page: the title, ▶ Play / ■ Stop, **Send this link to your computer** (the
+    phone's share menu; otherwise the link is copied), and "Open the tracker here anyway". The QR library:
+    qrcode-generator 1.4.4 (Kazuhiko Arase, MIT), `tracker/lib/qrcode.js`, credited in `lib/LICENSES.txt`.
+  - **Checked:** check_tracker now also packs every song into a link and back: all the same (with the every-effect
+    test song). Headless, muted: Canon's QR code from a screenshot read back by a QR reader (zxing-cpp, in a
+    scratch venv) as exactly the link, even shrunk to 35%; a computer opens the link (Canon, the address cleaned,
+    Undo gives back Korobeiniki, a reload keeps it); a link cut short says so and changes nothing; a phone gets the
+    song page, plays, and "open the tracker" works; no errors. Not yet: a real phone scanning a real screen.
 - **OLED, steps 4 and 5: the tracker's OLED option, the pretend screen, the docs (13 Dec).**
   - **The page:** "OLED screen" under the order list: Shows (off / tracker view / level bars / both) and "Beat
     flash on track 1-4". A page setting kept in the browser (`technobit-oled`), not in the song. Send, Download

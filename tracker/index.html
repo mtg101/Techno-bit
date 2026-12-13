@@ -26,6 +26,7 @@
   <button id="savepy" title="Save the song as text (song.py): the master copy">Save song.py</button>
   <button id="savebin" title="Save the compiled song (song.bin): put it on the micro:bit with main.py">Save song.bin</button>
   <button id="saveplayer" title="Save the player (main.py) for the micro:bit: shortened to leave room for songs (to read it, see single/player/main.py)">Save player</button>
+  <button id="share" title="Take the song home: a QR code for a phone's camera. The whole song is in the link: nothing is uploaded">Share…</button>
 </header>
 
 <div id="transport">
@@ -228,6 +229,34 @@
   </div>
 </dialog>
 
+<dialog id="sharebox">
+  <div class="helphead">
+    <h2>Take your song home</h2>
+    <button id="shareclose" title="Close (Esc)">Close</button>
+  </div>
+  <p id="sharesay"><b>Point a phone's camera at the code</b> and tap the link: the song opens on the phone. Then
+  send the link to your computer (email or a message): it opens there in the tracker, ready to play and change.
+  The whole song is inside the link: nothing is uploaded anywhere, so keep the link safe.</p>
+  <canvas id="shareqr" title="Your song, as a QR code"></canvas>
+  <p id="sharebig" class="error" hidden>This song is too big for one QR code. Save song.py instead, and take the file home.</p>
+  <div class="buttons"><button id="sharecopy" title="Copy the link, to paste into an email or message">Copy link</button></div>
+</dialog>
+
+<section id="phone" hidden>
+  <p class="phonename">Techno:bit</p>
+  <h1 id="phonetitle"></h1>
+  <p id="phoneby"></p>
+  <p id="phonemsg" class="hint"></p>
+  <div class="phonebuttons">
+    <button id="phoneplay">▶ Play</button>
+    <button id="phonestop">■ Stop</button>
+  </div>
+  <button id="phonesend" class="big">Send this link to your computer</button>
+  <p class="hint">The whole song is inside this link. On a computer, it opens in the Techno:bit tracker: play it,
+  change it, or put it on a micro:bit V2.</p>
+  <button id="phonetracker">Open the tracker here anyway</button>
+</section>
+
 <dialog id="help">
   <div class="helphead">
     <h2>How the tracker works</h2>
@@ -311,6 +340,12 @@
   starts it again from the beginning when it's paused or stopped. It's the same sound as the page, only quieter: it's a small speaker.
   <b>Save song.py</b> keeps your song as a file, and <b>Open</b> brings it back.</p>
 
+  <h3>Take your song home</h3>
+  <p><b>Share…</b> shows your song as a QR code. Point a phone's camera at it (yours, or whoever picks you up)
+  and tap the link. The phone plays the song, and <b>Send this link to your computer</b> sends it on: open it on a
+  computer and your song is in the tracker, ready to carry on. The whole song is inside the link, so nothing is
+  uploaded: keep the link safe.</p>
+
   <h3>An OLED screen</h3>
   <p>A micro:bit with a little screen plugged in (a 128x64 SSD1306: SCL to pin 19, SDA to pin 20) can show the song
   as it plays. Under <b>OLED screen</b> (left), pick what it shows: the pattern scrolling past, a bar for each
@@ -326,6 +361,8 @@
 <script src="board_oled.js"></script>
 <script src="oled.js"></script>
 <script src="examples.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="share.js"></script>
 <script src="import.js"></script>
 <script src="lib/microbit_lib.js"></script>
 <script src="tracker.js"></script>

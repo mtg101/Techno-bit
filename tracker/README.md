@@ -47,6 +47,7 @@ first (1, 2... the others, in the menu's order).
   as the song plays (click it to switch, as touching the logo does on the board). It's a setting of the page, kept
   in the browser, not part of the song. Wiring: [single/README.md](../single/README.md#an-oled-screen-optional).
 - **Send to micro:bit** and **Download .hex** (top right): put the song on a micro:bit (below).
+- **Share…** (top): take the song home with a phone (below).
 
 ## Putting a song on the micro:bit
 
@@ -72,6 +73,20 @@ song.bin**) to the project, and send it from there.
 
 **Save song.py** saves the song as text (the [song format](../single/docs/song_format.md)): that's the copy to
 keep, and **Open** reads it back.
+
+## Taking a song home
+
+**Share…** shows the song as a QR code. Point a phone's camera at it and tap the link: the phone opens a simple
+page with the song (▶ Play) and a **Send this link to your computer** button (email, a message: whatever the
+phone offers). On the computer, the link opens the song in the tracker, ready to play, change and put on a
+micro:bit. The browser keeps it after that; **Save song.py** keeps a file of it.
+
+**The whole song is inside the link**, after the `#`: nothing is uploaded or stored anywhere, so there are no
+accounts, and only people with the link have the song. (The part after `#` isn't even sent to the website.) Keep
+the link: it's the only copy until it's opened. [share.js](share.js) packs the song small enough for a QR code a
+phone reads easily: written a track at a time, squeezed (deflate, as in .zip files), and written with the 43
+characters QR codes store most compactly; a song of 9 patterns is a link of about 1,600 characters. A song too
+big for one QR code says so: take its song.py home instead.
 
 ## Importing a .mod or .xm
 
@@ -112,6 +127,7 @@ Plain HTML and JavaScript; the only libraries are the micro:bit Educational Foun
 | [sets.js](sets.js) | The sets of instruments, written in the song format |
 | [tracker.js](tracker.js) | The page: the grid, the keys, the panels, playing and saving |
 | [tour.js](tour.js) | **▶ Show me**, the quick guide: its steps (what it says, what it presses) are the list `STEPS` |
+| [share.js](share.js) | **Share…**: the song packed into a link, and back. Checked by [check_tracker.py](../single/tools/check_tracker.py) (every song comes back the same) |
 | [import.js](import.js) | Reads `.mod` and `.xm` files into our songs, for **Import…**. Checked by [check_import.py](../single/tools/check_import.py) |
 | [board_player.js](board_player.js) | The player the page puts on the micro:bit (Send, Download .hex, Save player): shortened, line for line the same as the player. Made by [make_editor_copy.py](../single/tools/make_editor_copy.py): don't change it here |
 | [board_oled.js](board_oled.js) | The OLED screen's program for the micro:bit: a shortened copy of [oled.py](../single/player/oled.py) for each choice of effects. Also made by make_editor_copy.py |
@@ -119,6 +135,7 @@ Plain HTML and JavaScript; the only libraries are the micro:bit Educational Foun
 | [examples.js](examples.js) | The songs in [single/songs/](../single/songs/), for the **Examples** menu. Also made by make_editor_copy.py |
 | [lib/microbit_lib.js](lib/microbit_lib.js) | The libraries python.microbit.org uses: [microbit-connection](https://github.com/microbit-foundation/microbit-connection) (pair with a micro:bit and send it a hex over WebUSB) and [microbit-fs](https://github.com/microbit-foundation/microbit-fs) (put files into MicroPython's hex), bundled into one script |
 | [lib/micropython_hex.js](lib/micropython_hex.js) | [MicroPython v2.1.2 for the micro:bit V2](https://github.com/microbit-foundation/micropython-microbit-v2/releases), as a script. Loaded only when you first send or download |
+| [lib/qrcode.js](lib/qrcode.js) | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 by Kazuhiko Arase (MIT): draws the QR codes for **Share…** |
 | [lib/LICENSES.txt](lib/LICENSES.txt) | Their licences (MIT, and BSD for nrf-intel-hex inside the bundle) |
 
 ### The libraries

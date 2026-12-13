@@ -33,7 +33,8 @@ buttons (13 Dec). Import of `.mod`/`.xm` files: the music, and a stand-in from o
 measured (13 Dec). On the board, A pauses and B stops or starts again (13 Dec). Six winter songs in the examples (Christmas,
 Hanukkah, skating), for the CCC course's week 6 (13 Dec). A "Show me" guide in the tracker (13 Dec). The
 player keeps patterns packed: 6-7 KB more memory free; the tracker's copy of it is shortened: songs get ~12 KB
-of file space, was ~7 (13 Dec). Next: Kuro picks (ideas in `PLAN.md`).
+of file space, was ~7 (13 Dec). Import gets a first step and four CityXen songs to try (13 Dec). Next: an OLED
+screen showing the song (optional): a board test says ~16 KB/s of screen fits beside the sound (13 Dec).
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -589,6 +590,33 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **OLED: how much screen fits beside the sound, a board test (13 Dec).** Kuro: "i'd like to add the option to
+  support having an oled display things as a tune plays", effects to pick from ("tracker view seems obvious, then
+  react to volume per track... waveforms even?"); "yes same oled, start with the board test". The test (in the
+  scratchpad, not kept): the real player playing Canon (the heaviest song) with the speaker off, 15 s a run,
+  streaming two test pictures to the screen; "late" = how much longer the frames took than they last (gaps).
+  - **I2C:** about 26 us a byte at 400 kHz (8 bytes 0.34 ms, 64 bytes 1.8 ms, 128 bytes 3.4 ms, the whole 1,024
+    25-26 ms). This MicroPython can't assign to a slice (bytearray or memoryview), so a piece is sent straight
+    from the picture: the byte before it is set to 0x40 ("pixels follow") for the write, then put back.
+  - **Sent from inside the sound generator** (before each frame): 8 bytes a frame kept time, 16 was 72-98 ms
+    late, 32 100, 64 474, 96 broke down (and the screen stopped answering). Bursts (128 every 8 frames, 256
+    every 16) were worse. The speaker asks unevenly, sometimes twice close together: work in the generator
+    delays the second.
+  - **Sent from the main program** while `audio.play(play(), wait=False)` plays (MicroPython runs the generator
+    whenever the speaker asks, between the main program's steps): 16-byte pieces gave the screen 12 KB/s (28 ms
+    late), 32 -> 16 KB/s (41 ms), 64 -> 20 KB/s (62 ms), 128 -> 22.6 KB/s (249 ms); none: 0 and -11 ms. So the
+    plan: the generator only makes sound; the main program draws and sends the screen in pieces of ~32 bytes,
+    ~16 full pictures a second at most, and the effects send only what changed.
+  - Twice the test hung before printing anything after a restart (once after the screen stopped answering);
+    a run straight after was fine. Pins 19/20 can't be driven by hand to free the wires ("Pin 19 in i2c mode").
+    To watch for: the real version mustn't let a missing or stuck screen stop the song.
+  - **Listening test** (speaker on; Canon's start 4 times, 20 s each, LEDs "1" no screen, "2" the screen
+    streaming 32-byte pieces from the main program, B stops): Kuro: "no difference I can hear between 1 and 2".
+    The board agrees: late 13 and 31 ms without the screen, 36 with it (20 s runs): within the runs' own spread.
+  - **The start-up freeze, found:** it happens when the program is stopped (Ctrl-C over USB) while it plays and
+    sends to the screen, and then MicroPython restarts: the board stops answering, even over USB, until it's
+    flashed or reset. Letting the program run from the flash, untouched, is fine. A student pressing B doesn't
+    do this, but our test scripts must not interrupt it (flash, then only listen).
 - **Songs to try Import on: four CityXen mods (13 Dec).** Kuro: "lets find some original 4track mods we can
   test - ideally a few that we are allowed to include (license) in our repo". The Mod Archive (licence per song)
   and OpenGameArt refuse automated downloads; CityXen's [github.com/cityxen/mods](https://github.com/cityxen/mods)

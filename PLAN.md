@@ -17,7 +17,17 @@ Kuro (10 Dec): "We're going to park the band version for now. The new focus is t
 
 ### Next (in this order, unless Kuro picks another)
 
-(Nothing queued: Kuro picks what's next. Ideas are under "After that" and "Parked".)
+1. [ ] **An OLED screen showing the song as it plays (optional).** Kuro (13 Dec): "add the option to support
+   having an oled display things as a tune plays - this will be optional as obviously it'll take up space ...
+   both web tracker and local upython builds will support the option - and we'll need a few different fx".
+   The same two-colour SSD1306 (128x64, I2C on pins 19/20, address 0x3C) as the breadboard project.
+   - [x] Board test: how much screen fits beside the sound (NOTES, 13 Dec): send it from the main program while
+     `audio.play(..., wait=False)` plays, 32 bytes at a time: ~16 KB/s.
+   - [x] Listening test: Kuro hears no difference with the screen streaming (NOTES, 13 Dec).
+   - [ ] First effects, board and page: the tracker view (hardware scroll: one line of text a row), level bars
+     per track, flash on the beat; the title and pattern/row in the yellow strip. The tracker: an OLED option
+     (which effects go on the board), a pretend screen beside the grid, the meter counting its space.
+   - [ ] Then: falling notes, each voice's wave, maybe an oscilloscope.
 
 ### After that
 

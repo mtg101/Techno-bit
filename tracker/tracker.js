@@ -85,6 +85,7 @@ let saveTimer = null;
 function scheduleSave() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
+        if (window.tourBusy) return;   // the "Show me" guide is running: keep your song, not its song
         try {
             localStorage.setItem(STORE, JSON.stringify({song, octave: view.octave, step: view.step}));
         } catch (e) { /* the browser won't keep it: the song still saves to a file */ }

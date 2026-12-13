@@ -52,7 +52,8 @@ single/                    the single-board version (one board, MicroPython; the
                              Examples menu (tracker/examples.js, made by make_editor_copy.py: run it after changing them)
 tracker/                   the tracker web page for writing single-board songs (index.html: open it in a browser):
                              song.js = compile_song.py in JavaScript, player.js = main.py's sound in JavaScript,
-                             sets.js = sets of instruments, tracker.js = the page, import.js = .mod/.xm import;
+                             sets.js = sets of instruments, tracker.js = the page, import.js = .mod/.xm import,
+                             tour.js = "Show me" (a guide that drives the page);
                              board_player.js and examples.js are made by make_editor_copy.py; lib/ = the micro:bit
                              Foundation's libraries (WebUSB send, files into MicroPython's hex) and MicroPython
                              v2.1.2's hex, for Send to micro:bit and Download .hex (how to rebuild: tracker/README.md)

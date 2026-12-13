@@ -10,6 +10,10 @@ install. Or open [index.html](index.html) from a copy of this project: it works 
 is kept in the browser between visits, but save it as a file too. The first time you open the page (or if the song
 kept is still empty), it opens Korobeiniki, ready to play: press **▶ Song**. **New** starts an empty song.
 
+**▶ Show me** (top left) is a quick guide: it makes a little song in front of you (a drum beat, then a tune),
+pressing the real keys, with each key shown big and what it clicks lit up. Pause, Next and Stop as you'd expect
+(Space pauses, Esc stops). At the end you keep its song or go back to yours; your song is safe all the way through.
+
 **Examples** (top of the page) opens a song to play and take apart: eleven tracks in old-school styles
 (Korobeiniki, Canon, Neon Grid, Pixel Quest, Starfield, and six winter songs: Jingle Bells, Deck the Halls, We
 Wish You a Merry Christmas, Carol of the Bells, Maoz Tzur, The Skaters' Waltz). They're the songs in [single/songs/](../single/songs/). A link can open one: `index.html?example=0` opens the
@@ -87,6 +91,7 @@ Plain HTML and JavaScript; the only libraries are the micro:bit Educational Foun
 | [player.js](player.js) | The player's sound: a copy of [main.py](../single/player/main.py)'s mixing, ticks and effects, checked against it sample for sample |
 | [sets.js](sets.js) | The sets of instruments, written in the song format |
 | [tracker.js](tracker.js) | The page: the grid, the keys, the panels, playing and saving |
+| [tour.js](tour.js) | **▶ Show me**, the quick guide: its steps (what it says, what it presses) are the list `STEPS` |
 | [import.js](import.js) | Reads `.mod` and `.xm` files into our songs, for **Import…**. Checked by [check_import.py](../single/tools/check_import.py) |
 | [board_player.js](board_player.js) | The player for the micro:bit, for **Save player**. Made by [make_editor_copy.py](../single/tools/make_editor_copy.py): don't change it here |
 | [examples.js](examples.js) | The songs in [single/songs/](../single/songs/), for the **Examples** menu. Also made by make_editor_copy.py |

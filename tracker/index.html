@@ -11,6 +11,7 @@
 <header>
   <h1>Techno:bit tracker</h1>
   <button id="helpbtn" class="helpbtn" title="How the tracker works: rows, tracks, patterns, notes, instruments and effects, with sounds to hear">? Help</button>
+  <button id="tourbtn" class="helpbtn" title="A quick guide: watch a little song being made, key by key (your song comes back after)">▶ Show me</button>
   <label title="The song's name: it names the files you save">Title <input id="title" size="13" placeholder="My song"></label>
   <label title="Who made it">By <input id="by" size="8" placeholder="you"></label>
   <label title="Beats a minute: with speed, how fast rows go (a row lasts speed x 2.5 / bpm seconds)">bpm <input id="bpm" type="number" min="32" max="255"></label>
@@ -109,6 +110,24 @@
   </section>
 </main>
 
+<div id="tourcover" hidden></div>
+<section id="tour" hidden>
+  <div id="tourside">
+    <span id="tourcount"></span>
+    <span id="tourkey" hidden></span>
+  </div>
+  <p id="toursay"></p>
+  <div id="tourrun" class="tourbuttons">
+    <button id="tourpause" title="Stop for a bit (Space)">Pause</button>
+    <button id="tournext" title="Skip to the next bit">Next</button>
+    <button id="tourstop" title="End the guide and go back to your song (Esc)">Stop</button>
+  </div>
+  <div id="tourend" class="tourbuttons" hidden>
+    <button id="tourkeep" title="Keep the guide's song to play with (Undo still brings yours back)">Keep this song</button>
+    <button id="tourback" title="Go back to the song you had">Back to my song</button>
+  </div>
+</section>
+
 <footer>
   <div id="status"></div>
   <details>
@@ -167,6 +186,9 @@
     <h2>How the tracker works</h2>
     <button id="helpclose" title="Close (Esc)">Close</button>
   </div>
+
+  <p>New here? Close this and press <b>▶ Show me</b> (top left): it makes a little song in front of you, key by
+  key, then gives you your own song back.</p>
 
   <h3>What's a tracker?</h3>
   <p>A tracker writes music as a list that runs down the screen, like the paper roll in a music box. Each line is
@@ -249,5 +271,6 @@
 <script src="import.js"></script>
 <script src="lib/microbit_lib.js"></script>
 <script src="tracker.js"></script>
+<script src="tour.js"></script>
 </body>
 </html>

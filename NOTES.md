@@ -587,6 +587,29 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **"▶ Show me": a quick guide (13 Dec).** Kuro: "what would be really good is a little animated 'how to make
+  a track' guide that shows making a new song, adding a basic drum beat and tune to a track, with what keys are
+  pressed, as a quick intro guide". Chosen: a guide that drives the real page (so it can't go out of date), not a
+  video; a GIF for the CCC handout can be recorded from it later. Kuro: "sounds good do it".
+  - `tracker/tour.js`: first 15 steps (`STEPS`, each what it says and what it does), about 80 s. A new song, 32 rows;
+    Track 4: kicks (Step 8, Z x4), snares between; Track 3: hats (Step 4, Z x8); listen; Track 1: the lead,
+    E W Q W E E E (one note a beat: "Mary Had a Little Lamb"'s start, traditional) and 1 for a stop; listen.
+    Each key shows big in the panel (with a press flash); clicked things glow orange. It presses real key events
+    on the grid and clicks the real list, boxes and cells, so the page does exactly what it does for a person.
+  - Pause/Carry on (Space), Next (cuts the current wait short), Stop (Esc). Your keys and clicks are held off
+    while it runs (a see-through cover; trusted key presses stopped). Your song is kept aside: the page doesn't
+    save the guide's song over it while it runs (`window.tourBusy` in scheduleSave). At the end: **Keep this
+    song** (one Undo still brings yours back) or **Back to my song**; Stop goes back to yours.
+  - Tested headless, muted: the whole guide runs (83 s), makes the song as planned (32 rows: kicks 0/8/16/24,
+    snares 4/12/20/28, hats every 4 from row 2, E5 D5 C5 D5 E5 E5 E5 and === on 28); Keep then Undo gives back
+    Korobeiniki; Stop after 6 s gives back Korobeiniki, and the browser still keeps Korobeiniki; no errors.
+  - Help, tracker/README.md and CLAUDE.md's layout mention it.
+  - Kuro: "brilliant - let's add adding another pattern so we can show how the order list works too". Five more
+    steps (20 in all, about 2 minutes): **Copy pattern** (pattern 01, the same drums), a new tune on it
+    (W W W, 1, E T T: D D D, stop, E G G, the lamb's next bit), the order list lit up and explained, position 00
+    then **Repeat** (order 00 00 01), and **▶ Song** with the grid following it. Tested headless, muted: runs to
+    the end (121 s); order 0 0 1; pattern 01's tune D5 D5 D5 === E5 G5 G5 ===, its drums the same as 00's;
+    Keep/Undo and Stop still give back your song; no errors.
 - **▶ for the song's instruments (13 Dec).** Kuro: "instruments: there needs to be a way to preview/play
   instruments in the tune (like there is for the sets of instruments)". Each instrument in the list now has a ▶,
   as in the sets, that plays it on the note the song uses it for most (C-4 if none yet), without picking it.

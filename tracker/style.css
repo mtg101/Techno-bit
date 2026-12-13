@@ -34,7 +34,7 @@ body {
 header, #transport {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     padding: 6px 10px;
     background: var(--panel);
     border-bottom: 1px solid var(--line);
@@ -180,7 +180,7 @@ code { color: var(--note); }
 button.hear { padding: 0 6px; }
 button.helpbtn { border-color: var(--inst); color: var(--inst); }
 
-#help {
+#help, #importbox {
     background: var(--panel);
     color: var(--text);
     border: 1px solid var(--line);
@@ -191,8 +191,8 @@ button.helpbtn { border-color: var(--inst); color: var(--inst); }
     font-size: 14px;
     line-height: 1.45;
 }
-#help::backdrop { background: rgba(0, 0, 0, 0.6); }
-#help .helphead {
+#help::backdrop, #importbox::backdrop { background: rgba(0, 0, 0, 0.6); }
+#help .helphead, #importbox .helphead {
     position: sticky;
     top: 0;
     background: var(--panel);
@@ -202,7 +202,14 @@ button.helpbtn { border-color: var(--inst); color: var(--inst); }
     padding: 12px 0 6px;
     border-bottom: 1px solid var(--line);
 }
-#help h2 { margin: 0; font-size: 17px; }
+#help h2, #importbox h2 { margin: 0; font-size: 17px; }
+#importbox { max-width: 560px; }
+#importbox p { margin: 8px 0; }
+#impchannels { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; margin: 6px 0; font-size: 13px; }
+#impchannels label { display: flex; gap: 6px; align-items: center; }
+#impchannels .quiet { color: var(--dim); }
+#impreport { padding-left: 18px; }
+#importbox .error { color: var(--bad); min-height: 1em; }
 #help h3 { font-size: 14px; margin: 16px 0 4px; color: var(--inst); }
 #help p { margin: 4px 0; }
 #help button { padding: 1px 7px; font-size: 13px; }

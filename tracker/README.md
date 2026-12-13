@@ -48,7 +48,7 @@ You need a **micro:bit V2** (the one with a speaker) and a USB cable.
 - **Download .hex** (any browser): saves the song as one `.hex` file. Copy it onto the **MICROBIT** drive (drag it
   there, as you would onto a USB stick): the micro:bit's light flashes while it copies.
 
-Either way, the song starts playing at once. **B** stops it; the reset button on the back plays it again.
+Either way, the song starts playing at once. **A** pauses it, and **A** again carries on; **B** stops it, and while it's paused or stopped, **B** starts it again from the beginning (so does **A** after a stop).
 
 The `.hex` holds MicroPython with the player (`main.py`) and the song (`song.bin`) inside (checked byte for
 byte against the flash script we use on the PC). To change the player in the
@@ -57,6 +57,22 @@ byte against the flash script we use on the PC). To change the player in the
 
 **Save song.py** saves the song as text (the [song format](../single/docs/song_format.md)): that's the copy to
 keep, and **Open** reads it back.
+
+## Importing a .mod or .xm
+
+**Import…** opens a song from another tracker: a ProTracker `.mod` (Amiga) or a FastTracker 2 `.xm` (PC). A box
+says what's in it and ticks its 4 busiest channels: tick the 4 you want as our tracks. Then it comes in as a new
+song (Undo brings back the one you had):
+
+- the notes, patterns, order list, bpm and speed (a row lasts as long as it did there);
+- the volumes, as the original plays them (the volume column, each sample's own volume, a note that keeps the
+  volume before it);
+- the effects we have (arpeggio, volume slide, jump, volume, pattern break, cut, delay, speed; pitch slides are
+  kept for when the board plays them). A report lists what was left out: other effects, other channels.
+
+A tracker's samples are recordings, which the micro:bit can't play, so for now each becomes a plain square wave
+named after it: choose better ones in Instruments. (Next: help matching each sample to a wave.) Only import songs
+you're allowed to use, and don't share someone else's song as yours.
 
 ## How it's made
 
@@ -69,6 +85,7 @@ Plain HTML and JavaScript; the only libraries are the micro:bit Educational Foun
 | [player.js](player.js) | The player's sound: a copy of [main.py](../single/player/main.py)'s mixing, ticks and effects, checked against it sample for sample |
 | [sets.js](sets.js) | The sets of instruments, written in the song format |
 | [tracker.js](tracker.js) | The page: the grid, the keys, the panels, playing and saving |
+| [import.js](import.js) | Reads `.mod` and `.xm` files into our songs, for **Import…**. Checked by [check_import.py](../single/tools/check_import.py) |
 | [board_player.js](board_player.js) | The player for the micro:bit, for **Save player**. Made by [make_editor_copy.py](../single/tools/make_editor_copy.py): don't change it here |
 | [examples.js](examples.js) | The songs in [single/songs/](../single/songs/), for the **Examples** menu. Also made by make_editor_copy.py |
 | [lib/microbit_lib.js](lib/microbit_lib.js) | The libraries python.microbit.org uses: [microbit-connection](https://github.com/microbit-foundation/microbit-connection) (pair with a micro:bit and send it a hex over WebUSB) and [microbit-fs](https://github.com/microbit-foundation/microbit-fs) (put files into MicroPython's hex), bundled into one script |

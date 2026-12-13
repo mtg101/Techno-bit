@@ -139,12 +139,29 @@ def pretend_modules(played):
     audio.play = play
     microbit = types.ModuleType("microbit")
     microbit.display = types.SimpleNamespace(show=lambda *a: None, clear=lambda: None)
+    microbit.button_a = types.SimpleNamespace(was_pressed=lambda: False)
     microbit.button_b = types.SimpleNamespace(was_pressed=lambda: False)
-    microbit.Image = types.SimpleNamespace(MUSIC_QUAVER=None)
+
+    class Image:
+        MUSIC_QUAVER = None
+        SQUARE = None
+
+        def __init__(self, picture):
+            pass
+
+    microbit.Image = Image
     gc = types.ModuleType("gc")
     gc.collect = lambda: None
     gc.mem_free = lambda: 50000
     return {"audio": audio, "microbit": microbit, "gc": gc}
+
+
+class SongOver(Exception):
+    """The song has played once round and the player is waiting for a button: the run is over."""
+
+
+def stop_waiting(ms):
+    raise SongOver
 
 
 def run_player(folder):
@@ -163,11 +180,19 @@ def run_player(folder):
             setattr(time, name, {"ticks_us": lambda: int(time.perf_counter() * 1e6),
                                  "ticks_ms": lambda: int(time.perf_counter() * 1e3),
                                  "ticks_diff": lambda a, b: a - b}[name])
+    sleep_ms = getattr(time, "sleep_ms", None)
+    time.sleep_ms = stop_waiting   # after the song, the player waits for A or B: that's the end of the run
     here = os.getcwd()
     os.chdir(folder)
     try:
         exec(compile(source, "main.py", "exec"), {"__name__": "__main__", "print": lambda *a, **k: None})
+    except SongOver:
+        pass
     finally:
+        if sleep_ms is None:
+            del time.sleep_ms
+        else:
+            time.sleep_ms = sleep_ms
         os.chdir(here)
         for name, module in saved.items():
             if module is None:

@@ -44,15 +44,16 @@ single/                    the single-board version (one board, MicroPython; the
   tools/make_editor_copy.py  makes player/editor/; --check says whether it (and player/song.bin) is up to date
   tools/band_to_song.py      a band tune's tracks 1-4 -> songs/<name>.py, the band's sounds as instruments
   tools/check_tracker.py     checks tracker/ still matches compile_song.py and main.py exactly (needs Node.js)
+  tools/check_import.py      checks tracker/import.js: the band's .xm files and test .mod/.xm files (needs Node.js)
   songs/                     whole songs, each with its .bin, all 64-row old-school tracks: korobeiniki and canon
                              (arranged from the band's notes), neon_grid, pixel_quest, starfield (new tunes); the tracker's
                              Examples menu (tracker/examples.js, made by make_editor_copy.py: run it after changing them)
 tracker/                   the tracker web page for writing single-board songs (index.html: open it in a browser):
                              song.js = compile_song.py in JavaScript, player.js = main.py's sound in JavaScript,
-                             sets.js = sets of instruments, tracker.js = the page; board_player.js and
-                             examples.js are made by make_editor_copy.py; lib/ = the micro:bit Foundation's
-                             libraries (WebUSB send, files into MicroPython's hex) and MicroPython v2.1.2's hex, for
-                             the page's Send to micro:bit and Download .hex (how to rebuild: tracker/README.md)
+                             sets.js = sets of instruments, tracker.js = the page, import.js = .mod/.xm import;
+                             board_player.js and examples.js are made by make_editor_copy.py; lib/ = the micro:bit
+                             Foundation's libraries (WebUSB send, files into MicroPython's hex) and MicroPython
+                             v2.1.2's hex, for Send to micro:bit and Download .hex (how to rebuild: tracker/README.md)
 CLAUDE.md, PLAN.md, NOTES.md   for working on the project with Claude: these instructions, what's next, and our
                            running notes (the history)
 _to_delete/                (not part of the project; in .gitignore) things Claude has moved out, for Kuro to
@@ -175,7 +176,8 @@ band's tracks 1-4, by `tools/band_to_song.py`). **The tracker page** (`tracker/`
 in the browser that edits, plays and saves our songs, online at https://mtg101.github.io/Techno-bit/tracker/ (GitHub Pages, from `main`:
 a push updates it). Its `song.js` and `player.js` are JavaScript copies of
 `compile_song.py` and the player's sound: **change them together** with the Python, then run
-`python tools/check_tracker.py` (from `single/`: same bytes, same samples). Test the page headless (Chrome
+`python tools/check_tracker.py` (from `single/`: same bytes, same samples); after changing `import.js`, run
+`python tools/check_import.py`. Test the page headless (Chrome
 `--headless=new --mute-audio` driven over its debugging port), never on Kuro's screen and never out loud: headless
 Chrome still plays through the PC's speakers. Next, in `PLAN.md`. Listening tests for Kuro go on a local
 web page (players, questions, a copy-answers button). The band's next ideas (a tune-making app, NeoPixel strips)

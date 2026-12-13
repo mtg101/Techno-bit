@@ -18,7 +18,9 @@ describes its own instruments, like a tracker file. How a song is written down:
 
 [player/main.py](player/main.py) is the player, and [player/song.py](player/song.py) is a song for it: the tune
 from test 6, written in the [song format](docs/song_format.md). The player reads the song, draws its sounds (about
-a second), then plays it with a ♪ on the LEDs. Like a tracker, it goes round the song until you press **B**.
+a second), then plays it with a ♪ on the LEDs. Like a tracker, it goes round the song until you stop it. The buttons:
+**A** pauses it, and **A** again carries on;
+**B** stops it, and while it's paused or stopped, **B** starts it again from the beginning (so does **A** after a stop).
 
 Every sound comes from the song's own **instruments**: a wave (square, triangle, saw, noise, or one you draw
 with up to 32 numbers, as on the Game Boy) and envelopes that change its volume, pitch and duty a tick at a time.
@@ -33,8 +35,8 @@ speed and bpm (`F`). Pitch slides come later. The [song format](docs/song_format
   [tools/compile_song.py](tools/compile_song.py) packs it into `song.bin` (587 bytes), and that's what the player
   reads. It also checks the song and says which line has a mistake. Change `song.py`, then compile it again:
   `python tools/compile_song.py` (from this folder).
-- **The player loses its comments.** With all its explanations it's 22 KB. Without them, and indented with tabs
-  instead of spaces (a tab is 1 byte, 4 spaces are 4), it's 11 KB.
+- **The player loses its comments.** With all its explanations it's 27 KB. Without them, and indented with tabs
+  instead of spaces (a tab is 1 byte, 4 spaces are 4), it's 12 KB.
 
 So there are two copies of the player:
 

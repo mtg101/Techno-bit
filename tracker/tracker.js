@@ -903,7 +903,7 @@ function gridKey(e) {
 }
 
 document.addEventListener("keydown", e => {
-    if ($("help").open) return;   // Help is open: its own keys (Esc closes it)
+    if ($("help").open || $("importbox").open) return;   // a box is open: its own keys (Esc closes it)
     const t = e.target;
     if (t.matches("input, select, textarea")) {
         if (e.key === "Escape" || (e.key === "Enter" && t.tagName === "INPUT")) { t.blur(); $("grid").focus(); }
@@ -994,7 +994,7 @@ async function saveHex() {
     try {
         download(await boardHex(), fileName() + ".hex", "application/octet-stream");
         status("Saved " + fileName() + ".hex: copy it onto the MICROBIT drive. The song plays when it's copied; " +
-               "B stops it, the reset button on the back plays it again.");
+               "A pauses it, B stops it; B again starts it from the beginning.");
     } catch (e) {
         status("Couldn't make the .hex: " + e.message, true);
     }
@@ -1028,7 +1028,7 @@ async function sendToBoard() {
             },
         });
         status("Sent: the micro:bit is playing " + (song.title || "the song") +
-               ". B stops it, the reset button on the back plays it again.");
+               ". A pauses it, B stops it; B again starts it from the beginning.");
     } catch (e) {
         if (e.code === "no-device-selected") status("No micro:bit picked: nothing sent.");
         else status("Couldn't send it: " + e.message + ". Check the USB cable, close any other page using the " +
@@ -1037,6 +1037,76 @@ async function sendToBoard() {
         sending = false;
         $("send").disabled = false;
     }
+}
+
+// --- Importing a .mod or .xm (import.js reads it) ---
+
+let importing = null;   // the file being imported: {module, name}
+
+function showImport(module, name) {
+    importing = {module, name};
+    const patterns = new Set(module.order).size;
+    const count = (n, what) => n + " " + what + (n === 1 ? "" : "s");
+    $("impabout").textContent = name + ": " + (module.format === "XM" ? "an XM" : "a MOD") + " file" +
+        (module.title ? ', "' + module.title + '"' : "") + ", " + count(module.channels, "channel") + ", " +
+        count(patterns, "pattern") + ", " + count(module.order.length, "position") + " in the order list, " +
+        count(Object.keys(module.instruments).length, module.format === "MOD" ? "sample" : "instrument") + ".";
+    const counts = Importer.busy(module), ticked = Importer.busiest(module);
+    const div = $("impchannels");
+    div.innerHTML = "";
+    counts.forEach((n, c) => {
+        const label = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.value = c;
+        box.checked = ticked.includes(c) && n > 0;
+        box.onchange = () => {
+            const on = div.querySelectorAll("input:checked").length;
+            $("impwarn").textContent = on > 4 ? "4 at most: untick one first." : "";
+            if (on > 4) box.checked = false;
+        };
+        label.append(box, "Channel " + (c + 1) + ": " + n + (n === 1 ? " note" : " notes"));
+        if (!n) label.className = "quiet";
+        div.appendChild(label);
+    });
+    $("impwarn").textContent = "";
+    $("impchoose").hidden = false;
+    $("impdone").hidden = true;
+    $("importbox").showModal();
+}
+
+function doImport() {
+    const picked = [...$("impchannels").querySelectorAll("input:checked")].map(b => Number(b.value)).sort((a, b) => a - b);
+    if (!picked.length) return ($("impwarn").textContent = "Tick at least one channel.");
+    let result;
+    try {
+        result = Importer.toSong(importing.module, picked);
+        Song.readText(Song.writeText(result.song), importing.name);   // the checks a saved song gets
+    } catch (e) {
+        $("impwarn").textContent = "Couldn't import it: " + e.message;
+        return;
+    }
+    stopPlayback();
+    change(() => {
+        song = result.song;
+        if (!song.title) song.title = importing.name.replace(/\.(mod|xm)$/i, "");
+        view.pos = 0;
+        view.row = 0;
+        view.sel = null;
+        view.inst = instNumbers()[0] || 1;
+    });
+    const ul = $("impreport");
+    ul.innerHTML = "";
+    const lines = ["Tracks 1-4 are its channels " + picked.map(c => c + 1).join(", ") + "."]
+        .concat(Importer.reportLines(result.report), ["Undo brings back the song you had."]);
+    for (const line of lines) {
+        const li = document.createElement("li");
+        li.textContent = line;
+        ul.appendChild(li);
+    }
+    $("impchoose").hidden = true;
+    $("impdone").hidden = false;
+    status("Imported " + importing.name + ": press ▶ Song to hear it.");
 }
 
 function fileName() {
@@ -1098,6 +1168,22 @@ function setUp() {
         status("A new song: 5 instruments to start with; add more from the sets.");
     };
     $("open").onclick = () => $("file").click();
+    $("import").onclick = () => $("modfile").click();
+    $("modfile").onchange = e => {
+        const file = e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+        file.arrayBuffer().then(buffer => {
+            try {
+                showImport(Importer.read(new Uint8Array(buffer), file.name), file.name);
+            } catch (err) {
+                status("Couldn't import " + file.name + ": " + err.message, true);
+            }
+        });
+    };
+    $("impgo").onclick = doImport;
+    $("impclose").onclick = () => $("importbox").close();
+    $("impok").onclick = () => $("importbox").close();
     EXAMPLES.forEach((ex, i) => $("examples").add(new Option(ex.title, i)));
     $("examples").onchange = e => {
         const ex = EXAMPLES[e.target.value];

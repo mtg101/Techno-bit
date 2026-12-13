@@ -17,14 +17,10 @@ Kuro (10 Dec): "We're going to park the band version for now. The new focus is t
 
 ### Next (in this order, unless Kuro picks another)
 
-1. [ ] **Import `.mod` and `.xm` files** (Kuro, 11 Dec): open a ProTracker `.mod` or FastTracker `.xm`.
-   - The notes and patterns mostly carry over; effects only where ours match (the rest dropped, with a list
-     of what was dropped).
-   - Their instruments are recorded samples, and the board has none. So the page plays each sample, and the
-     student picks one of our waveform instruments (or a preset) to stand in for it.
-   - Channels: mods often have more than 4; the student picks which 4 to keep (or the page suggests the
-     busiest).
-   - `band/tools/xm.py` already reads `.xm` files in Python: a guide for the JavaScript version.
+1. [ ] **Import, stage 2: samples to waves.** In the **Import…** box, for each sample the song uses: **▶ the
+   original** (the real sample, from the file), a **stand-in** from our instruments (guessed from its name, like kick, snare, hat or bass, and
+   its shape: short and not looping is a drum, looping is tuned), an **octave shift** (a sample's pitch depends on
+   how it was recorded), and **▶ ours** to compare.
    - Copyright: importing someone's mod to play with is fine for practice, but the examples and anything
      shared stay out-of-copyright or our own (composer dead 70+ years, or traditional; credit sources).
 

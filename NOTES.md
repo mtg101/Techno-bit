@@ -29,7 +29,8 @@ its `song.bin` are exactly the player's and the compiler's (`single/tools/check_
 Pages (https://mtg101.github.io/Techno-bit/tracker/); opens with Korobeiniki. It puts the song on a micro:bit
 itself: **Send to micro:bit** (WebUSB, pair once) or **Download .hex**, with the micro:bit Foundation's libraries
 (`tracker/lib/`): tried on a board, it works. No amps or speakers (13 Dec). Polish (solo, select/copy/transpose) and a Help guide with hear-it
-buttons (13 Dec). Next (in `PLAN.md`): importing `.mod`/`.xm` files.
+buttons (13 Dec). Import of `.mod`/`.xm` files, stage 1: the music (13 Dec). On the board, A pauses and B stops or starts again (13 Dec). Next (in `PLAN.md`): import
+stage 2, samples to waves.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -585,6 +586,54 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **The board's buttons: A pauses, B stops or starts again (13 Dec).** Kuro, about a song sent from the tracker:
+  "it stops when you press b but it also needs a way to start it again - hmm actually want pause too. OK A is
+  play / pause, B when paused starts song from beginning."
+  - In `player/main.py`: **A** while playing pauses (the pause sign, two bars; the speaker plays a silent frame
+    over and over, so the song's state waits); **A** again carries on from the same place. **B** while paused
+    starts again from the beginning. **B** while playing still stops (so B always makes it go quiet), and after a
+    stop **A** or **B** plays it from the beginning. Buttons are read once a row while playing, every frame while
+    paused. The timing stats start again after a pause (it isn't a late frame) and for each play.
+    Stopped shows a square (`Image.SQUARE`), not the pause sign: Kuro, "pressing B shows the pause sign, but
+    really it's stopped ... shold show the auqre stopped box instead".
+  - The program no longer ends after a stop: it waits for a button. So `check_tracker.py`'s pretend micro:bit
+    now has button A and Image(picture), and ends its run when the player first waits (its `time.sleep_ms`).
+    The sound is unchanged: every song the same, sample for sample.
+  - The player is 12,457 bytes on the board; the fullest example (Korobeiniki) takes 84% of the 20 KB of files.
+  - **Canon ran out of memory** on Kuro's board ("line 240": `MemoryError ... allocating 1056 bytes` in
+    `draw_noise`), with about 22 KB free. Measured with quiet test copies: the button code costs only ~550 bytes;
+    the trouble was the free memory left in small gaps, with no single 1 KB piece for a noise. Fix:
+    `draw_sounds` draws the noises (the biggest pieces) first, then the rest. Same sounds in the same order for
+    the random numbers, so the sound is unchanged (check_tracker: every song the same). On the board, all five
+    songs load: free after loading Canon 21,856, Korobeiniki 24,544, Neon Grid 26,976, Pixel Quest 30,864,
+    Starfield 30,768 bytes.
+  - The button texts changed to match: single/README.md, tracker/README.md, the page's Help and its messages
+    after sending or saving a .hex. (CCC's Week 6 still says "B stops it": still true.)
+- **Import .mod and .xm, stage 1: the music (13 Dec).** Kuro: "i think we need two stages - first we import the
+  mod/xm file's tracks and patterns and sequences: then we sort out samples wave forms", then "yes start stage 1".
+  - `tracker/import.js` reads ProTracker `.mod` (4, 6, 8... channels by its signature; 31 samples; notes from
+    periods: ProTracker's C-2, period 428, plays a sample as fast as XM's C-4, so C-2 becomes C-4) and FastTracker
+    `.xm` (version 0104, packed and unpacked cells, instruments with several samples picked by note). Old 15-sample
+    mods and old .xm versions are refused with a message.
+  - **Import…** shows what's in the file and ticks the 4 busiest channels (notes in the patterns the order list
+    plays); at most 4 can be ticked. Then the song comes in (Undo brings back the old one) and a report lists
+    what was left out.
+  - **Volumes, as the original plays them:** our player starts every new note at 64 unless its cell says, but in
+    a .mod/.xm a note with its instrument starts at the sample's own volume, an instrument alone sets it, and a
+    note alone keeps the channel's volume. So those volumes are written into the cells (a note alone gets the
+    last volume set on its channel in that pattern, unless a slide has made it unknown).
+  - **Effects:** kept 0xy, Axy, Bxx, Cxx (up to 40), Dxx, ECx, EDx, Fxx (not F00: ProTracker's stop); 1xx 2xx 3xx
+    kept for when the board plays slides; 5xy and 6xy keep their volume slide; the volume column's set volume and
+    slides (as Axy, when the cell has no effect). The rest are left out and counted in the report. Key off is ===.
+  - Instruments: each one the picked channels use, as a plain square wave named after it (one word); numbers kept
+    if they fit in 01-99. Notes outside C-0 to B-7 moved an octave in. The header's Title and By boxes are a
+    little narrower so the new button fits on one line at 1400 px.
+  - **Checked:** `single/tools/check_import.py`: the band's six .xm files, channels 1-4, give exactly what
+    `band_to_song.py` makes (13,312 cells; with the band's start-each-pattern-fresh rule applied to both); a test
+    .mod (6 channels) and a test .xm (5 channels) made by the tool, every cell's result written out by hand (one
+    of my expectations was wrong: a note alone kept a volume set four rows before, which is right). On the page
+    (headless, muted): the box, the 4-at-most limit, importing the band's Manic Miner and both test files, the
+    report, playing, Undo, a file that isn't a mod; the earlier page tests still pass.
 - **Tracker polish and help (13 Dec).** Kuro: "seems like polish & help are pretty easy - i nearly included import
   too but there's the instrument mapping... - so 1 and 2 pls".
   - **Solo** (S) next to mute (M) on each track; with any track on solo only those play. Both now work while

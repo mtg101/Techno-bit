@@ -11,14 +11,16 @@
 <header>
   <h1>Techno:bit tracker</h1>
   <button id="helpbtn" class="helpbtn" title="How the tracker works: rows, tracks, patterns, notes, instruments and effects, with sounds to hear">? Help</button>
-  <label title="The song's name: it names the files you save">Title <input id="title" size="22" placeholder="My song"></label>
-  <label title="Who made it">By <input id="by" size="14" placeholder="you"></label>
+  <label title="The song's name: it names the files you save">Title <input id="title" size="13" placeholder="My song"></label>
+  <label title="Who made it">By <input id="by" size="8" placeholder="you"></label>
   <label title="Beats a minute: with speed, how fast rows go (a row lasts speed x 2.5 / bpm seconds)">bpm <input id="bpm" type="number" min="32" max="255"></label>
   <label title="Ticks a row: envelopes and effects move once a tick. More ticks = slower rows">speed <input id="speed" type="number" min="1" max="31"></label>
   <span class="gap"></span>
   <button id="new" title="Start a new song">New</button>
   <button id="open" title="Open a song.py">Open…</button>
   <input id="file" type="file" accept=".py,.txt" hidden>
+  <button id="import" title="Open a ProTracker .mod or FastTracker .xm: its notes, patterns and order list come in, and you pick 4 of its channels">Import…</button>
+  <input id="modfile" type="file" accept=".mod,.xm" hidden>
   <select id="examples" title="Open an example song"><option value="">Examples…</option></select>
   <button id="savepy" title="Save the song as text (song.py): the master copy">Save song.py</button>
   <button id="savebin" title="Save the compiled song (song.bin): put it on the micro:bit with main.py">Save song.bin</button>
@@ -140,6 +142,26 @@
   </details>
 </footer>
 
+<dialog id="importbox">
+  <div class="helphead">
+    <h2>Import a .mod or .xm</h2>
+    <button id="impclose" title="Close (Esc)">Cancel</button>
+  </div>
+  <p id="impabout"></p>
+  <div id="impchoose">
+    <p>Our songs have 4 tracks. Tick the 4 channels to keep (the busiest are ticked):</p>
+    <div id="impchannels"></div>
+    <p class="hint">Each of its samples becomes a plain square wave for now, named after it: change them in
+    Instruments. Effects we don't have are left out (the list comes next). Undo brings back the song you had.</p>
+    <p id="impwarn" class="error"></p>
+    <button id="impgo">Import</button>
+  </div>
+  <div id="impdone" hidden>
+    <ul id="impreport"></ul>
+    <button id="impok">OK</button>
+  </div>
+</dialog>
+
 <dialog id="help">
   <div class="helphead">
     <h2>How the tracker works</h2>
@@ -201,13 +223,20 @@
   semitone, <b>Ctrl+Shift+↑/↓</b> an octave (with nothing selected, the note under the cursor). With nothing
   selected, Ctrl+C copies the cursor's whole track. Ctrl+Z undoes anything.</p>
 
+  <h3>Import a .mod or .xm</h3>
+  <p><b>Import…</b> opens a song from another tracker: a ProTracker <code>.mod</code> or a FastTracker
+  <code>.xm</code>. Its notes, patterns, order list, speed and volumes come in; you pick which 4 of its channels
+  become our 4 tracks. Its samples (recordings) can't play on a micro:bit, so each becomes a plain square wave:
+  choose better ones in Instruments. Only import songs you're allowed to use.</p>
+
   <h3>Take an example apart</h3>
   <p><b>Examples</b> (at the top) opens finished songs. Play one, mute tracks to hear each part on its own, and
   change things to see what happens. Undo brings back what you had.</p>
 
   <h3>On the micro:bit</h3>
   <p><b>Send to micro:bit</b> (Chrome or Edge) or <b>Download .hex</b> puts your song on a micro:bit V2, and it
-  plays straight away (<b>B</b> stops it). It's the same sound as the page, only quieter: it's a small speaker.
+  plays straight away. <b>A</b> pauses it and carries on; <b>B</b> stops it, or
+  starts it again from the beginning when it's paused or stopped. It's the same sound as the page, only quieter: it's a small speaker.
   <b>Save song.py</b> keeps your song as a file, and <b>Open</b> brings it back.</p>
 </dialog>
 
@@ -216,6 +245,7 @@
 <script src="sets.js"></script>
 <script src="board_player.js"></script>
 <script src="examples.js"></script>
+<script src="import.js"></script>
 <script src="lib/microbit_lib.js"></script>
 <script src="tracker.js"></script>
 </body>

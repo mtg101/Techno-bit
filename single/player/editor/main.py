@@ -24,10 +24,13 @@
 
 
 
+
+
+
 import gc
 import time
 import random
-from microbit import display, button_b, Image
+from microbit import display, button_a, button_b, Image
 import audio
 
 RATE = 7812.5
@@ -307,39 +310,50 @@ def draw_sounds():
 							played[key].append(up)
 	random.seed(1)
 	noises = {}
-	for key in sorted(played):
-		number = key // 128
-		wave, shape, volume, pitch, duty = instruments[number]
-		steps = [0]
-		if pitch:
-			steps = pitch[0]
-		duties = [0]
-		if wave == SQUARE:
-			duties = [shape]
-			if duty:
-				duties = duty[0]
-		for up in played[key]:
-			for step in steps:
-				code = key % 128 + up + step
-				if code < 1 or code > 96:
-					continue
-				for d in duties:
-					k = sound_key(number, code, d)
-					if k in sounds:
+
+
+
+	for noise_round in (True, False):
+		for key in sorted(played):
+			number = key // 128
+			wave, shape, volume, pitch, duty = instruments[number]
+			if (wave == NOISE) != noise_round:
+				continue
+			steps = [0]
+			if pitch:
+				steps = pitch[0]
+			duties = [0]
+			if wave == SQUARE:
+				duties = [shape]
+				if duty:
+					duties = duty[0]
+			for up in played[key]:
+				for step in steps:
+					code = key % 128 + up + step
+					if code < 1 or code > 96:
 						continue
-					if wave == NOISE:
-						hold = noise_hold(code)
-						if hold not in noises:
-							noises[hold] = draw_noise(hold)
-						sounds[k] = noises[hold]
-					else:
-						sounds[k] = draw_wave(wave, d if wave == SQUARE else shape, frequency(code))
+					for d in duties:
+						k = sound_key(number, code, d)
+						if k in sounds:
+							continue
+						if wave == NOISE:
+							hold = noise_hold(code)
+							if hold not in noises:
+								noises[hold] = draw_noise(hold)
+							sounds[k] = noises[hold]
+						else:
+							sounds[k] = draw_wave(wave, d if wave == SQUARE else shape, frequency(code))
 
 
 
 
 outs = [audio.AudioFrame(), audio.AudioFrame()]
 spare = audio.AudioFrame()
+quiet = audio.AudioFrame()
+quiet.copyfrom(SILENCE[2][0:FRAME])
+PAUSED = Image("09090:09090:09090:09090:09090")
+STOPPED = Image.SQUARE
+again = False
 
 
 
@@ -350,6 +364,7 @@ LONG_WAIT = 6500
 
 def play():
 
+	global again
 
 
 
@@ -381,8 +396,19 @@ def play():
 		jump = -1
 		break_row = -1
 		while r < pattern[0]:
+
 			if button_b.was_pressed():
 				return
+			if button_a.was_pressed():
+
+				display.show(PAUSED)
+				while not button_a.was_pressed():
+					if button_b.was_pressed():
+						again = True
+						return
+					yield quiet
+				display.show(Image.MUSIC_QUAVER)
+				stats[3] = time.ticks_us()
 			tick = 0
 			while tick < speed:
 
@@ -554,15 +580,30 @@ print("Read and drew " + str(len(sounds)) + " sounds in (ms): " + str(took))
 print("Memory used by the song and its sounds (bytes): " + str(free_before - gc.mem_free()))
 print("Free memory (bytes): " + str(gc.mem_free()))
 
+button_a.was_pressed()
 button_b.was_pressed()
-display.show(Image.MUSIC_QUAVER)
-start = time.ticks_ms()
-audio.play(play(), wait=True)
-took = time.ticks_diff(time.ticks_ms(), start)
-display.clear()
-print("--- stopped ---")
-print("Frames played: " + str(stats[0]) + ", in (ms): " + str(took))
-print("Longest time making one frame (microseconds): " + str(stats[1]))
-print("Frames that took over " + str(SLOW) + " microseconds: " + str(stats[4]))
-print("Longest wait between frames (microseconds): " + str(stats[2]) + " (a frame lasts 4096)")
-print("Waits over " + str(LONG_WAIT) + " microseconds: " + str(stats[5]))
+while True:
+
+	again = False
+	for i in range(len(stats)):
+		stats[i] = 0
+	display.show(Image.MUSIC_QUAVER)
+	start = time.ticks_ms()
+	audio.play(play(), wait=True)
+	took = time.ticks_diff(time.ticks_ms(), start)
+	print("--- stopped ---")
+	print("Frames played: " + str(stats[0]) + ", in (ms): " + str(took))
+	print("Longest time making one frame (microseconds): " + str(stats[1]))
+	print("Frames that took over " + str(SLOW) + " microseconds: " + str(stats[4]))
+	print("Longest wait between frames (microseconds): " + str(stats[2]) + " (a frame lasts 4096)")
+	print("Waits over " + str(LONG_WAIT) + " microseconds: " + str(stats[5]))
+	if again:
+		continue
+
+	display.show(STOPPED)
+	while True:
+		a = button_a.was_pressed()
+		b = button_b.was_pressed()
+		if a or b:
+			break
+		time.sleep_ms(50)

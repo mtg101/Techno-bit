@@ -5,8 +5,11 @@
 # laid out like a tracker. tools/compile_song.py packs it into song.bin, small enough for the micro:bit.
 # Put both files on the micro:bit: this one (main.py) and song.bin.
 #
-# Button B stops the song. Otherwise, as in .xm files, it plays to the end of its order list, goes back
-# to its "restart" position, and plays on.
+# The song starts as soon as the board does. As in .xm files, it plays to the end of its order list, goes
+# back to its "restart" position, and plays on. The buttons:
+#   A   pause, and A again to carry on from the same place
+#   B   stop (while it plays); start again from the beginning (while it's paused or stopped)
+# A also plays a stopped song from the beginning.
 #
 # How it makes sound (tests 1-6 in the folder above found all this out):
 #   - The speaker plays 7,812.5 samples (numbers 0-255) a second, handed over 32 at a time in an
@@ -27,7 +30,7 @@
 import gc
 import time
 import random
-from microbit import display, button_b, Image
+from microbit import display, button_a, button_b, Image
 import audio
 
 RATE = 7812.5        # samples a second: the micro:bit's speaker always plays at this rate
@@ -36,7 +39,7 @@ VOICES = 4
 LONGEST = 400        # the longest loop we look for, in samples
 GOOD_ENOUGH = 0.001  # a loop whose pitch is this close (0.1%, under 2 cents: too little to hear) will do
 LOUDEST = 31         # how far a voice at volume 64 swings above and below 128: four together = 124, no clip
-LOOPS = 0            # 0: play until B is pressed. A number: stop after going round the song that many times
+LOOPS = 0            # 0: play until B stops it. A number: stop after going round the song that many times
 
 FORMAT_VERSION = 2   # the newest compiled song format (song.bin) this player understands
 
@@ -307,39 +310,50 @@ def draw_sounds():
                             played[key].append(up)
     random.seed(1)  # the noise comes out the same every time
     noises = {}     # hold -> its noise, shared by every noise instrument and note with that hold
-    for key in sorted(played):
-        number = key // 128
-        wave, shape, volume, pitch, duty = instruments[number]
-        steps = [0]
-        if pitch:
-            steps = pitch[0]
-        duties = [0]
-        if wave == SQUARE:
-            duties = [shape]
-            if duty:
-                duties = duty[0]
-        for up in played[key]:
-            for step in steps:
-                code = key % 128 + up + step
-                if code < 1 or code > 96:
-                    continue
-                for d in duties:
-                    k = sound_key(number, code, d)
-                    if k in sounds:
+    # Two rounds: the noises first, then the rest. A noise is the biggest piece of memory (1,056 bytes in one
+    # piece). Drawn after the many small sounds, the free memory can be in gaps too small for it, even with
+    # plenty free in all (Canon ran out like that, 13 Dec, with 22 KB free).
+    for noise_round in (True, False):
+        for key in sorted(played):
+            number = key // 128
+            wave, shape, volume, pitch, duty = instruments[number]
+            if (wave == NOISE) != noise_round:
+                continue
+            steps = [0]
+            if pitch:
+                steps = pitch[0]
+            duties = [0]
+            if wave == SQUARE:
+                duties = [shape]
+                if duty:
+                    duties = duty[0]
+            for up in played[key]:
+                for step in steps:
+                    code = key % 128 + up + step
+                    if code < 1 or code > 96:
                         continue
-                    if wave == NOISE:
-                        hold = noise_hold(code)
-                        if hold not in noises:
-                            noises[hold] = draw_noise(hold)
-                        sounds[k] = noises[hold]
-                    else:
-                        sounds[k] = draw_wave(wave, d if wave == SQUARE else shape, frequency(code))
+                    for d in duties:
+                        k = sound_key(number, code, d)
+                        if k in sounds:
+                            continue
+                        if wave == NOISE:
+                            hold = noise_hold(code)
+                            if hold not in noises:
+                                noises[hold] = draw_noise(hold)
+                            sounds[k] = noises[hold]
+                        else:
+                            sounds[k] = draw_wave(wave, d if wave == SQUARE else shape, frequency(code))
 
 
 # --- Playing ---
 
 outs = [audio.AudioFrame(), audio.AudioFrame()]  # two output frames, used in turn
 spare = audio.AudioFrame()  # voices 1-3 are copied in here first: "+=" needs a frame, not a memoryview
+quiet = audio.AudioFrame()  # a silent frame, played over and over while the song is paused
+quiet.copyfrom(SILENCE[2][0:FRAME])
+PAUSED = Image("09090:09090:09090:09090:09090")  # the pause sign: two bars
+STOPPED = Image.SQUARE  # the stop sign: a square
+again = False  # set by play() when B is pressed while paused: start the song again from the beginning
 
 # Measured while playing: frames made, longest time making one, longest wait between the speaker's
 # asks, when it last asked, frames that took over SLOW to make, waits over LONG_WAIT.
@@ -350,6 +364,7 @@ LONG_WAIT = 6500
 
 def play():
     # A generator: hands audio.play one mixed frame at a time.
+    global again
     # A row is "speed" TICKS, the small steps that effects happen on. A tick lasts 2.5 / bpm seconds
     # (as in .xm files). In quarter-samples (so it all stays whole numbers): 2.5 / bpm x 7812.5 x 4 =
     # 78125 / bpm. So each tick adds 78125 to what's owed, and a frame (32 samples = 128 quarter-samples)
@@ -381,8 +396,19 @@ def play():
         jump = -1                 # set by a B effect: the order list position to go to after this row
         break_row = -1            # set by a D effect: the row to start the next pattern at
         while r < pattern[0]:
+            # The buttons, once a row: B stops the song; A pauses it.
             if button_b.was_pressed():
                 return
+            if button_a.was_pressed():
+                # Paused: the song waits here, playing silence, until A (carry on from here) or B (start again).
+                display.show(PAUSED)
+                while not button_a.was_pressed():
+                    if button_b.was_pressed():
+                        again = True
+                        return
+                    yield quiet
+                display.show(Image.MUSIC_QUAVER)
+                stats[3] = time.ticks_us()  # the pause isn't a late frame: time the next wait from now
             tick = 0
             while tick < speed:
                 # The cells. Each one starts on tick 0, or later if it has a note delay (EDx).
@@ -554,15 +580,30 @@ print("Read and drew " + str(len(sounds)) + " sounds in (ms): " + str(took))
 print("Memory used by the song and its sounds (bytes): " + str(free_before - gc.mem_free()))
 print("Free memory (bytes): " + str(gc.mem_free()))
 
-button_b.was_pressed()  # forget any press from before the song started
-display.show(Image.MUSIC_QUAVER)
-start = time.ticks_ms()
-audio.play(play(), wait=True)
-took = time.ticks_diff(time.ticks_ms(), start)
-display.clear()
-print("--- stopped ---")
-print("Frames played: " + str(stats[0]) + ", in (ms): " + str(took))
-print("Longest time making one frame (microseconds): " + str(stats[1]))
-print("Frames that took over " + str(SLOW) + " microseconds: " + str(stats[4]))
-print("Longest wait between frames (microseconds): " + str(stats[2]) + " (a frame lasts 4096)")
-print("Waits over " + str(LONG_WAIT) + " microseconds: " + str(stats[5]))
+button_a.was_pressed()  # forget any presses from before the song started
+button_b.was_pressed()
+while True:
+    # Play the song from the beginning, until B stops it (or it ends, when LOOPS says).
+    again = False
+    for i in range(len(stats)):
+        stats[i] = 0
+    display.show(Image.MUSIC_QUAVER)
+    start = time.ticks_ms()
+    audio.play(play(), wait=True)
+    took = time.ticks_diff(time.ticks_ms(), start)
+    print("--- stopped ---")
+    print("Frames played: " + str(stats[0]) + ", in (ms): " + str(took))
+    print("Longest time making one frame (microseconds): " + str(stats[1]))
+    print("Frames that took over " + str(SLOW) + " microseconds: " + str(stats[4]))
+    print("Longest wait between frames (microseconds): " + str(stats[2]) + " (a frame lasts 4096)")
+    print("Waits over " + str(LONG_WAIT) + " microseconds: " + str(stats[5]))
+    if again:
+        continue  # B while paused: straight back to the beginning
+    # Stopped: the stop sign, until A or B plays it again from the beginning.
+    display.show(STOPPED)
+    while True:
+        a = button_a.was_pressed()
+        b = button_b.was_pressed()  # both asked every time, so neither press is left over for the song
+        if a or b:
+            break
+        time.sleep_ms(50)

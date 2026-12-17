@@ -4,7 +4,7 @@ A running record of what we have decided and what is left to do. Claude keeps th
 (until 3 Dec 2026 it was `planning/NOTES.md`; older entries talk about drafts in `planning/` and "promoting").
 The instructions for Claude Code are in `CLAUDE.md`.
 
-Last updated: 10 December 2026.
+Last updated: 11 December 2026.
 
 ---
 
@@ -66,6 +66,19 @@ version."
   plan updated, and a parked idea there: a repo of their own for the PC's micro:bit tools.
   **Tried on the board:** Kuro: "i flashed from the breadboard project and it works". Over USB the board said
   `release='2.1.2'` (built 2023-10-30), holding one file, `main.py`, 8,186 characters (= `strips.py`).
+- **The laptop set up the same as the desktop (11 Dec).** On the laptop the extension found a plain
+  `uflash.bat` (`py -m uflash`) in `%USERPROFILE%\.local\bin`, so it would have flashed the 2021 beta. Kuro:
+  "go with option A and keep things consistent across devices". The breadboard project was 6 commits behind; a
+  local README edit (one line, about `.local\bin`) was stashed first, as the pull rewrote the same line, then
+  pulled (fast-forward). Following its README's "On a new PC" steps: made `C:\bin`, copied in `uflash.bat`,
+  `ufs.bat` and `microbit_flash.py` from `tools/windows/`, downloaded `micropython-microbit-v2.1.2.hex` from the
+  GitHub release (1,239,726 bytes, the release's size), added `C:\bin` to the end of the user PATH (kept as an
+  expandable string). The old `.bat` files went to `_to_delete/laptop_.local_bin/`. Checked without a board: a
+  fresh PATH finds `C:\bin\uflash.bat` and `ufs.bat`; a test program builds into a v2.1.2 hex. The stash was
+  then dropped (Kuro: "yes, drop the stash"): the README's `C:\bin` now holds for both PCs. **Tried on the
+  board** after a VS Code restart: `uflash` on a test program said "Flashed OK"; over USB the board said
+  `release='2.1.2'` (built 2023-10-30), holding one file, `main.py`. Then through the extension's Build, Kuro:
+  "I reflashed the microbit with the oled.py from breadboard and it worked".
 - **Committed and pushed** (Kuro: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
   `6b18c79`. Both repos' GitHub security protections checked: all the free ones on.
 - **Extras for the single version: visual effects** (Kuro: "if it's hooked up to OLED or LED strips, we can use

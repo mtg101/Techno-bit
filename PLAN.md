@@ -22,8 +22,13 @@ Last updated: 17 December 2026.
      the first time, from rubbish data on pin 0, so green and blue can light at 3V: the voltage idea looks wrong.
      Tried (17 Dec): as an **RGBW** strip (4 bytes a light, `bpp=4`): still all red. Its spec (Kuro's screenshot):
      an RGB strip (5050 RGB LEDs), SK6812, **operating voltage 5V**. Try next, **when we have one**: a 4.5V-5V
-     supply for the strip (a 3xAA box, or a USB 5V lead cut for its wires; its minus also to the micro:bit's GND).
-     Kuro only has 2xAAA micro:bit packs (3V: no better), so this waits. Also: what the white-on-pin-0 run sent.
+     supply for the strip, from **USB** (a laptop port or a phone battery pack gives 5V): a USB-A lead with
+     crocodile clips (or a USB-A breakout with screw terminals). Strip + to USB 5V, strip GND to USB GND **and**
+     the micro:bit's GND, data on pin 1 as now; never the 5V to the micro:bit's 3V. The strip on 5V wants data at
+     ~3.5V and the micro:bit sends 3.3V: usually fine; if not, a level shifter. **To buy** (none picked yet, ~£3-6):
+     search "USB to crocodile clip cable", "USB-A male breakout board" or "USB 5V bare wire cable"; check which
+     wire is 5V (usually red). Some phone battery packs turn off when a dim strip draws too little: a laptop won't.
+     (His 2xAAA micro:bit packs give 3V: no better.) Also: what the white-on-pin-0 run sent.
    - [ ] **The stutter with the OLED and the strip together** (Kuro, 17 Dec: "we'll have to come back and look at
      the stuttering"): the sound stuttered and slowed after 2-3 plays of Korobeiniki with the OLED bars and the
      track lights; the lights kept time. Measure on the board (free memory and how late the sound gets, over a few

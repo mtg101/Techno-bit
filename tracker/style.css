@@ -1,0 +1,285 @@
+/* Techno:bit tracker: the look. Dark, like a tracker; one colour for each part of a cell. */
+
+:root {
+    --bg: #14161c;
+    --panel: #1c1f27;
+    --line: #2c303b;
+    --text: #d6d9e0;
+    --dim: #6c7282;
+    --note: #f2f4f8;
+    --inst: #7fc8ff;
+    --vol: #8be08b;
+    --fx: #ffb86b;
+    --beat: #1f232c;
+    --bar: #262b36;
+    --cursor: #3d5afe;
+    --playing: #3b2f12;
+    --bad: #ff6b6b;
+    font-size: 14px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+header, #songinfo, #transport {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+}
+
+h1 { font-size: 17px; margin: 0 8px 0 0; }
+h2 { font-size: 14px; margin: 10px 0 4px; }
+h3 { font-size: 13px; margin: 6px 0; }
+.gap { flex: 1; }
+.hint { color: var(--dim); font-size: 12px; margin: 2px 0 6px; }
+
+input, select, button {
+    background: #262a34;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 3px 6px;
+    font: inherit;
+}
+input[type=number] { width: 4.5em; }
+button { cursor: pointer; }
+button:hover { background: #313644; }
+button.board { border-color: var(--vol); }   /* the two buttons that put the song on a micro:bit */
+button:disabled { opacity: 0.5; cursor: wait; }
+input.wrong { border-color: var(--bad); }
+
+main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 220px 1fr 320px;
+    min-height: 0;
+}
+
+#left, #right {
+    padding: 4px 10px;
+    overflow-y: auto;
+    background: var(--panel);
+}
+#left { border-right: 1px solid var(--line); }
+#right { border-left: 1px solid var(--line); }
+#left label, #right label { display: block; margin: 6px 0; }
+#oled { display: block; width: 192px; height: 96px; image-rendering: pixelated; background: #000; border: 3px solid #111; border-radius: 3px; }
+#oledon[hidden] { display: none; }
+.buttons { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+
+#order, #instruments, #setlist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 30vh;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    font-family: Consolas, "Courier New", monospace;
+}
+#order li, #instruments li, #setlist li {
+    padding: 2px 6px;
+    cursor: pointer;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+#order li:hover, #instruments li:hover { background: #262a34; }
+#order li.on, #instruments li.on { background: var(--cursor); color: white; }
+#order li.playing { outline: 1px solid var(--fx); }
+#setlist li span, #instruments li span { flex: 1; }
+#setlist button, #instruments button { padding: 0 6px; }
+
+#centre {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+}
+#tracks, #grid { font-family: Consolas, "Courier New", monospace; font-size: 15px; }
+#tracks {
+    display: flex;
+    padding: 4px 0 4px 3.2em;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+}
+#tracks div {
+    width: 14ch;
+    margin-left: 2ch;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+#tracks button { padding: 0 5px; font-size: 12px; margin-left: 2px; }
+#tracks button.muted { background: var(--bad); color: black; }
+#tracks button.solo { background: var(--vol); color: black; }
+#tracks span.silent { color: var(--dim); text-decoration: line-through; }
+#grid {
+    flex: 1;
+    overflow-y: auto;
+    outline: none;
+    padding-bottom: 40vh;
+    white-space: pre;
+    user-select: none;   /* dragging selects cells, not text */
+}
+#grid:focus { box-shadow: inset 0 0 0 1px var(--cursor); }
+.r { display: flex; line-height: 1.35; }
+.r.beat { background: var(--beat); }
+.r.bar { background: var(--bar); }
+.r.playing { background: var(--playing); }
+.r.here { background: #232a44; }
+.n { width: 3.2em; color: var(--dim); text-align: right; padding-right: 0.6em; }
+.c { margin-left: 2ch; }
+.c span { cursor: text; }
+.f0 { color: var(--note); }
+.f1 { color: var(--inst); }
+.f2 { color: var(--vol); }
+.f3 { color: var(--fx); }
+.c span.empty { color: #474c59; }
+.c.sel { background: #2b3a66; }
+.c span.cur { background: var(--cursor); color: white; }
+.c span.bad { color: var(--bad); }
+
+#editor { border: 1px solid var(--line); padding: 6px 8px; margin: 8px 0; }
+#editor .row { display: flex; gap: 8px; align-items: center; }
+#instnum { font-family: Consolas, monospace; color: var(--inst); }
+#editor input.env { width: 100%; font-family: Consolas, monospace; }
+canvas { background: #11131a; border: 1px solid var(--line); display: block; width: 100%; }
+#drawn { cursor: crosshair; height: 96px; }
+.envcanvas { height: 40px; margin-bottom: 4px; }
+#trykeys { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 8px; }
+#trykeys button { padding: 2px 5px; font-family: Consolas, monospace; font-size: 12px; }
+#trykeys button.black { background: #0d0f14; }
+
+#meter { font-size: 13px; }
+#meter .ok { color: var(--vol); }
+#meter .warn { color: var(--fx); }
+#meter .bad { color: var(--bad); }
+
+footer { background: var(--panel); border-top: 1px solid var(--line); padding: 4px 10px; }
+#status { min-height: 1.4em; font-size: 13px; }
+#status.error { color: var(--bad); }
+details summary { cursor: pointer; color: var(--dim); font-size: 13px; }
+.help { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-height: 40vh; overflow-y: auto; font-size: 13px; }
+.help table { border-collapse: collapse; }
+.help td { padding: 2px 8px 2px 0; vertical-align: top; }
+.help td:first-child { font-family: Consolas, monospace; white-space: nowrap; color: var(--fx); }
+code { color: var(--note); }
+.help td:last-child, #helpeffects td:last-child { white-space: nowrap; }
+button.hear { padding: 0 6px; }
+button.helpbtn { border-color: var(--inst); color: var(--inst); }
+
+#help, #importbox, #sharebox {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    max-width: 780px;
+    max-height: 88vh;
+    padding: 0 22px 16px;
+    font-size: 14px;
+    line-height: 1.45;
+}
+#help::backdrop, #importbox::backdrop, #sharebox::backdrop { background: rgba(0, 0, 0, 0.6); }
+#help .helphead, #importbox .helphead, #sharebox .helphead {
+    position: sticky;
+    top: 0;
+    background: var(--panel);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0 6px;
+    border-bottom: 1px solid var(--line);
+}
+#help h2, #importbox h2, #sharebox h2 { margin: 0; font-size: 17px; }
+#importbox { max-width: 560px; }
+#importbox.wide { max-width: 820px; }
+#impinsttable { border-collapse: collapse; font-size: 13px; margin: 6px 0; width: 100%; }
+#impinsttable th { text-align: left; color: var(--dim); font-weight: normal; padding: 2px 6px; }
+#impinsttable td { padding: 3px 6px; border-top: 1px solid var(--line); }
+#impinsttable td.name { font-family: Consolas, "Courier New", monospace; }
+#impinsttable td.name small { color: var(--dim); font-family: system-ui, sans-serif; }
+#impinsttable select { max-width: 150px; }
+#importbox p { margin: 8px 0; }
+#help a, #importbox a { color: var(--inst); }
+#impchannels { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; margin: 6px 0; font-size: 13px; }
+#impchannels label { display: flex; gap: 6px; align-items: center; }
+#impchannels .quiet { color: var(--dim); }
+#impreport { padding-left: 18px; }
+#impintro ol { padding-left: 20px; margin: 8px 0; }
+#impintro li { margin: 4px 0; }
+#importbox .error, #sharebox .error { color: var(--bad); min-height: 1em; }
+#help h3 { font-size: 14px; margin: 16px 0 4px; color: var(--inst); }
+#help p { margin: 4px 0; }
+#help button { padding: 1px 7px; font-size: 13px; }
+#helpeffects { border-collapse: collapse; margin: 6px 0; }
+#helpeffects td { padding: 3px 10px 3px 0; vertical-align: top; }
+#helpeffects td:first-child { font-family: Consolas, monospace; white-space: nowrap; color: var(--fx); }
+
+/* "Show me": the guide's panel, under the pattern while it runs */
+#tour {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 16px;
+    background: #20263a;
+    border-top: 2px solid var(--inst);
+    position: relative;
+    z-index: 20;
+}
+#tourcover { position: fixed; inset: 0; z-index: 10; }   /* your clicks wait while the guide runs */
+#tourside { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 90px; }
+#tourcount { color: var(--dim); font-size: 12px; }
+#tourkey {
+    min-width: 54px;
+    padding: 8px 12px;
+    text-align: center;
+    font: bold 22px Consolas, "Courier New", monospace;
+    color: white;
+    background: #313644;
+    border: 1px solid #5a6072;
+    border-bottom-width: 4px;
+    border-radius: 7px;
+}
+#tourkey.pressed { animation: keypress 0.35s; }
+@keyframes keypress {
+    0% { transform: translateY(3px); background: var(--cursor); border-bottom-width: 1px; }
+    100% { transform: none; }
+}
+#toursay { flex: 1; margin: 0; font-size: 16px; line-height: 1.45; }
+#toursay b { color: var(--inst); }
+.tourbuttons { display: flex; gap: 6px; }
+.tourbuttons button { font-size: 15px; padding: 5px 12px; }
+.tourlit { outline: 3px solid var(--fx) !important; outline-offset: 1px; border-radius: 3px; animation: glow 0.9s ease-in-out infinite alternate; }
+@keyframes glow { from { outline-color: var(--fx); } to { outline-color: transparent; } }
+
+/* Share: the QR code (dark on white, with a white border round it: phones need both), and the page a phone gets */
+#sharebox { max-width: 900px; text-align: center; }
+#sharebox p { text-align: left; margin: 8px 0; }
+#shareqr { display: block; margin: 8px auto; image-rendering: pixelated; border: none; max-width: 100%; }
+#sharebox .buttons { justify-content: center; }
+#phone {
+    position: fixed; inset: 0; z-index: 50; overflow-y: auto;
+    background: var(--bg); padding: 24px; font-size: 18px; text-align: center;
+}
+#phone[hidden] { display: none; }
+body.phonemode > :not(#phone) { display: none !important; }
+#phone { box-sizing: border-box; }
+#phone .phonename { color: var(--inst); margin: 0; }
+#phone h1 { font-size: 30px; margin: 16px 0 4px; }
+#phone .hint { font-size: 16px; }
+#phone button { font-size: 18px; padding: 10px 18px; margin: 8px 4px; }
+#phone button.big { display: block; width: 100%; font-size: 20px; padding: 16px; margin: 20px 0 8px; background: var(--cursor); }

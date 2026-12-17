@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Techno:bit tracker</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>Techno:bit tracker</h1>
+  <button id="helpbtn" class="helpbtn" title="How the tracker works: rows, tracks, patterns, notes, instruments and effects, with sounds to hear">? Help</button>
+  <button id="tourbtn" class="helpbtn" title="A quick guide: watch a little song being made, key by key (your song comes back after)">▶ Show me</button>
+  <span class="gap"></span>
+  <button id="new" title="Start a new song">New</button>
+  <button id="open" title="Open a song.py">Open…</button>
+  <input id="file" type="file" accept=".py,.txt" hidden>
+  <button id="import" title="Bring in a song from ProTracker (.mod) or FastTracker 2 (.xm)">Import…</button>
+  <input id="modfile" type="file" accept=".mod,.xm" hidden>
+  <select id="examples" title="Open an example song"><option value="">Examples…</option></select>
+  <button id="savepy" title="Save the song as text (song.py): the master copy">Save song.py</button>
+  <button id="savebin" title="Save the compiled song (song.bin): put it on the micro:bit with main.py">Save song.bin</button>
+  <button id="saveplayer" title="Save the player (main.py) for the micro:bit: shortened to leave room for songs (to read it, see single/player/main.py)">Save player</button>
+  <button id="share" title="Take the song home: a QR code for a phone's camera. The whole song is in the link: nothing is uploaded">Share…</button>
+</header>
+
+<div id="songinfo">
+  <label title="The song's name: it names the files you save">Title <input id="title" size="28" placeholder="My song"></label>
+  <label title="Who made it">By <input id="by" size="28" placeholder="you"></label>
+  <label title="Beats a minute: with speed, how fast rows go (a row lasts speed x 2.5 / bpm seconds)">bpm <input id="bpm" type="number" min="32" max="255"></label>
+  <label title="Ticks a row: envelopes and effects move once a tick. More ticks = slower rows">speed <input id="speed" type="number" min="1" max="31"></label>
+</div>
+
+<div id="transport">
+  <button id="playsong" title="Play the whole song (Shift+Space: from the cursor)">▶ Song</button>
+  <button id="playpattern" title="Play this pattern, round and round (Space)">▶ Pattern</button>
+  <button id="playhere" title="Play the song from the cursor (Shift+Space)">▶ From cursor</button>
+  <button id="stop" title="Stop (Space)">■ Stop</button>
+  <label title="The octave the keyboard plays (F1-F7)">Octave <select id="octave"></select></label>
+  <label title="Rows the cursor moves down after you type a note">Step <select id="step"></select></label>
+  <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
+  <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
+  <span class="gap"></span>
+  <span id="meter"></span>
+  <button id="send" class="board" title="Put the song on a micro:bit V2 plugged in by USB (Chrome or Edge): the first time, pick it in the box the browser shows">Send to micro:bit</button>
+  <button id="savehex" class="board" title="Save the song as a .hex for a micro:bit V2 (any browser): copy it onto the MICROBIT drive">Download .hex</button>
+</div>
+
+<main>
+  <section id="left">
+    <h2>Order list</h2>
+    <p class="hint">The patterns, in the order they play.</p>
+    <ol id="order" start="0"></ol>
+    <div class="buttons">
+      <button id="orderadd" title="Play this pattern again after this one">Repeat</button>
+      <button id="orderdel" title="Take this position out of the order list">Remove</button>
+      <button id="orderdown" title="Use the pattern before this one here">Pattern −</button>
+      <button id="orderup" title="Use the next pattern here (a new empty one after the last)">Pattern +</button>
+      <button id="patnew" title="Make a new empty pattern and play it next">New pattern</button>
+      <button id="patcopy" title="Copy this pattern into a new one and play it next">Copy pattern</button>
+    </div>
+    <label title="How long this pattern is: 64 rows is usual, 16 rows is one bar">Rows in this pattern <input id="rows" type="number" min="1" max="256"></label>
+    <label title="Where the song goes back to after the end of the order list">Restart at <input id="restart" type="number" min="0" max="255"></label>
+
+    <h2>OLED screen</h2>
+    <p class="hint">An extra for a micro:bit with a little screen plugged in (see Help): what it shows as the song plays.</p>
+    <label title="What the screen shows: the tracker view (the pattern scrolling), level bars (how loud each track is), notes (each track's note, drawn across like a heart monitor), waves (each track's wave shape) or scope (the sound going to the speaker). Off: nothing extra goes on the micro:bit. Each effect takes some of the micro:bit's files and memory (the meter at the top counts it)">Shows
+      <select id="oledfx">
+        <option value="">off</option>
+        <option value="tracker">tracker view</option>
+        <option value="bars">level bars</option>
+        <option value="notes">notes</option>
+        <option value="waves">waves</option>
+        <option value="scope">scope</option>
+      </select>
+    </label>
+    <div id="oledon">
+      <label title="The screen lights up bright on each note of this track (the drums, usually), and fades back"><input type="checkbox" id="oledflash"> Beat flash on track <select id="oledtrack"><option>1</option><option>2</option><option>3</option><option selected>4</option></select></label>
+      <canvas id="oled" width="128" height="64" title="The screen as the micro:bit would show it, as the song plays"></canvas>
+    </div>
+  </section>
+
+  <section id="centre">
+    <div id="tracks"></div>
+    <div id="grid" tabindex="0"></div>
+  </section>
+
+  <section id="right">
+    <h2>Instruments</h2>
+    <ul id="instruments"></ul>
+    <div class="buttons">
+      <button id="instnew" title="A new instrument: a plain square wave">New</button>
+      <button id="instcopy" title="Copy this instrument">Copy</button>
+      <button id="instdel" title="Delete this instrument (only if no note uses it)">Delete</button>
+    </div>
+    <div id="editor">
+      <div class="row">
+        <span id="instnum"></span>
+        <input id="instname" size="12" title="The instrument's name: one word">
+      </div>
+      <label title="The shape of the sound: square is buzzy, triangle soft, saw bright, noise for drums; or draw your own">Wave
+        <select id="wave">
+          <option value="0">square</option>
+          <option value="1">triangle</option>
+          <option value="2">saw</option>
+          <option value="3">noise</option>
+          <option value="4">drawn</option>
+        </select>
+      </label>
+      <label id="dutyrow" title="How much of each cycle the square is high: 50 is round, 12 thin and buzzy">Duty <input id="dutyval" type="number" min="1" max="99"></label>
+      <div id="drawnrow">
+        <label title="How many points the wave has (2-32)">Points <input id="points" type="number" min="2" max="32"></label>
+        <canvas id="drawn" width="256" height="96" title="Draw the wave: one cycle, left to right"></canvas>
+      </div>
+      <p class="hint">Envelopes: one number a tick (a tick is about 17 ms at bpm 150). The last number holds; a <b>|</b> marks where they go round again.</p>
+      <label title="0-64 each tick: 64 is full volume">Volume <input id="envvolume" class="env" placeholder="64 all the time"></label>
+      <canvas id="cvvolume" class="envcanvas" width="256" height="40"></canvas>
+      <label title="-48 to 48 semitones each tick: 12 is an octave up">Pitch <input id="envpitch" class="env" placeholder="the note as played"></label>
+      <canvas id="cvpitch" class="envcanvas" width="256" height="40"></canvas>
+      <label id="envdutyrow" title="1-99 each tick: the square's duty">Duty <input id="envduty" class="env" placeholder="the duty above"></label>
+      <canvas id="cvduty" class="envcanvas" width="256" height="40"></canvas>
+      <div id="trykeys" title="Hear the instrument"></div>
+    </div>
+
+    <h2>Sets of instruments</h2>
+    <select id="sets" title="Ready-made instruments: press ▶ to hear one, + add to put it in your song"></select>
+    <p id="setabout" class="hint"></p>
+    <ul id="setlist"></ul>
+    <button id="setall" title="Add every instrument in this set to your song">Add the whole set</button>
+  </section>
+</main>
+
+<div id="tourcover" hidden></div>
+<section id="tour" hidden>
+  <div id="tourside">
+    <span id="tourcount"></span>
+    <span id="tourkey" hidden></span>
+  </div>
+  <p id="toursay"></p>
+  <div id="tourrun" class="tourbuttons">
+    <button id="tourpause" title="Stop for a bit (Space)">Pause</button>
+    <button id="tournext" title="Skip to the next bit">Next</button>
+    <button id="tourstop" title="End the guide and go back to your song (Esc)">Stop</button>
+  </div>
+  <div id="tourend" class="tourbuttons" hidden>
+    <button id="tourkeep" title="Keep the guide's song to play with (Undo still brings yours back)">Keep this song</button>
+    <button id="tourback" title="Go back to the song you had">Back to my song</button>
+  </div>
+</section>
+
+<footer>
+  <div id="status"></div>
+  <details>
+    <summary>Keys and effects</summary>
+    <div class="help">
+      <div>
+        <h3>Keys (click the pattern first)</h3>
+        <table>
+          <tr><td>Z S X D C V G B H N J M</td><td>notes, like a piano: the bottom row of letters is the white keys of the octave, the row above the black keys</td></tr>
+          <tr><td>Q 2 W 3 E R 5 T 6 Y 7 U I</td><td>the same, an octave up</td></tr>
+          <tr><td>1 or `</td><td>=== stop: the track goes silent</td></tr>
+          <tr><td>0-9, A-F</td><td>in the instrument, volume and effect columns: type the number</td></tr>
+          <tr><td>Arrows, Tab, Page Up/Down</td><td>move around (Tab: the next track)</td></tr>
+          <tr><td>Delete</td><td>clear (on a note: the note and its instrument; with a block selected: the block)</td></tr>
+          <tr><td>Insert / Backspace</td><td>push this track's rows down / pull them up</td></tr>
+          <tr><td>Shift+arrows, or drag</td><td>select a block (Esc: unselect)</td></tr>
+          <tr><td>Ctrl+C / Ctrl+X / Ctrl+V</td><td>copy / cut the block (nothing selected: this track of the pattern) / paste it at the cursor</td></tr>
+          <tr><td>Ctrl+↑ / Ctrl+↓</td><td>the block's notes (or the note at the cursor) a semitone up / down; with Shift, an octave</td></tr>
+          <tr><td>Space / Shift+Space</td><td>play this pattern or stop / play from the cursor</td></tr>
+          <tr><td>F1-F7</td><td>the keyboard's octave</td></tr>
+          <tr><td>Ctrl+Z / Ctrl+Y</td><td>undo / redo</td></tr>
+        </table>
+      </div>
+      <div>
+        <h3>A cell: note, instrument, volume, effect</h3>
+        <p><code>C-4 01 v48 A04</code>: play C in octave 4 with instrument 01, at volume 48 (of 64), sliding down 4 a tick. Dots mean nothing new: the track carries on.</p>
+        <h3>Effects</h3>
+        <table id="effects"></table>
+      </div>
+    </div>
+  </details>
+</footer>
+
+<dialog id="importbox">
+  <div class="helphead">
+    <h2>Import a .mod or .xm</h2>
+    <button id="impclose" title="Close (Esc)">Cancel</button>
+  </div>
+  <div id="impintro">
+    <p>Bring in a song from another tracker: a <b>.mod</b> (ProTracker and the other Amiga trackers, from 1987)
+    or an <b>.xm</b> (FastTracker 2, on PCs, from 1994). Thousands of songs were made in these, and trackers
+    like OpenMPT and MilkyTracker still make them today.</p>
+    <ol>
+      <li><b>Channels:</b> our songs have 4 tracks, so you pick 4 of its channels (the busiest are ticked).</li>
+      <li><b>Instruments:</b> its sounds are recordings ("samples"), which a micro:bit can't play: each gets one
+      of our instruments instead. The page guesses which, and you can hear both and change them.</li>
+      <li><b>Import:</b> its notes, patterns, order list, speed and volumes come in as a new song (Undo brings
+      back the one you had), with a list of anything left out.</li>
+    </ol>
+    <p><button id="impfile">Choose a .mod or .xm file…</button>
+      or try one: <select id="impexample"><option value="">a song by CityXen…</option></select></p>
+    <p class="hint">Only import songs you're allowed to use, and credit who made them. CityXen's songs are free to
+    use with credit (<a href="https://github.com/cityxen/mods" target="_blank">github.com/cityxen/mods</a>).</p>
+    <p id="impwarn0" class="error"></p>
+  </div>
+  <p id="impabout"></p>
+  <div id="impchoose" hidden>
+    <p>Our songs have 4 tracks. Tick the 4 channels to keep (the busiest are ticked):</p>
+    <div id="impchannels"></div>
+    <p class="hint">Next you choose one of our instruments for each of its samples. Effects we don't have are
+    left out (the list comes at the end). Undo brings back the song you had.</p>
+    <p id="impwarn" class="error"></p>
+    <button id="impnext">Next: instruments</button>
+  </div>
+  <div id="impinsts" hidden>
+    <p>Its samples are recordings, which a micro:bit can't play: each gets one of our instruments instead. Here's
+    a guess for each (hover over a name to see why). Press ▶ to hear the original and ours, and change any.</p>
+    <table id="impinsttable">
+      <thead><tr><th>Sample</th><th></th><th>Ours</th><th title="Semitones to move its notes, so ours plays as high as the original">Shift</th>
+        <th title="A drum: play all its notes as C-4, where our drums sound right">Drum</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="hint"><b>Shift</b> moves the instrument's notes up or down (12 = an octave): a sample can sound
+    higher or lower than the notes say, and the page measured each one's pitch. <b>Drum</b> plays its notes on
+    C-4.</p>
+    <p id="impwarn2" class="error"></p>
+    <button id="impback">Back</button>
+    <button id="impgo">Import</button>
+  </div>
+  <div id="impdone" hidden>
+    <ul id="impreport"></ul>
+    <button id="impok">OK</button>
+  </div>
+</dialog>
+
+<dialog id="sharebox">
+  <div class="helphead">
+    <h2>Take your song home</h2>
+    <button id="shareclose" title="Close (Esc)">Close</button>
+  </div>
+  <p id="sharesay"><b>Point a phone's camera at the code</b> and tap the link: the song opens on the phone. Then
+  send the link to your computer (email or a message): it opens there in the tracker, ready to play and change.
+  The whole song is inside the link: nothing is uploaded anywhere, so keep the link safe.</p>
+  <canvas id="shareqr" title="Your song, as a QR code"></canvas>
+  <p id="sharebig" class="error" hidden>This song is too big for one QR code. Save song.py instead, and take the file home.</p>
+  <div class="buttons"><button id="sharecopy" title="Copy the link, to paste into an email or message">Copy link</button></div>
+</dialog>
+
+<section id="phone" hidden>
+  <p class="phonename">Techno:bit</p>
+  <h1 id="phonetitle"></h1>
+  <p id="phoneby"></p>
+  <p id="phonemsg" class="hint"></p>
+  <div class="phonebuttons">
+    <button id="phoneplay">▶ Play</button>
+    <button id="phonestop">■ Stop</button>
+  </div>
+  <button id="phonesend" class="big">Send this link to your computer</button>
+  <p class="hint">The whole song is inside this link. On a computer, it opens in the Techno:bit tracker: play it,
+  change it, or put it on a micro:bit V2.</p>
+  <button id="phonetracker">Open the tracker here anyway</button>
+</section>
+
+<dialog id="help">
+  <div class="helphead">
+    <h2>How the tracker works</h2>
+    <button id="helpclose" title="Close (Esc)">Close</button>
+  </div>
+
+  <p>New here? Close this and press <b>▶ Show me</b> (top left): it makes a little song in front of you, key by
+  key, then gives you your own song back.</p>
+
+  <h3>What's a tracker?</h3>
+  <p>A tracker writes music as a list that runs down the screen, like the paper roll in a music box. Each line is
+  a <b>row</b>: one step of time. Press <b>▶ Song</b> and watch the highlight run down the rows: that's the music
+  playing. Lots of music for 1980s and 90s computer games was made like this.</p>
+
+  <h3>Rows: time runs down the page</h3>
+  <p>A row is a short step: at the start (bpm 150, speed 6) a tenth of a second. Every 4th row is a lighter line,
+  a <b>beat</b>; every 16th, darker, starts a <b>bar</b>. So a kick drum on every 4th row is a steady beat.
+  <b>bpm</b> and <b>speed</b> (at the top) set how fast the rows go: a higher bpm, or a lower speed, is faster.</p>
+
+  <h3>Tracks: 4 sounds at once</h3>
+  <p>The 4 columns are <b>tracks</b>. Each plays one sound at a time, and the 4 play together: drums on one, a bass
+  on another, a tune and chords on the others, say. A note keeps going until the next note on its track, or until
+  <code>===</code> stops it. <b>M</b> mutes a track; <b>S</b> (solo) plays only that one.
+  <button data-demo="four">▶ hear 4 tracks</button></p>
+
+  <h3>A cell</h3>
+  <p>On each row, each track has 4 parts: <code>C-4 01 v48 A04</code> is the <b>note</b> (C, in octave 4), the
+  <b>instrument</b> (01), the <b>volume</b> (48 out of 64) and an <b>effect</b> (A04). Dots mean "nothing new": the
+  track carries on as it was. Fill in only what you need: often just a note.</p>
+
+  <h3>Notes</h3>
+  <p>A note is a letter (C D E F G A B), then <code>-</code>, or <code>#</code> for a sharp (the black keys on a
+  piano), then the octave: a bigger number is higher. <code>C-4</code> is middle C, and <code>C-5</code> the same
+  note an octave up. Click the pattern and type: the bottom row of letters (<b>Z S X D C V G B H N J M</b>) is a
+  piano keyboard, the row above (<b>Q 2 W 3 E</b>…) the octave up, and F1-F7 change the octave. Key <b>1</b> puts
+  in <code>===</code> (stop).
+  <button data-note="C-3">▶ C-3</button> <button data-note="C-4">▶ C-4</button>
+  <button data-note="C#4">▶ C#4</button> <button data-note="C-5">▶ C-5</button>
+  <button data-demo="scale">▶ a scale</button></p>
+
+  <h3>Patterns and the order list</h3>
+  <p>A <b>pattern</b> is one page of rows (usually 64): a few seconds of music. The <b>order list</b> (on the left)
+  says which patterns play, in what order. Use a pattern more than once to repeat it (a chorus, say) without
+  writing it again. When the list ends, the song goes back to <b>Restart at</b> and plays on.</p>
+
+  <h3>Instruments</h3>
+  <p>An instrument is a <b>wave</b> (square: buzzy; triangle: soft; saw: bright; noise: drums; or one you draw)
+  and <b>envelopes</b>: lists of numbers that change it as it plays, one number a tick (a tick is a sixth of a row
+  at speed 6). A volume list like <code>64 32 16 0</code> makes a short, plucky sound; a pitch list that falls
+  fast makes a kick drum. Press an instrument's ▶ to hear it as the song plays it; pick it to change it, and its
+  note buttons play it on any note.
+  Not sure where to start? Add some from <b>Sets of instruments</b>.</p>
+
+  <h3>Effects</h3>
+  <p>An effect changes how a note plays: three characters, the first for which effect, the other two for how
+  much. The amounts are in hex: 0-9 and then A-F, so <code>10</code> is sixteen and <code>40</code> is
+  sixty-four.</p>
+  <table id="helpeffects"></table>
+
+  <h3>Select, copy and transpose</h3>
+  <p>Shift+arrows, or dragging with the mouse, selects a block. <b>Ctrl+C</b> copies it, <b>Ctrl+X</b> cuts it,
+  <b>Ctrl+V</b> pastes it at the cursor, and <b>Delete</b> clears it. <b>Ctrl+↑/↓</b> moves its notes up or down a
+  semitone, <b>Ctrl+Shift+↑/↓</b> an octave (with nothing selected, the note under the cursor). With nothing
+  selected, Ctrl+C copies the cursor's whole track. Ctrl+Z undoes anything.</p>
+
+  <h3>Import a .mod or .xm</h3>
+  <p><b>Import…</b> opens a song from another tracker: a ProTracker <code>.mod</code> or a FastTracker
+  <code>.xm</code>. Its notes, patterns, order list, speed and volumes come in; you pick which 4 of its channels
+  become our 4 tracks. Its samples (recordings) can't play on a micro:bit, so next it suggests one of our
+  instruments for each (from the sample's name, or how it sounds), and how far to move its notes so it plays as
+  high as the original: hear both with ▶ and change any. Only import songs you're allowed to use. Four songs by
+  CityXen are there to try.</p>
+
+  <h3>Take an example apart</h3>
+  <p><b>Examples</b> (at the top) opens finished songs. Play one, mute tracks to hear each part on its own, and
+  change things to see what happens. Undo brings back what you had.</p>
+
+  <h3>On the micro:bit</h3>
+  <p><b>Send to micro:bit</b> (Chrome or Edge) or <b>Download .hex</b> puts your song on a micro:bit V2, and it
+  plays straight away. <b>A</b> pauses it and carries on; <b>B</b> stops it, or
+  starts it again from the beginning when it's paused or stopped. It's the same sound as the page, only quieter: it's a small speaker.
+  <b>Save song.py</b> keeps your song as a file, and <b>Open</b> brings it back.</p>
+
+  <h3>Take your song home</h3>
+  <p><b>Share…</b> shows your song as a QR code. Point a phone's camera at it (yours, or whoever picks you up)
+  and tap the link. The phone plays the song, and <b>Send this link to your computer</b> sends it on: open it on a
+  computer and your song is in the tracker, ready to carry on. The whole song is inside the link, so nothing is
+  uploaded: keep the link safe.</p>
+
+  <h3>An OLED screen</h3>
+  <p>A micro:bit with a little screen plugged in (a 128x64 SSD1306: SCL to pin 19, SDA to pin 20) can show the song
+  as it plays. Under <b>OLED screen</b> (left), pick what it shows: the pattern scrolling past, a bar for each
+  track jumping with how loud it is, each track's note drawn across the screen, each track's wave, or the sound
+  going to the speaker (a scope). The beat flash lights it up on each note of one track. Send or download, and the screen's program goes on with the song. It takes room the song could
+  use, so it's off unless you pick it. The pretend screen shows what the real one will.</p>
+</dialog>
+
+<script src="song.js"></script>
+<script src="player.js"></script>
+<script src="sets.js"></script>
+<script src="board_player.js"></script>
+<script src="board_oled.js"></script>
+<script src="oled.js"></script>
+<script src="examples.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="share.js"></script>
+<script src="import.js"></script>
+<script src="lib/microbit_lib.js"></script>
+<script src="tracker.js"></script>
+<script src="tour.js"></script>
+</body>
+</html>

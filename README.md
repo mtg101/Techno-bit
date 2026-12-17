@@ -8,7 +8,7 @@ There are two versions:
 | | What it is | Where things stand |
 |---|---|---|
 | [**The band**](band/) | Up to 9 micro:bits play a tune together: each one plays a single track through its own speaker, and a conductor keeps them in time by radio. Written in MakeCode Blocks. Six tunes | Finished and tested on real boards. [Start here](band/README.md) to play it |
-| [**Single**](single/) | One micro:bit plays a whole tune on its own, mixing several voices at once in MicroPython. Later: a tracker web page for writing songs | Just starting: see [single/](single/README.md) |
+| [**Single**](single/) | One micro:bit plays a whole tune on its own, mixing 4 voices at once in MicroPython. Songs are written in [the tracker](tracker/), a web page | The player works on a real board: songs with their own instruments and most tracker effects; Korobeiniki plays whole. An OLED screen can show the song as it plays (optional). The tracker page is online: [open the tracker](https://mtg101.github.io/Techno-bit/tracker/) ([how to use it](tracker/README.md)). See [single/](single/README.md) |
 
 ## Demo (the band)
 

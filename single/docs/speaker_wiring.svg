@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 410" width="760" height="410" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Clipping a speaker on to a micro:bit: pin 0 to the plug's tip, GND to its sleeve</title>
+  <rect width="760" height="410" fill="#ffffff"/>
+  <text x="20" y="26" font-size="17" font-weight="bold" fill="#222">A speaker with an AUX socket: two croc clips</text>
+
+  <!-- the micro:bit -->
+  <rect x="20" y="40" width="260" height="220" rx="14" fill="#2b2b2b"/>
+  <text x="150" y="62" font-size="12" fill="#ddd" text-anchor="middle">micro:bit V2 (front)</text>
+  <circle cx="58" cy="120" r="14" fill="#555" stroke="#888"/>
+  <text x="58" y="125" font-size="13" fill="#fff" text-anchor="middle">A</text>
+  <circle cx="242" cy="120" r="14" fill="#555" stroke="#888"/>
+  <text x="242" y="125" font-size="13" fill="#fff" text-anchor="middle">B</text>
+  <g fill="#e04040">
+    <circle cx="118" cy="82" r="4"/><circle cx="134" cy="82" r="4"/><circle cx="150" cy="82" r="4"/><circle cx="166" cy="82" r="4"/><circle cx="182" cy="82" r="4"/>
+    <circle cx="118" cy="98" r="4"/><circle cx="134" cy="98" r="4"/><circle cx="150" cy="98" r="4"/><circle cx="166" cy="98" r="4"/><circle cx="182" cy="98" r="4"/>
+    <circle cx="118" cy="114" r="4"/><circle cx="134" cy="114" r="4"/><circle cx="150" cy="114" r="4"/><circle cx="166" cy="114" r="4"/><circle cx="182" cy="114" r="4"/>
+    <circle cx="118" cy="130" r="4"/><circle cx="134" cy="130" r="4"/><circle cx="150" cy="130" r="4"/><circle cx="166" cy="130" r="4"/><circle cx="182" cy="130" r="4"/>
+    <circle cx="118" cy="146" r="4"/><circle cx="134" cy="146" r="4"/><circle cx="150" cy="146" r="4"/><circle cx="166" cy="146" r="4"/><circle cx="182" cy="146" r="4"/>
+  </g>
+  <!-- the five big pads along the bottom edge -->
+  <g fill="#d4af37" stroke="#9c7f1f">
+    <rect x="32" y="206" width="40" height="50" rx="4"/>
+    <rect x="82" y="206" width="40" height="50" rx="4"/>
+    <rect x="132" y="206" width="40" height="50" rx="4"/>
+    <rect x="182" y="206" width="40" height="50" rx="4"/>
+    <rect x="228" y="206" width="44" height="50" rx="4"/>
+  </g>
+  <g fill="#ffffff" stroke="#9c7f1f">
+    <circle cx="52" cy="224" r="6"/><circle cx="102" cy="224" r="6"/><circle cx="152" cy="224" r="6"/><circle cx="202" cy="224" r="6"/><circle cx="250" cy="224" r="6"/>
+  </g>
+  <g font-size="12" font-weight="bold" fill="#3a2e00" text-anchor="middle">
+    <text x="52" y="247">0</text><text x="102" y="247">1</text><text x="152" y="247">2</text><text x="202" y="247">3V</text><text x="250" y="247">GND</text>
+  </g>
+
+  <!-- the aux cable: one plug clipped, the other in the speaker -->
+  <path d="M330 280 C 300 280, 300 150, 360 130 L 590 130" fill="none" stroke="#444" stroke-width="7" stroke-linecap="round"/>
+  <rect x="320" y="266" width="70" height="28" rx="6" fill="#444"/>
+  <rect x="390" y="270" width="80" height="20" fill="#c0c0c0" stroke="#888"/>
+  <rect x="470" y="270" width="6" height="20" fill="#222"/>
+  <rect x="476" y="270" width="30" height="20" fill="#c0c0c0" stroke="#888"/>
+  <rect x="506" y="270" width="6" height="20" fill="#222"/>
+  <path d="M512 270 L 532 270 Q 546 280, 532 290 L 512 290 Z" fill="#c0c0c0" stroke="#888"/>
+  <g font-size="12" fill="#333" text-anchor="middle">
+    <text x="430" y="262">sleeve</text>
+    <text x="491" y="262">ring</text>
+    <text x="528" y="262">tip</text>
+  </g>
+  <text x="470" y="122" font-size="12" fill="#333" text-anchor="middle">3.5 mm aux cable (a plug at both ends)</text>
+
+  <!-- the speaker -->
+  <rect x="590" y="50" width="150" height="160" rx="20" fill="#3a4a5a"/>
+  <circle cx="665" cy="120" r="48" fill="#2a3540" stroke="#7a8a9a" stroke-width="2"/>
+  <circle cx="665" cy="120" r="18" fill="#7a8a9a"/>
+  <rect x="584" y="122" width="14" height="16" rx="3" fill="#111"/>
+  <text x="604" y="194" font-size="11" fill="#fff">AUX IN</text>
+  <text x="665" y="232" font-size="13" fill="#222" text-anchor="middle">Bluetooth speaker,</text>
+  <text x="665" y="249" font-size="13" fill="#222" text-anchor="middle">switched to AUX</text>
+
+  <!-- croc clip lead 1: GND to the sleeve (black) -->
+  <path d="M250 262 L 250 322 L 430 322 L 430 300" fill="none" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="243" y="252" width="14" height="14" rx="3" fill="#222"/>
+  <rect x="423" y="290" width="14" height="14" rx="3" fill="#222"/>
+  <text x="270" y="316" font-size="13" fill="#222">GND → sleeve (ground)</text>
+
+  <!-- croc clip lead 2: pin 0 to the tip (red) -->
+  <path d="M52 262 L 52 362 L 526 362 L 526 300" fill="none" stroke="#d62828" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="45" y="252" width="14" height="14" rx="3" fill="#d62828"/>
+  <rect x="519" y="290" width="14" height="14" rx="3" fill="#d62828"/>
+  <text x="70" y="356" font-size="13" fill="#d62828">pin 0 → tip (the sound)</text>
+
+  <text x="20" y="396" font-size="12" fill="#555">The ring isn't used. Pads 1, 2 and 3V stay free. Turn the speaker down before you start.</text>
+</svg>

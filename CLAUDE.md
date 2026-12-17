@@ -32,7 +32,40 @@ band/                      the band version (8 boards, MakeCode; parked Dec 2026
   tools/                     Python tools for making tunes (see tools/README.md): xm.py, check_tune.py,
                              xm_to_program.py, mock_microbit.py
   media/                     the demo video
-single/                    the single-board version (one board, MicroPython; the focus now): README.md so far
+single/                    the single-board version (one board, MicroPython; the focus now):
+  README.md                  what it is, how it works, the player, the tests
+  test_1_board.py ...        tests 1-6 (phase 1: how to mix 4 voices); kept, each taught us something
+  test_6_four_voices.py
+  docs/song_format.md        the song format (version 2)
+  docs/speaker_wiring.svg    a clip-on speaker on pin 0 (diagram for README's "A louder speaker")
+  player/                    the player (main.py, fully explained), a song (song.py, text: the master copy),
+                             song.bin (the song compiled: what the player reads), and oled.py (optional: an
+                             OLED screen showing the song; marked "# [tracker]" ... "# [end]" so only the effects
+                             picked go on the board)
+    editor/                  main.py without comments (tab-indented) + song.bin, for python.microbit.org
+  tools/compile_song.py      song.py -> song.bin: checks the song (errors with line numbers) and packs it
+  tools/make_editor_copy.py  makes player/editor/; --check says whether it (and player/song.bin) is up to date
+  tools/band_to_song.py      a band tune's tracks 1-4 -> songs/<name>.py, the band's sounds as instruments
+  tools/check_tracker.py     checks tracker/ still matches compile_song.py and main.py exactly (needs Node.js)
+  tools/check_import.py      checks tracker/import.js: the band's .xm files and test .mod/.xm files (needs Node.js)
+  tools/check_oled.py        checks tracker/oled.js (the pretend OLED screen) draws what player/oled.py draws, and
+                             the board's shortened copies too (needs Node.js)
+  songs/                     whole songs, each with its .bin, old-school tracks: korobeiniki and canon (arranged from
+                             the band's notes), neon_grid, pixel_quest, starfield (new tunes), and six winter songs
+                             (jingle_bells, deck_the_halls, we_wish_you, carol_of_the_bells, maoz_tzur,
+                             skaters_waltz; the 3/4 ones have 48-row patterns); the tracker's
+                             Examples menu (tracker/examples.js, made by make_editor_copy.py: run it after changing them)
+tracker/                   the tracker web page for writing single-board songs (index.html: open it in a browser):
+                             song.js = compile_song.py in JavaScript, player.js = main.py's sound in JavaScript,
+                             sets.js = sets of instruments, tracker.js = the page, import.js = .mod/.xm import,
+                             tour.js = "Show me" (a guide that drives the page), share.js = Share (the whole
+                             song packed into a link, #1..., shown as a QR code: nothing uploaded), oled.js = oled.py's drawing in
+                             JavaScript (the pretend screen);
+                             board_player.js (the player shortened: names made short, line for line the
+                             same, so songs get ~12 KB), board_oled.js (oled.py shortened, one copy for each
+                             choice of effects) and examples.js are made by make_editor_copy.py; lib/ = the micro:bit
+                             Foundation's libraries (WebUSB send, files into MicroPython's hex), qrcode.js (MIT) and MicroPython
+                             v2.1.2's hex, for Send to micro:bit and Download .hex (how to rebuild: tracker/README.md)
 CLAUDE.md, PLAN.md, NOTES.md   for working on the project with Claude: these instructions, what's next, and our
                            running notes (the history)
 _to_delete/                (not part of the project; in .gitignore) things Claude has moved out, for Kuro to
@@ -55,7 +88,7 @@ The path on Kuro's PC is `C:\Code\microbit\Techno;bit` (note the semicolon). Git
   the tunes at once, the radio), say the plan first.
 - **Check before handing over** (see "Checks" below): run the tools, check every link in the docs still works.
 - **Keep `NOTES.md` and `PLAN.md` up to date** as you go. NOTES: what was decided, Kuro's words (quoted), what
-  was checked; keep its Summary current. PLAN: tick steps off, add new ones. The student-facing docs (README.md, band/README.md, band/docs/, band/tools/README.md, single/README.md) must always match
+  was checked; keep its Summary current. PLAN: only what's still to do (no Done list): take a step off once it's done (its record goes in NOTES), add new ones. The student-facing docs (README.md, band/README.md, band/docs/, band/tools/README.md, single/README.md) must always match
   what's in the project.
 - Line endings: the repo has CRLF files that git shows as modified when only line endings differ. That's
   harmless; check with `git diff --ignore-cr-at-eol`.
@@ -142,8 +175,24 @@ and Drunken Sailor candidates, Arirang (K-pop style; dropped Dec 2026).
 
 ## Where things stand
 
-See `PLAN.md`. In short (10 Dec 2026): the band's six tunes are tested on the real boards, and the band is parked.
-The focus is the single-board MicroPython player: phase 1 is a small test program on a real board (MicroPython
-version, whether `AudioFrame`s add, free memory, gaps between steps), and it decides how far the rest goes. The
-band's next ideas (a tune-making app, NeoPixel strips) wait under "Parked" in `PLAN.md`. The one-off scripts that generated each tune's `.xm` were not kept: the
-`.xm` files in `band/mods/` are the master copies.
+See `PLAN.md`. In short (12 Dec 2026): the band's six tunes are tested on the real boards, and the band is parked.
+The focus is the single-board MicroPython player. Done (12 Dec): the sound (tests 1-6: notes are exact loops
+started by a song clock), song format v2 (`single/docs/song_format.md`: each song's instruments are a wave plus
+volume/pitch/duty envelopes, one number a tick; the player has no sounds built in), and the player
+(`single/player/`), with most effects (pitch slides parked). The player reads `song.bin`, compiled from the text
+`song.py`. After changing the player or the song, run from `single/`: `python tools/compile_song.py`, then
+`python tools/make_editor_copy.py` (and `--check`). Flash from VS Code with `C:\bin\microbit_flash.py main.py
+song.bin` (when files don't fit it strips comments and indents with tabs). PC checks: run the player with
+pretend `audio`/`microbit` modules and compare every sample with a saved run. `single/songs/korobeiniki.py` is the first whole song (the
+band's tracks 1-4, by `tools/band_to_song.py`). **The tracker page** (`tracker/`, first version 12 Dec): a tracker
+in the browser that edits, plays and saves our songs, online at https://mtg101.github.io/Techno-bit/tracker/ (GitHub Pages, from `main`:
+a push updates it). Its `song.js` and `player.js` are JavaScript copies of
+`compile_song.py` and the player's sound: **change them together** with the Python, then run
+`python tools/check_tracker.py` (from `single/`: same bytes, same samples); after changing `import.js`, run
+`python tools/check_import.py`; after changing `oled.py` or `oled.js`, run `python tools/make_editor_copy.py` and
+`python tools/check_oled.py`. Test the page headless (Chrome
+`--headless=new --mute-audio` driven over its debugging port), never on Kuro's screen and never out loud: headless
+Chrome still plays through the PC's speakers. Next, in `PLAN.md`. Listening tests for Kuro go on a local
+web page (players, questions, a copy-answers button). The band's next ideas (a tune-making app, NeoPixel strips)
+wait under "Parked" in `PLAN.md`. The one-off scripts that generated each tune's `.xm` were not kept: the `.xm`
+files in `band/mods/` are the master copies.

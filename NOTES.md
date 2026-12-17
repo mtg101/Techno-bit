@@ -4,11 +4,42 @@ A running record of what we have decided and what is left to do. Claude keeps th
 (until 3 Dec 2026 it was `planning/NOTES.md`; older entries talk about drafts in `planning/` and "promoting").
 The instructions for Claude Code are in `CLAUDE.md`.
 
-Last updated: 11 December 2026.
+Last updated: 12 December 2026.
 
 ---
 
-## Summary: where we are (10 Dec)
+## Summary: where we are (12 Dec)
+
+**12 Dec: phase 1 passes.** One micro:bit plays 4 voices (lead, bass, harmony, drums) cleanly: notes are
+**exact loops** (a short run of samples holding a whole number of cycles), started by a **song clock** (so two
+voices on the same note never cancel), drums are one-shots; tests 1-6 in `single/`. Details below, from
+"Test 1 run on a board".
+
+**12 Dec: song format v2, the player, effects, compiled songs.** Songs are written in our own text format that
+follows `.xm` (`single/docs/song_format.md`), in `song.py`: the master copy. Each song describes its own
+instruments (version 2): a wave and volume/pitch/duty envelopes, one number a tick; the player has no sounds
+built in. `single/tools/compile_song.py` checks the song and packs it into `song.bin` (about a tenth of the size),
+which `single/player/main.py` reads and plays on a board, with all the effects but the pitch slides (parked). On
+the board the player loses its comments and is tab-indented (`single/player/editor/`, or our flasher does it):
+player + a song ~61% of the 20 KB of files. Korobeiniki (from the band) is the first whole song, and plays.
+
+**12 Dec: the tracker page, first version.** `tracker/index.html`: a tracker in the browser (tracks, order list,
+instruments with an editor, sets of instruments, effects explained, play, save and open, a meter). Its sound and
+its `song.bin` are exactly the player's and the compiler's (`single/tools/check_tracker.py`). Online on GitHub
+Pages (https://mtg101.github.io/Techno-bit/tracker/); opens with Korobeiniki. It puts the song on a micro:bit
+itself: **Send to micro:bit** (WebUSB, pair once) or **Download .hex**, with the micro:bit Foundation's libraries
+(`tracker/lib/`): tried on a board, it works. No amps (13 Dec), but a clip-on speaker on pin 0 for volume: wiring in `single/README.md` (13 Dec). Polish (solo, select/copy/transpose) and a Help guide with hear-it
+buttons (13 Dec). Import of `.mod`/`.xm` files: the music, and a stand-in from our instruments for each sample, with its pitch
+measured (13 Dec). On the board, A pauses and B stops or starts again (13 Dec). Six winter songs in the examples (Christmas,
+Hanukkah, skating), for the CCC course's week 6 (13 Dec). A "Show me" guide in the tracker (13 Dec). The
+player keeps patterns packed: 6-7 KB more memory free; the tracker's copy of it is shortened: songs get ~12 KB
+of file space, was ~7 (13 Dec). Import gets a first step and four CityXen songs to try (13 Dec). An OLED
+screen showing the song (optional, 13 Dec): `single/player/oled.py`, drawn between sound frames: the tracker
+view, level bars, a beat flash, the logo switching; only the effects picked go on the board (six ready-made
+shortened copies); the tracker has an OLED option with a pretend screen that draws the same dots
+(`tools/check_oled.py`). **Share…** takes a song home: the
+whole song inside a link, shown as a QR code for a phone (13 Dec). Five OLED effects, one at a time: tracker view, bars, notes, waves,
+scope (13 Dec). Next: Kuro checks it all.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -79,6 +110,985 @@ version."
   board** after a VS Code restart: `uflash` on a test program said "Flashed OK"; over USB the board said
   `release='2.1.2'` (built 2023-10-30), holding one file, `main.py`. Then through the extension's Build, Kuro:
   "I reflashed the microbit with the oled.py from breadboard and it worked".
+- **Test 1 run on a board (12 Dec).** Kuro: "yes, flash it and read the results". Claude flashed
+  `single/test_1_board.py` with `C:\bin\microbit_flash.py` (drive F:, "Flashed OK"), then read the output over
+  USB serial (COM10), using Ctrl-C + Ctrl-D to run it again. The board drops characters from its serial text, so it
+  was run 3 times and read across the runs (every number agreed). Results:
+  - MicroPython **2.1.2** (built 2023-10-30, MicroPython v1.18 underneath).
+  - Memory: **60,576 bytes free** at the start (4,064 used); 55,696 at the end.
+  - `AudioFrame`: always **32 samples**; no `duration=` and no `get_rate()` (as the source said).
+    `a + b` = 172, `a - b` = 228, `a * 0.5` = 164 for a = 200, b = 100: exactly as the source said (distance
+    from 128, capped 0-255). So `+` **doesn't divide**: the voices must be drawn quiet enough (or scaled) that 4
+    added together don't clip.
+  - Mixing 4 voices the frame way (copy + 3 `+=`, 25 frames): **about 3.3-3.8 ms per 100 ms step**, about 0.13-0.15
+    ms per frame (one is needed every 4.1 ms). Plenty of room.
+  - Mixing by hand in plain Python: **about 71 ms per step**. Most of the step, before drawing anything: too slow.
+  - So the frame way is the way. Not measured yet: how long drawing a note's samples takes, and whether steps
+    play without a gap (needs sound: the next test).
+- **Test 2, two voices with sound (12 Dec): `single/test_2_two_voices.py`.** Kuro: "yes, write it and flash it
+  when done". The first 4 bars of Korobeiniki (traditional), 64 sixteenth steps at 150 BPM, played twice: a square
+  lead and a pumping octave bass, each drawn once as 25 frames (800 samples) at 128 +- 60, so two never clip.
+  Mixed per frame (copy lead, `+=` bass) into two output frames used in turn, handed to `audio.play` by a
+  generator; the step length kept exact by counting quarter-samples (3125 a step, 128 a frame: 24 or 25 frames).
+  Results on the board (serial clean this time):
+  - 8 notes drawn in 248 ms (about 31 ms a note), using 11,776 bytes; 47,152 free after.
+  - 3,125 frames played: exactly right (128 steps x 781.25 samples / 32). Playing took 12,719 ms for a 12.8 s
+    tune: `audio.play` probably returns while the last frames are still in its buffer (not checked).
+  - Longest time making a frame: 0.65 ms (of 4.1 ms). Longest wait between the speaker's asks: 7.1 ms; more than
+    one frame's 4.1 ms, but frames are buffered, so not necessarily a gap: the ears decide. ~1.3 KB was allocated
+    while playing (probably a `range` per step), so a garbage collection may be behind that 7.1 ms.
+  - Run again: the same numbers (7.1 ms longest wait again, so something regular, not a one-off).
+  - Kuro listened: "beat steady, no stutter or gaps, clicks? don't think so - just sounded like drums during the
+    long notes". The "drums" are probably the expected clicks: a held note restarts its cycle every step
+    (100 ms), and a tick 10 times a second sounds like a hi-hat. To confirm by ear and fix (see `PLAN.md`).
+- **Test 3, loop points for held notes (12 Dec): `single/test_3_held_notes.py`.** Kuro: "yes, write test 3 and
+  flash it". Plays the 4 bars twice the old way (LEDs "1"), then twice with held notes carrying on and looping
+  back at a loop point (LEDs "2"). The playing loop now uses `while`, not `range()`.
+  - Memory used while playing: **160 bytes** (test 2: ~1.3 KB). But the longest wait between the speaker's asks
+    is still ~7.2 ms, so that wasn't garbage collection: it's in the audio system, and Kuro heard no gaps.
+  - First run: the closest loop point, any length. B4 picked frame 24, a 1-frame loop: a 2.2% jump 244 times a
+    second, so it would be out of tune. Changed to loops of at least 8 frames (`LOOP_MIN`): then B4 is 18.3% off,
+    D5 5.7%, E3 7.7% (E4, C5, E5 0.1-0.2%).
+  - Worked out on the PC for every note C3-B6: with 25 frames, many notes have no good loop point. A clean loop
+    (within 1%) needs 25 frames for 15 notes, but 60-90 frames (~3-4 KB each) for many others, and never for D3,
+    F3, C6. The trouble is a frame is always 32 samples: notes whose cycle nearly fits a frame a whole number of
+    times (B4 is 2.02 cycles a frame) have frame starts that hardly move through the cycle.
+  - So loop points look like the wrong tool here. The idea to try next: a **phase table** (see `PLAN.md`).
+- **Test 4, the phase table (12 Dec): `single/test_4_phase_table.py`.** Kuro: "yes, write test 4 with the phase
+  table and flash it". Each note is drawn as one frame per starting phase, about one per sample in its cycle
+  (at most 32: E3 and A3 get 32, E5 12, F#5 11). Each voice keeps its phase (0-65535) and moves it on by
+  `step x 32` every frame; the frame played is the one starting nearest the phase. Parts: 1 = the old way, 2 = the
+  phase table, 3 = B4, D5, F#5 held 1.6 s each over a held E3.
+  - Simulated on the PC first, for every note C3-B6 over 2 s: the wave's edges land on average less than half a
+    sample from a perfect square wave's (worst 0.49, D3), and the error doesn't grow.
+  - On the board: 9 notes in 222 ms, **10,016 bytes** (test 3: 11,904 for 8), 47,552 free; frames made in at most
+    0.86 ms; 176 bytes used while playing; frame counts exact. The ~7.1 ms longest wait is still there in every part.
+  - Serial: right after flashing, one read got only "soft reboot" and then the port went silent (not even Ctrl-C);
+    flashing again and reading from boot got everything. Unexplained; the program itself is fine.
+  - Kuro listened: "2 sounded better than 1 but had a could of glithces, 3 was just noise"; then, after a replay:
+    "first pattern is fine, when it repeast it glitches... end of 2nd bar and of 4th?"
+  - Part 3 rendered on the PC exactly as the board makes it, against a perfect square wave at 7,812.5 Hz: the
+    phase table's difference is 13-19% of the signal for B4, D5, F#5 and 6% for E3. The table's frames start up to
+    half a step from the true phase, so edges wobble by about a sample, in a pattern repeating 244 times a second.
+    Two WAVs made for Kuro to compare (table vs perfect), in Claude's scratchpad (not kept).
+  - Part 2 (both passes) rendered on the PC: the end of bar 2 (steps 30-31) is identical in both passes; the end
+    of bar 4 (step 62, held lead A4 + struck bass A4) is a little louder in pass 2, not cancelled. So the maths
+    gives no glitch there.
+  - The board now writes down each long wait (pass, step). Waits of 5-6 ms are normal: the speaker's asks come
+    unevenly and average 4.1 ms. Over 6.5 ms (`LONG_WAIT`): about 20 a part, scattered evenly through both passes
+    and all three parts, never over 7.2 ms, nothing special at the end of bars 2 and 4. So the waits don't explain
+    the glitches either.
+  - Kuro on the PC WAVs: table "jarring - not nice to listen to"; perfect "rough but i get it"; part 2 rendered on
+    the PC "has the glitches i heard in it". So the glitches come from the maths, not the board. But per step the
+    two passes are equally wrong (1,295 wrong lead samples in each), so nothing happens only in pass 2: most
+    likely the glitches are the table's roughness on held notes, noticed more the second time.
+  - Why the table is so bad with square waves: a frame starting a fraction of a sample off puts samples on the
+    wrong side of the wave's jump, each wrong by the wave's full height. A smoother wave suffers far less.
+  - Five versions rendered on the PC for Kuro to compare (part 2 then part 3): A square perfect, B square table
+    (now), C square table with twice the frames, D "soft" square (only the harmonics under half the sample rate,
+    "band-limited") perfect, E soft square table. Difference from their own perfect version: B 11.7%, C 5.3%
+    (double memory), E 3.7% (same memory as B).
+  - Kuro: "all the non perfect ones gltich in the same way". So the glitches are the phase table itself: its error
+    isn't random but rises and falls in the same pattern inside every note (e.g. always worst at frame 17 of a
+    bass A4), whatever the wave or the number of frames. The phase table is dropped.
+  - **New idea: exact loops.** Per note, find a short run of samples holding almost exactly a whole number of
+    cycles (A4: 71 samples = 3.999 cycles), store it plus 32 more samples, and read each frame from a position
+    that moves on 32 and wraps at the loop's end. On the PC: every note tried loops within 0.3% of a cycle, pitch
+    within 1.6 cents (C3, the worst), at most ~270 bytes a note. Rendered F (hard square) and G (soft square) for
+    Kuro. To check on the board: can `AudioFrame.copyfrom` read from a `memoryview` at a position, and without
+    making garbage.
+  - Kuro: "i'm only half paying attention here as I work on the CCp porjetc - so show me tests as a local webpage
+    or something". The listening test is now one local page (players, questions, a copy-answers button).
+  - Kuro: "wait up - the perfects have the gltch too". So a "find the glitch" page: play a version, press
+    Glitch! (or G); it shows live which pass/bar/step is playing and notes it. Kuro's presses, all versions:
+    pass 2, bar 2 around step 4 and bar 4 around steps 12-15 ("F wasn't as glitchy as the others").
+  - **Found: two voices on the same note cancelling.** Pass 2, step 18: the lead holds A4 and the bass strikes A4
+    exactly half a cycle out, so they cancel: loudness 15 instead of 74. Pass 1 is fine because steps alternate
+    24 and 25 frames, and in pass 2 that falls one frame differently (32 samples = 1.8 cycles of A4), so the
+    same two notes meet at a different point in their cycles. Not the phase table at all: every version had it.
+  - **Fix: a song clock.** Every note starts where it would be if it had been playing since the song began
+    (with exact loops: position = samples so far in the song, mod the loop length). Two voices on the same note
+    are then always in step and add up; octaves line up too. On the PC (H): steps 18, 58, 62 equally loud in both
+    passes (120 = two voices), and no sounding step quieter than one voice (60).
+  - Kuro's second round of presses: ~8.7 s and ~12.25 s. Allowing ~0.45 s reaction time, both glitches match:
+    pass 2 step 18 (8.2 s, loudness 15 instead of 74) and **step 54** (11.8 s, the same: lead holding A4, bass
+    striking A4, loudness 15 instead of 74). In H both are 120 in both passes.
+  - Kuro on H: "h sounds clean".
+- **Test 5, exact loops + song clock on the board (12 Dec): `single/test_5_exact_loops.py`.** Each note: the
+  loop length (32-400 samples) closest to a whole number of cycles, drawn with whole-number maths (sample i is high
+  when `(i x cycles) % length` is in the first half), 32 extra samples on the end; read each frame with
+  `copyfrom(memoryview[at:at+32])`; the bass goes through a spare frame because `+=` needs a frame. Checked on the
+  PC first with a pretend `audio` module: part 1 is H, sample for sample (100,000 samples).
+  On the board:
+  - `copyfrom` takes a memoryview slice and copies the right samples.
+  - 9 notes in 249 ms using **3,120 bytes** (phase table: 10,016); 53,136 free.
+  - But each slice is a new 32-byte object: 2 a frame = ~15.6 KB of garbage a second, so MicroPython clears it
+    out by itself every ~3.4 s. A clear-out took 2.4 ms in the quick check; while playing, 4 frames in part 1
+    took over 2 ms, the worst **6.8 ms** (a frame lasts 4.1 ms), with the longest wait 8.1 ms. Might be audible
+    as a hiccup every few seconds: waiting for Kuro's ears.
+  - Run again: the same (4 slow frames in part 1, worst 6.7 ms). Kuro: "sounds clean, no hiccups". So the
+    speaker's few frames in hand cover a clear-out. **Holding notes is solved: exact loops + song clock.** With 4
+    voices there'll be twice the garbage (clear-outs every ~1.7 s) and more work per frame: to watch.
+- **Test 6, four voices with drums (12 Dec): `single/test_6_four_voices.py`.** Kuro: "with drums, write test 6
+  and flash it". Lead (38), bass (38), harmony stabs on the off-beats (20: G4, E4, G#4, E4, checked against the
+  melody for semitone rubs), drums (28): 124 together, so no clipping. Drums are one-shots drawn once: kick = a
+  square wave falling 180 -> 45 Hz over 0.12 s, fading; snare = 0.1 s of fading noise; hat = 0.04 s. Kick on
+  the beats, snare on 2 and 4, hats on the off-beats. The four voices are mixed in a `while` loop (voice 0
+  copied, 1-3 through a spare frame and `+=`). On the PC (pretend `audio`): 3,125 frames, no clipping (10-249).
+  On the board:
+  - 15 sounds drawn in 852 ms using 6,784 bytes; 49,376 free.
+  - 10 frames over 2.5 ms (the clear-outs, about one every 1.3 s), the worst **8.8 ms**; longest wait 9.6-9.8 ms.
+    Worse than test 5 (6.8 ms): waiting for Kuro's ears.
+  - The serial went silent again right after flashing (as in test 4); flashing again and reading from the start
+    worked, and after that a restart over serial worked too.
+  - Kuro: "no hiccups, and it sounded good enough for now". **Phase 1 passes** (64 sixteenth-note rows at 150
+    BPM, 4 voices, no gaps on a real board, memory to spare). Next: phase 2, the song format.
+  - Committed and pushed (Kuro: "commit and sync"): `0835df5`. GitHub security protections checked: all the free
+    ones on.
+- **Song format: our own text file (12 Dec).** Options laid out: keep `.xm` (OpenMPT, but binary and its
+  instruments are recordings, so ours wouldn't fit well), our own text file (students can read it; ~16 KB for 16
+  patterns), our own binary (~4 KB, unreadable). Kuro: "yes text file - the web page tracker we are planning has
+  plans for importing xm and protracker files already, so it can convert them to our test format the studetns can
+  read". Open: whether python.microbit.org can load a non-Python file; song size on the board's ~20 KB.
+- **python.microbit.org and non-Python files (12 Dec)**, from the editor's source (python-editor-v3 on GitHub):
+  `project-import.tsx` only treats `.hex` and `.mpy` specially, so a `song.txt` is added to the project; `fs.ts`
+  builds the flashed data and the saved hex from every file (cap: `commonFsSize = 20 * 1024`, all files
+  together); but `project-utils.ts` has `isEditableFile = isPythonFile` ("For now at least"), so only `.py` files
+  open in the editor. Not checked: the `microbit-fs` library itself. So the song goes in **`song.py`** as text
+  in a string, and the player reads it line by line (not `import`, which would hold the whole text in memory).
+- **Song format, first draft (12 Dec): `single/docs/song_format.md`.** Kuro: "yes, check python.microbit.org then
+  draft the format". Lines starting with a keyword (`TECHNOBIT SONG 1`, `title`, `by`, `message`, `bpm`, `beat`,
+  `rows`, `instrument`, `order`, `pattern`); `#` comments; rows = a row number + 4 cells, each a note (`E-5`,
+  `C#5`) and an instrument (`01`, or `..` for the voice's last one); `...` carry on, `===` stop (as OpenMPT
+  shows them); instruments as `instrument 01 lead square volume=64 duty=50` (settings as name=value, so more can
+  be added); drums `kick snare hat`, played with `C-4`; effects left for later. Empty rows and trailing empty
+  cells can be left out; ~2 KB for a full 64-row pattern. Example: bar 1 of test 6. Four open questions for
+  Kuro at its end.
+  - Kuro's answers: "1 - go with xm / 2 - numbers / 3 - as xm / 4 - full 64 tracker". So: `...` and `===` (as
+    OpenMPT shows `.xm`), row numbers, volume 0-64, and every pattern 64 rows written out in full (read as: no
+    `rows` setting and no leaving rows out; to correct if Kuro meant otherwise). The example is now the whole
+    test 6 tune, generated from test 6's own cell lists (bar 1 matched the hand-written one); ~2.3 KB a pattern.
+    Format version 1 agreed.
+  - Kuro: "oh can xm do limited rows in a track? basically let's follow what xm does in most cases". XM patterns
+    have 1-256 rows each, so: `pattern 00 rows=64`; timing by `bpm` + `speed` (a row = speed x 2.5 / bpm s;
+    `speed 6` at `bpm 150` = 0.1 s, as the tests) instead of `beat`; a `restart` order position; notes C-0 to
+    B-7. Kept: instruments 01-99 (XM allows 128), so the column stays 2 characters.
+  - The cell: asked whether to take XM's full cell (note, instrument, volume, effect). Kuro: "we want effects and
+    stuff so we'll need all that won't we? check our tracker website plans". Yes: phase 5 (effects) and phase 8
+    (importing `.mod`/`.xm` with their effects) both need it. So every cell is `E-5 01 v48 A04`, dots when empty;
+    the doc lists the planned effects with their XM codes (0 1 2 3 A B C D EC ED F). The player plays effects
+    later. Cost: a 64-row pattern is ~4.4 KB (measured on the example), so ~3 different patterns beside the
+    player in ~20 KB (my estimate before measuring was 3.8 KB).
+  - Committed and pushed (Kuro: "commit and sync then carry on while I have dinner..."): `17a2b11`.
+- **The player, version 1 (12 Dec): `single/player/main.py` + `song.py`.** Written while Kuro had dinner. Reads
+  the text between the triple quotes line by line; each pattern becomes three bytearrays (note code 0 = `...`,
+  1-96 = C-0..B-7, 97 = `===`; instrument; volume, 255 = none), ~1 KB a pattern. Works out which instrument
+  plays which note by walking the order list, then draws each sound once (volume 64 = amplitude 31, so 4 voices
+  never clip; `duty` for squares; drums drawn once per instrument with `random.seed(1)` so they're the same every
+  time). Mixing as test 6, plus the volume column (`*=` on the frame). Effects are counted, not played. At the
+  end of the order list it goes back to `restart`; B stops it.
+  - Bug caught on the PC: `spare *= ...` inside the generator made `spare` a local variable (Python's rule, and
+    MicroPython's), so it crashed; fixed with a local name `extra`.
+  - Checked on the PC (pretend `audio`): the player's first time round is **identical to test 6** (100,000
+    samples), given test 6 at the player's loudness (31, 31, 19, 27) and the same seed. A small test song: `v32`
+    halves the swing (31 -> 15/16), a new note goes back to full, `===` silent, `duty=25` high 25% of the time,
+    `restart 01` skips pattern 00 on the way round, 1 effect counted, 4- and 2-row patterns the right length.
+  - On the board, first try: `ENOSPC` writing `song.py`: the player (16.5 KB, a third of it comments) and the song
+    (5 KB) don't fit in the ~20 KB. Our flasher only strips comments when `main.py` alone doesn't fit. So for the
+    run: a copy without comments (11.3 KB, blank lines kept so line numbers match), flashed, and `song.py`
+    written over serial with the raw REPL (a small script of Claude's). It played: read + drew 15 sounds in
+    1,062 ms, 7,872 bytes, 47,584 free; twice round the song (6,250 frames, exact); 17 frames over 2.5 ms, the
+    worst 4.5 ms (test 6: 8.8 ms); longest wait 7.5 ms.
+  - The board is left with that copy (round the song twice, then stops), so pressing reset plays it.
+  - To decide with Kuro: how to fit the board (see `PLAN.md`).
+  - Checked in python.microbit.org's source (`src/fs/fs.ts`, `project-actions.tsx`): no minify or
+    comment-stripping step; the 20 KB limit (`commonFsSize`) is passed to the `microbit-fs` library, and a hex that
+    can't be built shows `failed-to-build-hex` with the library's message (its exact text not checked). So in the
+    editor, the explained player + a song won't flash either.
+  - Kuro: "i thought we had a comment stripper pipeline?" We did, in `C:\bin\microbit_flash.py`, but it only
+    stripped when `main.py` alone didn't fit, and only flashed `main.py`. Kuro said yes to extending it:
+    `microbit_flash.py main.py song.py [folder]`: the first file as `main.py`, others under their own names
+    (chunks numbered on across files); if they don't all fit, comments (then docstrings) come out of every `.py`
+    file. VS Code's call (one file) is unchanged. Checked: one file gives the same hex byte for byte as before (300
+    sizes and the player); two files read back exactly from the hex, for `main.py` sizes 100-399 too; on the board,
+    the commented player + `song.py` in one command ("Too big with comments (21888 bytes of chunks, 20480 free),
+    so flashing without them"), and it played twice round, as before. Copied to the breadboard project's
+    `tools/windows/`, with a devlog entry and a README line there (not committed). The python.microbit.org side
+    is still open (`PLAN.md`).
+- **The editor copy (12 Dec).** Asked what to listen for, and option (a) for python.microbit.org; Kuro: "1 - what
+  am i looking for 2 - yes". `single/tools/make_editor_copy.py` writes `single/player/editor/main.py` (the player
+  without comments by Python's tokenizer, every line kept; its blank first line now says where it came from) and
+  a copy of `song.py`; `--check` says whether it's up to date. Its own stripping code (not `C:\bin`'s), so the
+  project stands alone. Checked: 409 lines in both; 11,411 + 4,905 bytes = 16,640 of 20,480 in chunks (81%); the
+  flasher fitted them with no stripping; on the PC the copy plays exactly what the player plays (100,000 samples).
+- **The player on the board, heard (12 Dec):** Kuro: "sounds good - commitpush both". Committed and pushed in
+  both projects (Techno:bit and the breadboard's flasher copy).
+- **Docs checked for what's next (12 Dec):** Kuro: "so erm what's next isn't clear in the plan - let's check all
+  our docs are up to date and consistent". `PLAN.md`'s single-board part rewritten: a **Next** list at the top,
+  in a suggested order (effects, more instruments, a real song to check the size, then the tracker page, because
+  its preview copies the player); phases 1 and 2 folded into a short **Done** list (the details stay here); the
+  stale bits fixed (the intro still described the phase table and "scaled down" mixing, the "corrections to the
+  draft" section was history, the open "smaller player file" item is done by the flasher and the editor copy,
+  and the tracker page said "64 rows" and "BPM" where the format now has 1-256 rows and `bpm` + `speed`).
+  Also: `song_format.md` no longer says "nothing reads it yet"; `CLAUDE.md`'s layout lists `single/`'s files and
+  "Where things stand" mentions the player and how to flash it; the top `README.md` and `single/README.md` say
+  what's next.
+- **Instruments come from the song (12 Dec):** Kuro: "effects yes but wait up - more instruments next? we want
+  the song to be able to define its own instruments, just like tracker files". In format v1 an instrument only
+  picks a sound built into the player (`square`, `kick`, `snare`, `hat`). `PLAN.md` step 2 reworded: the song
+  describes each sound itself (a wave plus envelopes, one point per tick), the player has no sounds built in, and
+  the presets become ready-made definitions the tracker page puts into a song. It means format version 2, to
+  settle with Kuro first. Order kept: effects first.
+- **Effects, part 1 (12 Dec):** Kuro: "commit and sync then start on effects". Committed `214d3ac`.
+  - **Ticks first.** The player worked a whole row at a time; effects work on ticks (`speed` a row; a tick is
+    2.5 / bpm seconds, as in `.xm`). Each tick owes 78,125 quarter-samples and a frame pays `bpm` x 128, so the
+    frames per row come out the same as before. Patterns now keep each cell's effect (character 0-F + 1) and
+    amount (the two hex digits). Checked on the PC: with no effects it plays exactly what the old player played
+    (the example song twice round, 200,000 samples; the small test song).
+  - **The effects that act at one moment, as FastTracker 2 / OpenMPT play them:** `Cxx` set volume (hex: `C40` =
+    64); `Bxx` jump after this row; `Dxx` pattern break (read as a plain number, as `.xm` does: `D10` = row 10);
+    `Fxx` speed under 20 hex, bpm from 20 hex (`F00` ignored), acting on this row; `ECx` cut (volume to 0) at
+    tick x; `EDx` the whole cell starts at tick x (x of a row's ticks or more: never plays). A cell's work (note,
+    instrument, volume) can now happen on any tick, for `ED`. A `B` jumping back counts as going round the song
+    (so `LOOPS` stops a song that loops by `B`).
+  - Checked on the PC with one small song per effect, each row at its own volume so the frames show which row
+    is playing: all as expected (e.g. `EC3` = 12 loud frames then 12 silent; `F03` rows = 12 frames; `D02` then
+    `B00` play rows 0, 1, 2, 3 of the next pattern... round twice).
+  - **On the board:** an effects demo (the example song, one pattern: rows 0-31 with `EC2` stabs, `ED3` snares,
+    every other lead note `C20`; `F04` from row 32; `F06` on row 0). Three full patterns (13.5 KB) didn't fit
+    beside the player. Read + drew in 1.1 s, 46 KB free, 5,208 frames exact; 14 frames over 2.5 ms (worst ~4.5
+    ms), longest wait 7.8 ms: the same as the old player (17, 4.5 ms, 7.5 ms). Looking at every cell every tick
+    costs almost nothing. Serial was silent after the first flash again; listening from before the flash worked.
+  - Docs: the format's effects table has a "Played yet?" column; `single/README.md`; the player's own comments.
+    The editor copy regenerated: 13.5 KB (was 11.4), 91% of the 20 KB with the song; it plays the same as the
+    explained player.
+  - Kuro on the demo: "sounds good".
+- **Effects, part 2 (12 Dec): volume slide and arpeggio, on the PC.**
+  - `Axy`: x up or y down on every tick but the row's first, within 0-64; `A00` repeats the voice's last slide
+    (as FastTracker 2). Checked: `v64` + `A08` goes 31, 28, 24, 20, 16, 12 (loudness) a tick at a time; `A00`
+    carries on to 0; `A40` slides up from `v00`; `A0F` stops at 0.
+  - `0xy`: ticks 0, 1, 2, 0, 1, 2...: the note, x up, y up; the row after, back to the voice's own note.
+    `draw_sounds` also draws the chord's other notes (it now tracks each voice's note as it walks the song). A
+    switch picks up the new loop at the song clock, like any note. Checked tick by tick: `047` on A4 = A, C#5,
+    E5 round and round; `037` on C5 = C, D#, G; `000` stays put; the next row is back on the note.
+  - The old songs and the effects demo play exactly as before; the editor copy plays the same as the player.
+  - **The player no longer fits:** without comments 15.5 KB (11.4 before effects); with the example song 20,736
+    of the board's 20,480 bytes (101%). Measured: 5 KB of the 15.5 is indentation (the tick loop's code is 5-7
+    levels deep); 1 space a level would save 3.7 KB; squeezing the song's lining-up spaces only 0.3 KB. Asked
+    Kuro which way to go. Not tried on a board yet for that reason.
+- **Tabs (12 Dec).** Kuro: "tabs yes but... damn so little memory. Maybe we 'compile' our text file song into
+  someting more compact?"
+  - A `with_tabs()` in both `single/tools/make_editor_copy.py` and `C:\bin\microbit_flash.py`: each line's level
+    comes from Python's tokenizer (so 2-space files work too), one tab a level; lines inside a multi-line string
+    are left alone; every line stays where it was; the result must parse to the same program (the tool asserts
+    it; the flasher keeps the spaces if not). The flasher now strips comments *and* tabs on the first fallback,
+    then docstrings. Fixed on the way: a `pass` standing in for a docstring got space indents (would clash with
+    tabs); it now takes the docstring's own indent (saved before the line is blanked: the first try read it
+    after, and a test caught it).
+  - Checked: the editor copy is 11.7 KB (was 15.5), 83% with the song, the same program (AST), and plays the
+    same on the PC. The flasher: a file that fits gives the same hex as before; the player goes on tabbed and
+    is the same program; a made-up 40 KB 2-space file needing docstrings out too still runs (every function,
+    every line in place, a string's spaces kept). Copied to the breadboard project's `tools/windows/`, with a
+    devlog entry and its README's "squeezing" table updated (its plan had 1-space indents as the next squeeze).
+  - **On the board:** effects demo 2 (demo 1 plus `A04` on the lead and `0C0` octave bass in the fast half).
+    MicroPython runs the tabbed code. Read + drew 17 sounds in 1.2 s, 45 KB free, 5,208 frames exact; worst
+    frame 5.0 ms (14 over 2.5 ms, as before); longest wait 7.8 ms (as before) but 175 waits over 6.5 ms (38 with
+    demo 1): the arpeggio's per-tick work sits between frames. To watch.
+  - Kuro on demo 2 (asked "demo?": it had played once while Claude read the timings; restarted over serial):
+    "yeah sound good". Volume slide and arpeggio pass on the board.
+  - **Compiling the song, measured** on the example (one 64-row pattern, 256 cells, 170 with something in them;
+    ~8 KB of the board's files are left beside the player): the text is 4.9 KB a pattern (~1.7 patterns fit);
+    text with only the cells that have something ~1.3 KB a pattern (~6 fit); packed bytes as `.xm` packs them
+    (1 byte for an empty cell, a flags byte + only the parts that are there) ~0.46 KB a pattern (~17 fit). For
+    Kuro to choose.
+- **Songs compiled for the board (12 Dec).** Kuro: "yep" to packed bytes before the pitch slides.
+  - `single/tools/compile_song.py`: reads and checks `song.py` (the text reader moved here from the player), and
+    writes `song.bin`: `TBSONG`, a version byte, bpm/speed/restart, the order list, title/by/message as
+    length-prefixed text, each instrument as its number + its text (so format v2's instruments can change
+    without changing this), then each pattern: number, rows-1, and every cell as a flags byte (1 note, 2
+    instrument, 4 volume, 8 effect) + only those parts, the same numbers the player keeps in its bytearrays.
+    Layout written up in `song_format.md` ("The compiled song"). Errors name the line: checked with 9 broken
+    songs (a wrong note, an undefined instrument, v99, a bad effect, a missing part, rows out of order, an
+    unknown sound, an order list with a missing pattern, a typo in a word).
+  - The player reads `song.bin` (its text reader, `note_code` and the note names gone): 22.0 KB explained (was
+    22.6), 11.0 KB on the board. Example song: 4,991 bytes of text -> 652 compiled; the three-pattern demo
+    13,482 -> 1,823.
+  - Checked on the PC: all 13 saved runs from the text-reading player are identical sample for sample (the
+    example, the small song, both demos, the 7 effect tests, the arpeggio test); the editor copy too.
+  - `make_editor_copy.py` compiles the song itself into `player/editor/song.bin`; `--check` also says if
+    `player/song.bin` is out of date; no `__pycache__` from importing the compiler. `player/editor/song.py`
+    moved to `_to_delete/` (Claude's `git mv` had staged it, with the `_to_delete/` copy: unstaged again).
+    Player + example song: 58% of the board's 20 KB.
+  - **On the board:** effects demo 3, three patterns (00 plain; 01 stabs/late snares/quieter lead; 02 fast with
+    octave bass, fading lead and `D00` at row 31), order 00 01 02 01: didn't fit as text, 1.8 KB compiled. Read
+    + drew 17 sounds in 1.06 s (text: 1.25 s), 43 KB free, 5,208 frames exact; worst frame 4.7 ms (16 over 2.5
+    ms); longest wait 9.5 ms (as test 6's 9.6-9.8), 159 waits over 6.5 ms. To watch.
+  - Not tried yet: adding `song.bin` in python.microbit.org (its source says non-`.py` files are added and
+    flashed, just not opened).
+- **Plan tidied (12 Dec):** Kuro: "oh come on - plan - 1 is all done". The finished effects and fitting work moved
+  from "Next" to "Done"; pitch slides are now Next item 1. From now on finished steps go to "Done" straight away.
+- **Instruments in the song: format version 2 (12 Dec).** Kuro: "and we still don't have instruments in our sog
+  format? park pitch slides, sort out instruments and test song...". Pitch slides parked (under "After that").
+  Claude's draft followed FamiTracker / the Game Boy; Kuro's answers: "1 - keep simple and our pages tracker will
+  work with it" (envelopes one number a tick, not `.xm`'s points-and-times), "2 - semitones it is" (pitch only in
+  whole semitones: finer pitch is the pitch-slide problem), "3 - sounds cool" (drawn waves of up to 32 numbers 0-15,
+  as the Game Boy's wave channel), "4 - as recommended" (`===` stops at once; a release part could come later).
+  - **Format:** `instrument NN name`, then `wave square [duty] | triangle | saw | noise | 2-32 numbers 0-15`, and
+    optional `volume` (0-64), `pitch` (-48..48 semitones), `duty` (1-99, squares only) envelopes, one number a
+    tick, the last holding, `|` marking a loop. Noise on C-4 and up is plain hiss; each octave lower holds each
+    random sample twice as long. Effective volume = the voice's volume (column, C, A) x the volume envelope.
+    `TECHNOBIT SONG 2`; the compiler turns a version 1 song away with a message. The example song's drums became
+    instruments: kick = square, `volume 56 48 40 32 24 16 8 0`, `pitch -6 ... -30` (the old 180 -> 45 Hz fall,
+    played on C-4); snare = noise `volume 56 39 25 14 6 2 0`; hat = noise `volume 56 19 2 0`.
+  - **Compiler:** reads the instrument lines (an instrument's lines end at the first other line), checks them
+    (10 broken songs: no wave, an unknown wave, a point of 16, volume 70, pitch -60, duty on noise, two loops, a
+    loop at the end, a wave line with no instrument, an old v1 instrument line), packs them as numbers (wave,
+    duty/points, 3 envelopes as count/loop/values, pitch + 64). The example: 587 bytes compiled.
+  - **Player:** no sounds built in, no one-shots: `draw_wave` (square/triangle/saw/drawn as exact loops),
+    `draw_noise` (1,024-sample loop), every loop an instrument can need drawn up front (each note x pitch steps x
+    arpeggio steps x duties), keyed by instrument, note and duty. Each tick a voice works out its envelopes at its
+    age (ticks since its note started) and picks its loop; the arpeggio's own switching code went (the general
+    pick replaces it).
+  - **Checked on the PC:** squares at full volume play exactly as before (the 7 effect tests, the arpeggio test,
+    the small song with a 25% square: all identical to the saved runs). New features measured tick by tick:
+    triangle/saw/drawn shapes, a looping volume envelope (31, 15, 7, 23, 7, 23...), a looping pitch envelope (A4,
+    A5, A4...), a duty envelope (52%, 26%, 12% high), a held pitch step, noise on C-5 (hiss) and C-2 (held 4).
+    The editor copy plays the same; 61% of the board's 20 KB.
+  - **On the board:** the example song (22 sounds drawn in 0.9 s, 44 KB free, 6,250 frames in exact real time).
+    Waits over 6.5 ms rose to 572: so a voice now only picks its loop again when it can have changed (a new note,
+    a row's first tick, a pitch or duty envelope, an arpeggio): 460. A measuring copy timed each tick's work: 0.9
+    ms on average of a 16.7 ms tick, at most 4 ms, 98 of 1,536 ticks over 1.5 ms. The "waits over 6.5 ms" count
+    turns out not to mean lateness (the speaker asks unevenly; test 2 showed a regular 7 ms gap doing almost
+    nothing): the song keeps exact time.
+  - **Listening test 6** (`listen6.html` in the scratchpad): old and new drums, alone and in the song. Kuro:
+    "i can't really tell the difference". Drums as instruments pass.
+- **The test song: Korobeiniki from the band (12 Dec).** Kuro: "just take the first four tracks from kourbeki".
+  - `single/tools/band_to_song.py`: a band `.xm`'s tracks 1-4 -> `single/songs/<name>.py`, keeping the band's
+    instrument numbers so cells copy across; `===` on row 0 of any empty voice (the band stops all sound at each
+    pattern's end); `bpm 150`, `speed 12` (a 200 ms row, 12 ticks of 17 ms). The band's MakeCode sounds (wave,
+    start/end pitch, start/end volume, length) became instruments: tone = square; kick = triangle (nearest to
+    MakeCode's sine) pitch +12 -> -7 over 6 ticks; snare, clap (volume fluttering for the tremolo), hat, open hat,
+    crash = noise with fades of 10, 7, 4, 16 and 49 ticks; tom = triangle +8 -> -1; pew = square +30 -> +5;
+    Hoover = saw +9 -> 0, 13 ticks (MakeCode's vibrato left out). The two-pitch sounds share one instrument: the
+    high one is the low one moved up by exactly the gap between their notes.
+  - Korobeiniki: 16 patterns, a 64-step order list, ~7 minutes; 36,574 bytes of text, 5,311 compiled.
+  - **On the board, try 1:** read only 3 patterns, then `KeyError`. **A flasher bug:** since it took several
+    files (12 Dec), it turned `\r` into `\n` in every file, binary ones too, so each byte 13 in `song.bin` (here
+    pattern 13 in the order list) became 10. The earlier compiled songs had no 13s. Fixed: only `.py` files get
+    their line endings tidied. Checked: a file of every byte value 0-255 reads back exactly from the hex; a `.py`
+    with Windows line endings still loses its `\r`s; a program on its own gives the same hex as before. Copied
+    to the breadboard project, with a devlog entry.
+  - **Try 2:** all 16 patterns read, then `MemoryError` drawing the sounds (80 sounds, 21.3 KB of samples, plus
+    10 KB of pattern lists and MicroPython's overhead per object).
+  - **Smaller sounds:** `find_loop` now judges a loop by how far out of tune it would play (its distance from a
+    whole number of cycles shared over the cycles it holds), with `GOOD_ENOUGH = 0.001` (0.1%): worst 1.7 cents
+    over every note C-2 to B-7, the same as before (1.6), but the shortest loop that's good enough is shorter:
+    notes 16.0 -> 12.2 KB. Measured first: the old rule loosened to 0.01 saved as much but cost up to 15 cents.
+    All noise instruments share one noise loop per hold (each keeps its own envelope): 5.3 -> 1 KB. And a
+    `gc.collect()` between reading the song and drawing. Sounds: 21.3 -> 13.3 KB. PC checks unchanged (effect
+    timing and loudness, arpeggio notes, every instrument feature).
+  - **Try 3:** it plays. Kuro: "it's playing music". (Kuro then unplugged the board to stop it, so the end-of-song
+    report wasn't read.)
+- **Committed and pushed** (Kuro: "commit and sync both"): Techno:bit `2b09dfd`, breadboard `83e580d`.
+- **The tracker page, first version (12 Dec).** Kuro: "so we are finally ready for a pages io tracker?". My first
+  list was mostly checks; Kuro: "look i just need a tracker as... didn't i describe this earlier? trakcs,
+  instrumwnts, sets of instruments, fx, etc?". Yes (11 Dec: presets, help, imports), and the plan's step had lost
+  the instruments part when it was rewritten: put back. "bascically we're making pro/fasttracker in our webpage,
+  using our own fomat and the like yeah?": yes, with 4 tracks, instruments made from waves, our effects and our
+  file format. "can you just get to mvp please".
+  - **`tracker/`**, plain HTML and JavaScript, no libraries, no build step: open `index.html` from disk. No ES
+    modules (they don't load from `file://`): each script makes one global (`Song`, `Player`, `SETS`).
+  - **`song.js`** is `compile_song.py` in JavaScript (read and check, pack), plus a writer that lays a song out as
+    `song.py`. **`player.js`** is the player's `draw_sounds` and `play` in JavaScript, at 7,812.5 samples a second,
+    mixing as the pretend `AudioFrame` does (each step cut to 0-255). Noise uses mulberry32, seeded 1, instead of
+    MicroPython's random numbers.
+  - **Checked exactly:** all 20 v2 songs we have (the example, Korobeiniki, the effect and instrument tests):
+    `song.js` packs the same bytes as `compile_song.py`, and the text it writes compiles to them again; `player.js`
+    makes every sample the same as the player run on the PC (noise swapped for triangle in both), 3.2 million for
+    Korobeiniki. Made permanent as `single/tools/check_tracker.py`, with a test song of its own that uses every
+    effect and wave (the scratch tests would be lost): 3 songs, 4 seconds. Checked it fails when it should: a note
+    cut moved one tick late in `player.js` -> "sound DIFFERENT" for the test song only.
+  - **The page:** the grid (notes by key position, `e.code`, so any keyboard layout works; `1` or `` ` `` = `===`;
+    digits and hex typed into the other columns; Insert/Backspace push and pull a track's rows; Ctrl+C/V a track;
+    undo/redo of every change; mute), the order list, the instrument editor (wave, duty, a drawn wave drawn with
+    the mouse, envelopes typed in the song format with bar pictures; a bad envelope turns red), the sets, the
+    status line explaining whatever's under the cursor, the effects table, play (song, pattern looped, from the
+    cursor; the playing row is followed), save `song.py` / `song.bin` / the player, open a `song.py`, and the
+    song kept in the browser between visits (`localStorage`).
+  - **Playing:** the page renders the whole song with `player.js`, then plays it as one sound. Each sample is held
+    twice at 15,625 a second (not every browser takes a sound at 7,812.5). Korobeiniki (7 minutes) takes 0.23 s.
+    Changes show next time you press play.
+  - **The meter:** the compiled size; the board's file space (the player's board copy + `song.bin`, counted in
+    128-byte chunks as `make_editor_copy.py` does: Korobeiniki 85%); and the memory for sounds + patterns
+    (patterns at 20 bytes a row): up to 24 KB "fits" (Korobeiniki 23.0 KB plays), to 31 KB "might not fit: try it
+    on a board", over that "too big" (try 2 ran out at about 31 KB).
+  - **The sets** (`sets.js`), written in the song format and read with its checks: "Drum kit: basic" (12: kick,
+    boom kick, snare, fat snare, hat, open hat, clap, crash, tom, rim, cowbell, shaker), "Drum kit: the band" (the
+    10 from `band_to_song.py`), "Melody" (13: lead, thin lead, buzz, piano, trumpet, guitar, organ, flute, bell,
+    strings, reed, major and minor chord), "Bass" (6), "Game sounds" (7). The organ, bell, reed and sine-bass
+    waves are drawn: a few sine harmonics added up and scaled to 0-15. Not listened to by Kuro yet.
+  - **`make_editor_copy.py`** now also writes `tracker/board_player.js` (the board copy as a JavaScript string,
+    for **Save player** and the meter), and `--check` checks it too.
+  - **Tested headless** (Chrome `--headless=new`, driven over its debugging port by a Node script; nothing on
+    Kuro's screen): typing notes, `===`, volume and effect; undo/redo; adding a set; opening and playing
+    Korobeiniki (the cursor follows; the audio runs); a bad envelope shown red; no errors in the page. Screenshots
+    found two things, fixed: boxes meant to be hidden showed (the style sheet's `display: block` beat `hidden`),
+    and the order list wrapped.
+- **Sample tunes for testing (12 Dec).** Kuro: "i need some sample tunes to test - i'm not writing it! i'll just
+  test some simple notes to check the editing works". `band_to_song.py` turned the band's other five tunes into
+  songs: Canon, Ode to Joy, Midnight Diner, Manic Miner, Major General, now all six in `single/songs/` with their
+  `.bin`. Manic Miner needed the band's instrument 11, its tape-loading noise (MakeCode: noise at 1,000 / 1,600 /
+  2,000 Hz with a warble, full volume, 1 s, played on C-4 / G-4 / C-5). Our noise is plain hiss on C-4 and up, so
+  the three would sound the same: the instrument (`tape`: noise, volume 40, pitch -24) plays them two octaves
+  down, where each holds its samples 4, 3 or 2 times: rough, rougher, roughest. It's only added to songs whose
+  tracks 1-4 use it, so Korobeiniki converts byte for byte as before. All six fit, by the tracker's meter: files
+  75-85%, memory 18-23 KB. `check_tracker.py` (now 8 songs): all the same bytes and samples. Not yet played on
+  a board, apart from Korobeiniki.
+- **Examples on the page (12 Dec).** Kuro: "the webpage needs the exmaple songs on it somehwere ... we do need
+  samples song sinstruments fx etc for our page".
+  - An **Examples** menu at the top of the tracker. A page opened from disk can't read other files, so
+    `make_editor_copy.py` now also writes `tracker/examples.js`: every song in `single/songs/` as text (each
+    checked by `compile_song.py`), the demo first; `--check` covers it. 269 KB. Opening one is undoable.
+  - **A demo song, `single/songs/frere_jacques.py`:** *Frère Jacques* (traditional) arranged by us as a 2-part
+    round, 6 patterns, bpm 120, ~50 s. Instruments copied from the sets: piano, flute, trumpet, lead, pluck bass,
+    kick, snare, hat, open hat, clap, crash, organ. Effects: `0` (chords played as arpeggios in the intro, then
+    quietly behind the tune), `C` (`C10`: those chords at 16), `A` (the last note fades, `A02`), `EC` (the open
+    hat cut), `ED` (a flam at the end of a snare fill), `F` (it slows down at the end, `F07`, `F09`; `F06` puts the
+    speed back on patterns 00 and 01, since the song restarts at 01: first written without the one on 01, found by
+    timing pattern 02 the second time round). 3,248 bytes compiled, memory 22.1 KB (fits). Made by a one-off script
+    (not kept: the song is the master copy).
+  - Tested headless: each of the 7 examples opens from the menu and plays; no errors.
+  - Kuro: "the demo?", "oik launch iyt": a link can now open an example (`index.html?example=0`, undoable);
+    opened in Kuro's default browser (Chrome) with the demo loaded. (Sound can't start by itself: ▶ Song.)
+- **64-row examples (12 Dec).** Kuro: "ok but these are all 32 row - let's keep tetris and canon with 32 - but
+  let's make some proper 64 row old school tracks as examples".
+  - Three new tunes of our own (the plan allows new tunes made with AI: no copyright question), 4 channels, 64
+    rows, each in a different old-school style and showing different instruments and effects:
+    - **Neon Grid** (A minor, bpm 125): Amiga demoscene. Drums on one channel (kick, hat, snare, hat...), octave
+      bass, chords as arpeggios (`037`, `038`... close together in octave 4), a saw lead with fades (`A02`), snare
+      fills, a breakdown fading in on the volume column and cut short after 32 rows by `D00`. 65 s, 19.6 KB.
+    - **Pixel Quest** (C major, bpm 150): 8-bit game music. A pulse lead (square 25 with a duty envelope), chord
+      stabs cut short (`EC2`), a root-fifth-octave bass, a triangle kick, a "coin" in the intro, an arpeggio
+      flourish (`038`) on a long note. 45 s, 16.1 KB.
+    - **Starfield** (D minor, bpm 112): slow synthwave. Saw strings (slow attack) as arpeggios, a saw bass in
+      eighths with accents on the volume column (`v64`/`v36`), a square lead that scoops up into each note, a flam
+      (`ED3`), a breakdown with the tune an octave down at half volume (`C20`). 69 s, 16.4 KB.
+    Written with a small one-off composing script (not kept: the songs are the master copies). None clips.
+  - Ode to Joy, Midnight Diner, Manic Miner and Major General left the examples: moved to `_to_delete/`
+    (`band_to_song.py` remakes them).
+  - Kuro also asked: "oh so jesus on es... that's just an amiga demo... can we have that music as an exmaple?".
+    No: *Jesus on E's* (LSD, 1992) is under copyright, and sampled other records. A style can't be copyrighted,
+    so an original tune in that early-90s rave style can be added if Kuro wants.
+  - `check_tracker.py` (8 songs) all the same; every example opens and plays in the page.
+- **The grid follows the music (12 Dec).** Kuro: "64 rows is longer than brower can shwo - it needs to autoscroll as
+  it plays". While playing, the grid scrolls to keep the playing row in the middle. Checked headless: Neon Grid's
+  rows 19, 40, 61, then the next pattern's row 18, each on screen.
+- **Committed and pushed** (Kuro: "commit and sync"): `1d28462`. Kuro: "ok so that rocks - tracker works".
+- **Starfield on the board (12 Dec).** Kuro: "lets get starfield onto the microbit and see how it sounds". The board
+  copy of the player with `songs/starfield.bin` as `song.bin`, flashed with `microbit_flash.py`. The board's report
+  (read after a Ctrl-C, Ctrl-D restart: the first one went by while the port came back after flashing): 50 sounds
+  drawn in 2.3 s, 23,296 bytes used by the song and its sounds, 31,376 free. Plays.
+- **Too quiet (12 Dec).** Kuro: "it's... quiet - it's a tinyh speaker - i think our tuned need to be loud".
+  - Why: each voice swings at most 31 of 127 (`LOUDEST`), so four voices at full volume just fit; most of the time
+    the mix uses well under half the range. And Starfield is soft: its rms 28 against the old Korobeiniki's 44.
+  - Tried `set_volume(255)` (the speaker's volume): Kuro: "it is barely audible": no help. (Called the instant the
+    board started, after a Ctrl-D restart, it locked the board up, not even Ctrl-C answered; called just before
+    `audio.play` it's fine. A tiny test program showed `set_volume` itself works.)
+  - Checked on the board: adding frames (`+=`) and scaling (`*= 2.0`) stop at 0 and 255, never wrap round, as
+    our PC copy assumes. So bigger voices are safe: the loudest peaks just get flattened.
+  - Measured with the page's player, `LOUDEST` 31 / 47 / 63 / 80 / 100: at 63 every song is about twice as loud
+    (rms 23-45 -> 45-82), with 1-3% of samples clipped for the new tunes and ~12% for the band's square-heavy ones.
+  - Starfield with `LOUDEST = 63` (and the volume call) flashed for Kuro to hear. Kuro: "it's playig but;... still
+    quioet".
+  - **A loudness test on the board:** four sounds in turn, a number on the LEDs: (1) our samples at the largest
+    swing (0/255), (2) at swing 31, (3) `music.pitch(440)`, (4) `Sound.HELLO`. Kuro: "all sound about the same
+    volume". So the speaker is already as loud as it gets at our swing of 31: bigger samples don't come out
+    louder. **Decided: the player stays as it is** (`LOUDEST = 31`, no `set_volume`; the louder copies were only
+    test copies). Loudness on this speaker comes from brightness (square waves, octaves 4-6, bright bass), and
+    for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
+- **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
+  to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **Next: play together (13 Dec, planned).** Kuro: "we could borrow from the band idea - radio controlled multiple
+  devices playing - but because each device has 4 tracks just doing it with a friend works with 2 of them, more is
+  just a bonus - plan that pls". Planned in PLAN.md (each board its own 4-track part, board 1 leads by radio as the
+  band's conductor does; a board test first), with questions for Kuro. His answers: "extra boards can choose -
+  either extra tracks or the same to make things louder"; "max 16 tracks, for 4 boards"; "radio group is seleceted
+  in code / web tracker"; "oled - yes each board can have or not have oled so we need to support that". Plan
+  updated: 4 parts of 4 tracks, each board sent its part with its own settings (part, lead/follow, group, OLED).
+  Choosing on the board too (every part on every board: only small songs fit)? Kuro: "tracker only".
+- **LED strips dropped (13 Dec):** Kuro: "So we don't ned to plan for LED strips". Taken off the plan.
+- **The player's garbage left as it is (13 Dec):** the player makes a memoryview slice a voice a frame (~1,000 a
+  second), so MicroPython clears up about once a second (~4 ms, the frame after comes late: most of the ~1%
+  lateness measured). Fixes (slices made once and kept: memory; copying without slicing: AudioFrame.copyfrom wants
+  a whole object) cost more than they'd gain. Kuro: "i'm not noticing it, so the gc is working well enough remove
+  from plan".
+- **Checked by Kuro (13 Dec):** the phone page fits ("phone is fixed"), the QR code fits its box after a fix
+  (the box is at most 900 wide; the code was sized from the window), and the effects: "this is seriously cool for
+  a cheap microcrontroller and a a $5 screen".
+- **OLED: three more effects, one effect at a time; the tracker's header in two rows; the phone page fits (13 Dec).**
+  Kuro: "yes but - let's limit it to one effect at a time on the board - simplifies things".
+  - **One effect a board:** `oled.py` has `EFFECT = "tracker"` (tracker, bars, notes, waves or scope); the logo
+    switching is gone. The beat flash stays an extra on top of any effect. 10 ready-made copies (each effect, with
+    and without the flash), 4.3-6.0 KB. Found and fixed: the full `oled.py` ran every effect's drawing in `step()`
+    (the copies only worked because the others were cut out): each now checks it's the EFFECT.
+  - **Notes:** a heart-monitor sweep: every 30 ms one new column (a dot for each track's note, the song's lowest
+    note at the bottom, highest at the top) and 3 blank columns ahead of it; only those 4 columns are sent (25 bytes,
+    the screen's own "these columns, these pages" window), so it costs almost nothing to send.
+  - **Waves:** 4 windows of 30 columns: the first 30 samples of each track's sound (4 ms), scaled by its volume,
+    joined up as lines. **Scope:** the frame just made for the speaker and the one before (64 samples); it starts
+    where the sound first rises through the middle (a trigger), 32 samples at 4 columns each. Both redraw the 6 blue
+    pages (768 bytes) at most every 40 ms.
+  - **The player** now shares `voice_sound` (each voice's sound) and `now[4]` (the frame just made): one list item
+    a frame. check_tracker: all songs the same sound.
+  - **Memory** (Canon, the page's files; 26.6 KB free with no screen): notes 4.8 KB (+flash 6.0), waves 4.9 (6.1),
+    scope 5.2 (6.3), bars 7.5, tracker 11.6. **On the board, silent, Canon right through** (expected 57.6 s): notes
+    57.6 s, scope 57.8, waves+flash 58.2: no errors (the tracker view was 58.3-58.4).
+  - **The page:** Shows: off / tracker view / level bars / notes / waves / scope. player.js also records each
+    voice's note, loudness (out of 4096: voice_level is exactly that / 4096) and sound every frame, for the pretend
+    screen. `check_oled.py` rewritten: per song (noise swapped for triangle, both sides), what the player shares
+    each frame is the same in player.js; oled.js draws the same pages as oled.py for every effect, each side from
+    its own run of the song; all 10 board copies draw what the full oled.py draws. All same; a deliberately broken
+    waves and scope drawing are caught. Headless page test: each effect draws while playing, the meter counts each.
+  - **The header** (Kuro: "the top menu row wraps on any reasonable size window - let's split it up - move the
+    title/trak info below the gile/help stuff"): Title, By, bpm and speed have their own row; at 1280 wide the top
+    row fits.
+  - **The phone page** (Kuro: "qr share basically works: bit fiddly with the huge qr but to be expected, but the
+    phone page is too wide"): the tracker underneath made the phone's page as wide as the tracker; now it's hidden
+    while the phone page shows (the page is 390 wide on a 390 screen in the emulator).
+- **OLED checked on Kuro's screen (13 Dec):** "the oled stuff works on my hardware - so move onto the other fx".
+- **Share: taking a song home with a QR code (13 Dec).** Kuro: "If a student makes a cool song, they need to be
+  able to save it and take it home". Talked through: Pastebin (Kuro: "13+ is an issue"); the song inside a link
+  (too long to write down: Kuro wants "a url that can be written down or shown in a QR code"); a save button on a
+  public site (Kuro: "an invite to ddos or getting banned for using too much storage"); USB sticks (Kuro: "I'm not
+  plugging any USB storage device that's been in to one into my personal laptop"); school accounts (none: the
+  club only uses the school's rooms and laptops). Chosen: the song inside the link, shown as a QR code; whoever
+  picks the child up scans it, the phone shows the song and sends the link on to the home computer. Kuro: "go for it".
+  - **`tracker/share.js`:** the song's text, each pattern a track at a time without row numbers (a track's cells
+    repeat: deflate finds them; the row numbers alone cost ~40%), squeezed with deflate-raw (the browser's
+    CompressionStream), written in 43 characters (0-9 A-Z $*+-./:, 3 for 2 bytes) that a QR code stores in its
+    alphanumeric mode (5.5 bits each instead of 8). Link: `https://mtg101.github.io/Techno-bit/tracker/#1...` (1 =
+    the packing's version: old links must keep working). Sizes: plain text deflated was 1.4-2.5 KB (QR version
+    ~40, too dense); now 1,150-1,560 characters, QR versions 20-24 (97-113 squares), Canon 1,606 with the address.
+  - **The page:** **Share…** (top) shows the QR code (as big as fits, white border) and Copy link; a song too big
+    for one code says so. Opening a link: on a computer the song opens in the tracker (Undo brings back the one you
+    had; the `#...` is taken out of the address so a reload doesn't open it over your changes); on a phone or tablet
+    (no hover, coarse pointer) a simple page: the title, ▶ Play / ■ Stop, **Send this link to your computer** (the
+    phone's share menu; otherwise the link is copied), and "Open the tracker here anyway". The QR library:
+    qrcode-generator 1.4.4 (Kazuhiko Arase, MIT), `tracker/lib/qrcode.js`, credited in `lib/LICENSES.txt`.
+  - **Checked:** check_tracker now also packs every song into a link and back: all the same (with the every-effect
+    test song). Headless, muted: Canon's QR code from a screenshot read back by a QR reader (zxing-cpp, in a
+    scratch venv) as exactly the link, even shrunk to 35%; a computer opens the link (Canon, the address cleaned,
+    Undo gives back Korobeiniki, a reload keeps it); a link cut short says so and changes nothing; a phone gets the
+    song page, plays, and "open the tracker" works; no errors. Not yet: a real phone scanning a real screen.
+- **OLED, steps 4 and 5: the tracker's OLED option, the pretend screen, the docs (13 Dec).**
+  - **The page:** "OLED screen" under the order list: Shows (off / tracker view / level bars / both) and "Beat
+    flash on track 1-4". A page setting kept in the browser (`technobit-oled`), not in the song. Send, Download
+    .hex and Save player add the chosen `oled.py` from `board_oled.js` (the flash's track set in its
+    `FLASH_TRACK=4` line). The meter counts its file chunks and its memory (measured on the board with Canon, the
+    page's real files: tracker 11.8 KB, +flash 12.2, bars 7.9, +flash 9.1, both 15.7, all 16.6; 27.0 KB free with
+    no screen).
+  - **The meter's memory limits moved** from 33/40 KB to 38/44 KB (fits / might not fit): in the meter's own
+    numbers (sounds + song.bin + 7 KB, + the screen), Carol with every effect is 37.4 KB and played right through;
+    Canon with every effect 41.1 KB started with 10 KB still free; Korobeiniki, Maoz Tzur and Canon with the
+    tracker view (36.0-36.9) played through. With the old limits Korobeiniki + every effect said "too big".
+    (Korobeiniki + every effect is still too big for the files: 102%.)
+  - **The pretend screen** (`tracker/oled.js`): a copy of oled.py's drawing (same letters, pages, bytes), drawn
+    on a canvas, yellow and blue, dimmer with the flash's brightness. While the song plays it follows the board:
+    a new tracker picture each row, bars every 30 ms, the flash fading every 15 ms; clicking it is the logo.
+    Stopped: the title and the pattern at the cursor. `player.js` now also records each voice's bar height every
+    frame (0-48, as oled.py works it out from `voice_note`/`voice_level`): the sound is untouched (check_tracker:
+    all songs the same).
+  - **`single/tools/check_oled.py`** (new), for every song: (1) player.js's heights = the board player's, every
+    frame; (2) oled.js draws the same pages as oled.py at every row of the song, for the bars (the board's heights
+    every 8 frames), the logo switch, and the flash's brightness; (3) each of the six shortened board copies puts
+    the same dots on a pretend SSD1306 as the full oled.py. All same; and a deliberately broken oled.js is caught.
+  - **Page test** (headless, muted): the panel, the meter (files 66% -> 96% with tracker+flash), the hex builds with
+    `oled.py` in it (and refuses when too big), the screen draws while playing, a click switches to the bars, the
+    setting comes back after a reload, no errors.
+  - **Docs:** `single/README.md` "An OLED screen (optional)": the screen, wiring (VCC 3V, GND 0V, SCL pin 19, SDA
+    pin 20), the effects, putting it on from the tracker, how it works, the font's credit. The tracker's README
+    and Help, the front README, CLAUDE.md's layout and checks. Links checked.
+- **OLED, step 3: level bars, the beat flash, the logo; only the chosen effects go on the board (13 Dec).**
+  Kuro: "commit and sync, then do steps 3 then 4 then 5, then i'll check everything".
+  - **Level bars** (`[bars]`): one bar per voice in the blue part, as tall as the voice's volume (when it has a
+    note), falling 3 dots a picture when it's quieter, with a peak dot that falls 1; ~30 pictures a second; only
+    the pages that changed are rebuilt (each bar's 45 possible bytes made once, up front).
+  - **Beat flash** (`[flash]`): a note on track `FLASH_TRACK` (4, the drums) turns the screen's brightness full
+    up, then it fades back to dim (one 3-byte command every 15 ms): costs almost nothing to send.
+  - **The logo** (`[logo]`, only when there are two effects): touch it to switch between the tracker view and
+    the bars.
+  - **Fitting the file space:** with all of it, `oled.py` shortened was 9.3 KB, too much beside a song. Made
+    smaller: the letters only capitals, digits and signs (64, lowercase shown as capitals), the shortener also
+    renames our own `self.` names, and bytes are written densely. Then Kuro chose (asked: everything in, or only
+    the effects picked): "Only chosen effects (Recommended)". `oled.py` has `# [tracker]` ... `# [end]` markers
+    (they nest: `# [tracker flash]` = kept if either is picked); `make_editor_copy.py` cuts out what isn't picked
+    and writes the six ready-made shortened copies to `tracker/board_oled.js` for the page (`--check` checks it).
+    Sizes: tracker 5.4 KB, tracker+flash 5.9, bars 4.5, bars+flash 5.4, tracker+bars 6.7, all 7.1. So a song gets
+    ~5.7 KB with the tracker view alone, ~4.5 KB with everything (none: ~12 KB).
+  - **Memory, the order that works** (Canon failed with MemoryErrors in every earlier order): `import oled`
+    first, while memory is in one piece; the first `play()` generator made before the sounds are drawn; the screen
+    started after the sounds, then a clean-up. Measured with Canon (page's real files; 27.0 KB free with no
+    screen): oled.py loaded + screen started costs tracker 11.8 KB, tracker+flash 12.2, bars 7.9, bars+flash 9.1,
+    tracker+bars 15.7, all 16.6 (the tracker part grows a little with the song).
+  - **Checked:** on the PC (pretend screen, pictures saved): bars rise and fall, the flash goes 255 then fades to
+    32, the logo switches; all six copies draw exactly what the full `oled.py` draws (Canon). On the board, silent,
+    once through, the page's real files: Korobeiniki tracker+flash 58.3 s (expected 57.6), Carol tracker+bars+flash
+    40.4 s (40.5), Maoz Tzur tracker 81.0 s (80.0), Canon tracker+flash 58.4 s: no errors, 18-24 KB free.
+    check_tracker: all songs the same sound; `make_editor_copy.py --check` passes. The board is left with the
+    quiet program.
+- **OLED, step 2: `oled.py`, the yellow strip and the tracker view (13 Dec).** Kuro: "yes, onto step 2"
+  (and PLAN cut down to the OLED work: "we just need to do this oled stuff and we've basically got what we need
+  for now").
+  - **`single/player/oled.py`** (new): `start()` sets up I2C on pins 19/20 and finds the screen (0x3C or 0x3D;
+    none: no screen, the song plays on); `Screen.step()`, called by main.py's loop, does one small thing: draws
+    a new picture when a new row has started and the last one is all sent, or sends one piece (a "go to page p"
+    command, or 32 bytes of a page: the 0x40 trick from the board test). Only changed pages are sent; a fast
+    song skips rows rather than lag. A failed send sets the screen up again; 20 in a row and it's left alone.
+    The yellow strip: the title (page 0), "pos 03/09  pat 03" (page 1, when it changes). The blue: 6 rows, the
+    playing row third and lit (dark letters on a bar), "30 ... ... F#3 C-4". The letters: the breadboard
+    project's glcdfont (Tinkertanker, MIT, credited).
+  - **Slow Python, measured on the board (no song playing):** a plain loop step ~18 us; no
+    `@micropython.native`/`viper` in this build (SyntaxError). The first `draw()` (6 lines, letter by letter)
+    took 47 ms; a row's cells as text 3 ms, a line of text 3.4 ms. With the song, ~90-124 ms a picture, ~5 a
+    second. Now: each letter's 6 columns (and a lit copy) made once; each note's dots (" C-4") made the first
+    time and kept; a row is ~9 pieces joined (`b"".join` wants bytes, not bytearray); a row on screen keeps its
+    page and just moves up a line, so a new row draws only the row coming in and the lit one: 7-10 ms a picture
+    (no song), 575 pictures for Canon's 575 rows.
+  - **Memory:** everything a picture needs is made once and reused (lists, the "go to page" commands, padding,
+    digits), as garbage brings clean-ups (4.4 ms, which the sound can't interrupt) and, as memory breaks up,
+    MemoryErrors (seen: 584, 776 and 1,024 bytes asked for and not found). main.py now imports `oled` first
+    (compiling it needs room), makes the first `play()` generator before the sounds are drawn (it's one ~776-byte
+    block), and starts the screen after the sounds (its lists kept small: row places sized to the pattern, the
+    note pictures two lists of 98). Canon with the screen: 19 KB free. Measured: drawing makes ~1 KB of garbage
+    a picture (79 clean-ups during drawing in Canon); the player makes some too (a memoryview slice a voice a
+    frame), which is why it already cleans up about once a second without a screen.
+  - **Space:** `oled.py` is 15 KB with its comments, 6.2 KB shortened (`shorten()` now takes `also_keep`, for
+    `start` and `step`, and `first_line`). The full player + oled.py + a song doesn't fit the 20 KB; the
+    shortened player (8.9 KB) + shortened oled.py + Canon does.
+  - **Checked:** a PC run of oled.py with a pretend SSD1306 (the real song reader, pictures saved): right. On the
+    board, silent, Canon: 575 pictures, 0 misses, ~1.5% late (870 ms in 58 s). **Listening test** (speaker on,
+    1-2-1-2, 1 = no screen, 2 = the tracker view): Kuro: "no difference I can hear between 1 and 2". The board:
+    late 41, 236, 243, 203 ms: the third run (no screen) as late as the screen runs, so the lateness after the
+    first run is the player's own clean-ups, not the screen. check_tracker: all 13 songs the same sound. The
+    "freeze at start-up" came back twice, each time after a run had broken off (MemoryError) while sending to the
+    screen; flashing again cleared it.
+- **OLED, step 1: the player makes room for a screen (13 Dec).** Kuro: "commit and sync then plan", then "yes go
+  ahead with step 1" (the plan: `oled.py` beside `main.py`, only the effects picked; the tracker view, level bars,
+  beat flash first; a pretend screen in the tracker; a page/board pixel check).
+  - `main.py`: `audio.play(play(), wait=False)`, then `while audio.is_playing():` the main loop calls
+    `screen.step()` (or sleeps 20 ms with no screen). `now` = [order position, pattern, row, rows started],
+    `voice_note` and `voice_level` (play()'s `note` and `scale`, now shared lists, reset in place each start).
+    Before the song: `import oled` and `screen = oled.start(song, now, voice_note, voice_level)`; no `oled.py`,
+    no screen. check_tracker's pretend `audio` gets `is_playing()`.
+  - **Checked:** check_tracker: all 13 songs the same sound, the shortened player too (it keeps `oled`,
+    `start`, `step`: module and attribute names aren't renamed); board_player.js 8,716 bytes (was 8,416).
+    On the board, silent (speaker off), Canon right through: 14,062 frames in 57,456 ms (on time), 69 frames
+    over 2.5 ms (63 before), 1,569 waits over 6.5 ms (1,531): the same as before.
+- **OLED: how much screen fits beside the sound, a board test (13 Dec).** Kuro: "i'd like to add the option to
+  support having an oled display things as a tune plays", effects to pick from ("tracker view seems obvious, then
+  react to volume per track... waveforms even?"); "yes same oled, start with the board test". The test (in the
+  scratchpad, not kept): the real player playing Canon (the heaviest song) with the speaker off, 15 s a run,
+  streaming two test pictures to the screen; "late" = how much longer the frames took than they last (gaps).
+  - **I2C:** about 26 us a byte at 400 kHz (8 bytes 0.34 ms, 64 bytes 1.8 ms, 128 bytes 3.4 ms, the whole 1,024
+    25-26 ms). This MicroPython can't assign to a slice (bytearray or memoryview), so a piece is sent straight
+    from the picture: the byte before it is set to 0x40 ("pixels follow") for the write, then put back.
+  - **Sent from inside the sound generator** (before each frame): 8 bytes a frame kept time, 16 was 72-98 ms
+    late, 32 100, 64 474, 96 broke down (and the screen stopped answering). Bursts (128 every 8 frames, 256
+    every 16) were worse. The speaker asks unevenly, sometimes twice close together: work in the generator
+    delays the second.
+  - **Sent from the main program** while `audio.play(play(), wait=False)` plays (MicroPython runs the generator
+    whenever the speaker asks, between the main program's steps): 16-byte pieces gave the screen 12 KB/s (28 ms
+    late), 32 -> 16 KB/s (41 ms), 64 -> 20 KB/s (62 ms), 128 -> 22.6 KB/s (249 ms); none: 0 and -11 ms. So the
+    plan: the generator only makes sound; the main program draws and sends the screen in pieces of ~32 bytes,
+    ~16 full pictures a second at most, and the effects send only what changed.
+  - Twice the test hung before printing anything after a restart (once after the screen stopped answering);
+    a run straight after was fine. Pins 19/20 can't be driven by hand to free the wires ("Pin 19 in i2c mode").
+    To watch for: the real version mustn't let a missing or stuck screen stop the song.
+  - **Listening test** (speaker on; Canon's start 4 times, 20 s each, LEDs "1" no screen, "2" the screen
+    streaming 32-byte pieces from the main program, B stops): Kuro: "no difference I can hear between 1 and 2".
+    The board agrees: late 13 and 31 ms without the screen, 36 with it (20 s runs): within the runs' own spread.
+  - **The start-up freeze, found:** it happens when the program is stopped (Ctrl-C over USB) while it plays and
+    sends to the screen, and then MicroPython restarts: the board stops answering, even over USB, until it's
+    flashed or reset. Letting the program run from the flash, untouched, is fine. A student pressing B doesn't
+    do this, but our test scripts must not interrupt it (flash, then only listen).
+- **Songs to try Import on: four CityXen mods (13 Dec).** Kuro: "lets find some original 4track mods we can
+  test - ideally a few that we are allowed to include (license) in our repo". The Mod Archive (licence per song)
+  and OpenGameArt refuse automated downloads; CityXen's [github.com/cityxen/mods](https://github.com/cityxen/mods)
+  says "You may use these MODS freely, but please credit CityXen (CXN)". Its four small chiptunes (5-13 KB, 4
+  channels) are in `tracker/mods/` with a README crediting CityXen (their two big ones, 470 and 600 KB, left out).
+  - **What they showed:** the pitch measuring is right on real files: CityXen's samples loop every 42 samples,
+    so in the original a C plays as a G, and the page's shift is -5 (the same for a 40-sample loop with finetune
+    -1: -4). One fix: the artist put a credit in the first sample's name ("deadline/cityxen 2020") on two
+    samples at once, so two instruments got the same name. Now a sample with no name, or a name another one
+    also has, is called after its stand-in ("kick"), and a taken name gets a number ("kick2"); the report says
+    "kick (on C-4)" instead of "kick is kick".
+  - **Checked:** each imports with the guesses (bass, lead, kick, snare, hat), plays right through on the
+    pretend player, and fits: memory 16.7-22.7 KB (33 fits), song.bin 1.3-4.1 KB. check_import.py: the importer
+    works. A listening page for Kuro (renders next to links to CityXen's videos) in the scratchpad.
+  - **A first step in the Import box (13 Dec).** Kuro: "when you press import it jumps right to the file picker,
+    and only after that guides you - be good to have a first guide screen explaining this is a way to import pro
+    and fast tracker mods etc". Import… now opens the box on a step that says what .mod (ProTracker, Amiga) and
+    .xm (FastTracker 2, PC) are, the three steps (channels, instruments, import), with **Choose a .mod or .xm
+    file…** and a menu of CityXen's four songs (fetched from `mods/`: works online or from a local server; a page
+    opened as a file can't fetch, so it says to choose the file instead). A file that isn't a song shows its error
+    on that step. Headless (muted, over a local server): both routes, Back, Import, play, the error, no errors.
+    Also: a name cut to 16 letters no longer ends in "_".
+- **Import, stage 2: a stand-in for each sample (13 Dec).** Kuro: "ok back to importing then", then "yes go
+  ahead" to the plan.
+  - **The Import box has a second step, Instruments:** a row for each instrument the picked channels play:
+    ▶ original (the real sample from the file, at the pitch the song plays it, looping ones going round), ours
+    (a menu of every instrument in the sets, or a plain square), Shift (-24 to +24 semitones), Drum (its notes
+    all become C-4), ▶ ours. Back goes to the channels. The imported instruments keep the samples' names; the
+    report says what each became ("BassDrum is kick (on C-4), slap_bass is bass (-12)").
+  - **The guess (import.js `guess`):** first the name (kick/BD, snare/SD, open hat, hat/HH, crash/cymbal/ride,
+    clap, tom, cowbell, rim, shaker, then bass, piano, strings/pad, organ, flute, guitar, trumpet/brass, bell,
+    chord, lead/synth/saw/square; "bass drum" is a kick, so drums come first). Else the sound: a short one (under
+    half a second) that doesn't loop is a drum: crossing zero over 2,500 times a second is noise (a hat if under
+    0.2 s, else a snare), over 700 a snare, under that a kick; a long noise is a crash; anything else is tuned:
+    a bass if it's under 180 Hz, else a lead.
+  - **The pitch:** the sample is read as the file stores it (MOD: 8-bit; XM: 8- or 16-bit, each value the change
+    from the one before), and played as the tracker would: ProTracker's C-2 (our C-4) at 8,287 samples a second,
+    XM's C-4 at 8,363 moved by the sample's relative note and finetune (MOD finetune too, now read). The cycle
+    length is found the "YIN" way (how unlike itself the sound is that many samples on) on the loop, or the
+    middle of a long sample; Shift = the semitones between that pitch and the note's.
+  - **toSong(module, picked, choices)** uses the choices (a note without an instrument number goes with the
+    channel's last instrument). Without choices it's stage 1 as before (the band files still the same).
+  - **Checked:** check_import.py's fourth check: a .mod with 7 samples made with known sounds (square waves 32, 64
+    and 128 samples a cycle, noise, a 60 Hz thump, and names "Snare 2", "BassDrum", "slap bass") and an .xm with
+    a 16-bit sample (a square 50 samples a cycle): every guess as written (lead 0, bass -24, hat, kick, snare,
+    kick, bass -12; bass -8 at 167.3 Hz), and the notes imported with them (drums on C-4, the others moved).
+    Headless (muted): the band's manic_miner.xm, the test files and these two go through both steps; every ▶
+    works; each imported song plays; Undo; no errors.
+  - Docs: the page's Help, tracker/README.md.
+- **Where the micro:bit's space goes; patterns kept packed (13 Dec).** Kuro: "there's so little space for the
+  tunes on the miucrobits - remind me where all our storage is going?", then "ok ram we're not ok on now i reread
+  your message - now i'm frustrated by both", "yes do both, packed patterns first".
+  - **Files (flash):** 512 KB, but MicroPython v2.1.2 itself is 416 KB (the language, music, speech, radio,
+    audio) and its file area is fixed at 20 KB when it's built (microbit-fs says 20,480). The player takes 13.4
+    KB of it, so a song.bin gets about 6.5 KB. Building our own MicroPython for more isn't worth it.
+  - **Memory (RAM):** about 54 KB free once the player is loaded. Before: Canon used 32 KB (sounds 14 KB,
+    patterns unpacked at 20 bytes a row 9 KB, Python's own overheads the rest).
+  - **The change:** `player/main.py` keeps song.bin as it is (`song_data`); a pattern is now [rows, where its
+    cells start]. `read_row` unpacks one row (4 cells) into five 4-byte arrays just before it plays; a D effect
+    starting a pattern partway steps over the rows before. `draw_sounds` walks the order list with read_row too.
+    The sound is unchanged: check_tracker, all 13 songs the same, sample for sample.
+  - **On the board** (quiet copies), memory used, before -> now: Canon 32,192 -> 26,144; Korobeiniki 29,504 ->
+    24,384; Jingle Bells 31,536 -> 25,056; Deck the Halls 30,992 -> 25,232; Maoz Tzur 33,312 -> 25,904; the rest
+    18-22 KB now. Played Canon right through with the speaker off: frames over 2.5 ms 63 (the old player, the
+    same test: 82), long waits about the same (1,531 / 1,475): unpacking a row each row costs no time to notice.
+  - **The page's meter** now counts sounds + song.bin + 7 KB (Python's overheads, measured: 6-8.3 KB across the
+    11 songs), so it shows about what the board really uses. Fits up to 33 KB (has played), "might not fit" to
+    40 KB.
+  - **`.mpy` tried, and it's out:** mpy-cross 1.18 made `hello.mpy` (51 bytes); on the board it's in the file
+    list, but `import hello` says "no module named 'hello'", and `sys.implementation` has no `mpy` entry: this
+    MicroPython was built without loading `.mpy` files.
+  - **Shortening names instead** (python-minifier 3.4, measured on main.py): 12.9 KB now (no comments, tabs);
+    10.6 KB without renaming; 8.7 KB renaming local names; 6.9 KB renaming all. Asked Kuro which copies.
+  - Kuro: "explain the sends and put thing - also if we do the short names, I assume we can have that generated
+    locally for us if we need to map line numbers?"; told: keeping every line in place needs no map at all (a
+    little less saved than squashing lines together). Kuro: "yep option a works - gives creatives more freadom
+    but still allows devs to work with it": shorten only the tracker's copy (Send, .hex, Save player), lines kept.
+  - `make_editor_copy.py`'s `shorten()`: our own names get one or two letters (the most used the shortest);
+    Python's words and built-ins, module names (audio, display...), anything after a dot, names given by name
+    in a call (wait=True) and LOOPS stay. Spaces it doesn't need come out; a line inside brackets loses its
+    indent. Checked when made: the same tokens in the same order apart from the names, the same number of lines.
+    tracker/board_player.js: 8,416 bytes (was 12,906). The python.microbit.org copy stays readable.
+  - check_tracker.py plays every song with the shortened copy too: all 13 the same, sample for sample.
+  - On the board: the shortened player loads Maoz Tzur with 27,968 bytes free (the readable one 27,456: short
+    names save memory too) and Canon with 27,728; it played Maoz Tzur right through (speaker off), timings like
+    the readable player's. The page's .hex holds it (main.py 8,576 bytes in the file system); with Korobeiniki
+    on, 7,296 bytes are still free: songs get about 11.8 KB, was about 7.3.
+  - Docs: single/README.md, tracker/README.md (to read or change the player, use single/player/), Save
+    player's hover text, CLAUDE.md's layout.
+- **"▶ Show me": a quick guide (13 Dec).** Kuro: "what would be really good is a little animated 'how to make
+  a track' guide that shows making a new song, adding a basic drum beat and tune to a track, with what keys are
+  pressed, as a quick intro guide". Chosen: a guide that drives the real page (so it can't go out of date), not a
+  video; a GIF for the CCC handout can be recorded from it later. Kuro: "sounds good do it".
+  - `tracker/tour.js`: first 15 steps (`STEPS`, each what it says and what it does), about 80 s. A new song, 32 rows;
+    Track 4: kicks (Step 8, Z x4), snares between; Track 3: hats (Step 4, Z x8); listen; Track 1: the lead,
+    E W Q W E E E (one note a beat: "Mary Had a Little Lamb"'s start, traditional) and 1 for a stop; listen.
+    Each key shows big in the panel (with a press flash); clicked things glow orange. It presses real key events
+    on the grid and clicks the real list, boxes and cells, so the page does exactly what it does for a person.
+  - Pause/Carry on (Space), Next (cuts the current wait short), Stop (Esc). Your keys and clicks are held off
+    while it runs (a see-through cover; trusted key presses stopped). Your song is kept aside: the page doesn't
+    save the guide's song over it while it runs (`window.tourBusy` in scheduleSave). At the end: **Keep this
+    song** (one Undo still brings yours back) or **Back to my song**; Stop goes back to yours.
+  - Tested headless, muted: the whole guide runs (83 s), makes the song as planned (32 rows: kicks 0/8/16/24,
+    snares 4/12/20/28, hats every 4 from row 2, E5 D5 C5 D5 E5 E5 E5 and === on 28); Keep then Undo gives back
+    Korobeiniki; Stop after 6 s gives back Korobeiniki, and the browser still keeps Korobeiniki; no errors.
+  - Help, tracker/README.md and CLAUDE.md's layout mention it.
+  - Kuro: "brilliant - let's add adding another pattern so we can show how the order list works too". Five more
+    steps (20 in all, about 2 minutes): **Copy pattern** (pattern 01, the same drums), a new tune on it
+    (W W W, 1, E T T: D D D, stop, E G G, the lamb's next bit), the order list lit up and explained, position 00
+    then **Repeat** (order 00 00 01), and **▶ Song** with the grid following it. Tested headless, muted: runs to
+    the end (121 s); order 0 0 1; pattern 01's tune D5 D5 D5 === E5 G5 G5 ===, its drums the same as 00's;
+    Keep/Undo and Stop still give back your song; no errors.
+- **▶ for the song's instruments (13 Dec).** Kuro: "instruments: there needs to be a way to preview/play
+  instruments in the tune (like there is for the sets of instruments)". Each instrument in the list now has a ▶,
+  as in the sets, that plays it on the note the song uses it for most (C-4 if none yet), without picking it.
+  Help and tracker/README.md say so. Tested headless (muted): every instrument has its ▶ and note (Korobeiniki:
+  lead C-5, arpchord A-4, octbass A-2, drums C-4); it plays; no errors.
+- **Winter songs (13 Dec).** Kuro: "I think I'll use this tracker and player as part of the week 6 2026
+  course. Scratch for making winter scenes, plus microbits for winter songs. So let's add a few winter songs to
+  our examples".
+  - Out of copyright, the tunes only, arranged by us: **Jingle Bells** (Pierpont, 1857; C major, bpm 160: verse
+    and chorus, sleigh bells as short noise on the drum track, a bell lead in the chorus), **Deck the Halls**
+    (traditional Welsh; bpm 140: a saw lead, then a harmony a third below), **We Wish You a Merry Christmas**
+    (traditional English; a waltz, 48-row patterns of 4 bars of 12, oom-pah-pah bass), **Carol of the Bells**
+    (Leontovych's *Shchedryk*, 1914, Leontovych died 1921; G minor, 3/4, 48-row patterns: the bell figure over a
+    falling bass G F Eb D, building up, a breakdown an octave up, a drop with arpeggio chords). Only the 1914
+    tune: Wilhousky's English words and arrangement (1936) are still in copyright and not used.
+  - Written with a one-off composing script (not kept: the songs are the master copies). Melodies checked bar by
+    bar for length.
+  - On the board (quiet test copies): free memory after loading Jingle Bells 22,496, Deck the Halls 23,040, We
+    Wish You 28,320, Carol of the Bells 28,112 bytes. check_tracker: all the same.
+  - Docs: single/README.md, tracker/README.md, CLAUDE.md's layout.
+  - Kuro: "good but all xmas/xian - can we find a hannakah song and maybe something else not xian/xmas?". Two
+    more, notes read by a small parser straight from the LilyPond scores in Wikipedia's articles (not from
+    memory): **Maoz Tzur** (the traditional version; an old German folk tune; C major, bpm 132, 20 bars: a bell
+    over arpeggio chords, then with a harmony a third below on the same bell, quieter) and **The Skaters' Waltz**
+    (Waldteufel, 1882, Waltz 1's 16 bars; A major, 3/4, bpm 180, 48-row patterns: the lower line of the score as
+    the tune, its upper notes in bars 12-15 as a harmony; second time a bell an octave up doubled by the lead).
+    Hanukkah, O Hanukkah has no score there (and I Have a Little Dreidel, 1927, is still in copyright).
+  - Maoz Tzur first ran out of memory on the board (9 instruments: a lead, a bell and a harmony each needing
+    their own sounds). Now the bell plays both the tune and the harmony: memory used 33,312, free 20,720 bytes
+    (Canon, the fullest before, 32,192 / 21,856). Played right through on the board with its speaker off
+    (`speaker.off()`, 95 s): no errors. Skaters' Waltz: used 28,752, free 25,280.
+    The page's meter estimates Maoz Tzur at 24.4 KB, over its 24 KB "fits" line: since it plays, the line
+    is now 25 KB (`FITS` in tracker.js).
+- **The board's buttons: A pauses, B stops or starts again (13 Dec).** Kuro, about a song sent from the tracker:
+  "it stops when you press b but it also needs a way to start it again - hmm actually want pause too. OK A is
+  play / pause, B when paused starts song from beginning."
+  - In `player/main.py`: **A** while playing pauses (the pause sign, two bars; the speaker plays a silent frame
+    over and over, so the song's state waits); **A** again carries on from the same place. **B** while paused
+    starts again from the beginning. **B** while playing still stops (so B always makes it go quiet), and after a
+    stop **A** or **B** plays it from the beginning. Buttons are read once a row while playing, every frame while
+    paused. The timing stats start again after a pause (it isn't a late frame) and for each play.
+    Stopped shows a square (`Image.SQUARE`), not the pause sign: Kuro, "pressing B shows the pause sign, but
+    really it's stopped ... shold show the auqre stopped box instead".
+  - The program no longer ends after a stop: it waits for a button. So `check_tracker.py`'s pretend micro:bit
+    now has button A and Image(picture), and ends its run when the player first waits (its `time.sleep_ms`).
+    The sound is unchanged: every song the same, sample for sample.
+  - The player is 12,457 bytes on the board; the fullest example (Korobeiniki) takes 84% of the 20 KB of files.
+  - **Canon ran out of memory** on Kuro's board ("line 240": `MemoryError ... allocating 1056 bytes` in
+    `draw_noise`), with about 22 KB free. Measured with quiet test copies: the button code costs only ~550 bytes;
+    the trouble was the free memory left in small gaps, with no single 1 KB piece for a noise. Fix:
+    `draw_sounds` draws the noises (the biggest pieces) first, then the rest. Same sounds in the same order for
+    the random numbers, so the sound is unchanged (check_tracker: every song the same). On the board, all five
+    songs load: free after loading Canon 21,856, Korobeiniki 24,544, Neon Grid 26,976, Pixel Quest 30,864,
+    Starfield 30,768 bytes.
+  - The button texts changed to match: single/README.md, tracker/README.md, the page's Help and its messages
+    after sending or saving a .hex. (CCC's Week 6 still says "B stops it": still true.)
+- **Import .mod and .xm, stage 1: the music (13 Dec).** Kuro: "i think we need two stages - first we import the
+  mod/xm file's tracks and patterns and sequences: then we sort out samples wave forms", then "yes start stage 1".
+  - `tracker/import.js` reads ProTracker `.mod` (4, 6, 8... channels by its signature; 31 samples; notes from
+    periods: ProTracker's C-2, period 428, plays a sample as fast as XM's C-4, so C-2 becomes C-4) and FastTracker
+    `.xm` (version 0104, packed and unpacked cells, instruments with several samples picked by note). Old 15-sample
+    mods and old .xm versions are refused with a message.
+  - **Import…** shows what's in the file and ticks the 4 busiest channels (notes in the patterns the order list
+    plays); at most 4 can be ticked. Then the song comes in (Undo brings back the old one) and a report lists
+    what was left out.
+  - **Volumes, as the original plays them:** our player starts every new note at 64 unless its cell says, but in
+    a .mod/.xm a note with its instrument starts at the sample's own volume, an instrument alone sets it, and a
+    note alone keeps the channel's volume. So those volumes are written into the cells (a note alone gets the
+    last volume set on its channel in that pattern, unless a slide has made it unknown).
+  - **Effects:** kept 0xy, Axy, Bxx, Cxx (up to 40), Dxx, ECx, EDx, Fxx (not F00: ProTracker's stop); 1xx 2xx 3xx
+    kept for when the board plays slides; 5xy and 6xy keep their volume slide; the volume column's set volume and
+    slides (as Axy, when the cell has no effect). The rest are left out and counted in the report. Key off is ===.
+  - Instruments: each one the picked channels use, as a plain square wave named after it (one word); numbers kept
+    if they fit in 01-99. Notes outside C-0 to B-7 moved an octave in. The header's Title and By boxes are a
+    little narrower so the new button fits on one line at 1400 px.
+  - **Checked:** `single/tools/check_import.py`: the band's six .xm files, channels 1-4, give exactly what
+    `band_to_song.py` makes (13,312 cells; with the band's start-each-pattern-fresh rule applied to both); a test
+    .mod (6 channels) and a test .xm (5 channels) made by the tool, every cell's result written out by hand (one
+    of my expectations was wrong: a note alone kept a volume set four rows before, which is right). On the page
+    (headless, muted): the box, the 4-at-most limit, importing the band's Manic Miner and both test files, the
+    report, playing, Undo, a file that isn't a mod; the earlier page tests still pass.
+- **Tracker polish and help (13 Dec).** Kuro: "seems like polish & help are pretty easy - i nearly included import
+  too but there's the instrument mapping... - so 1 and 2 pls".
+  - **Solo** (S) next to mute (M) on each track; with any track on solo only those play. Both now work while
+    playing: the page makes the sound again with the new mix and carries on from the same sample (it works out the
+    moment to switch after making the sound, which takes ~20 ms; a first try worked it out before, and the
+    music would have jumped back: the test caught it). A silent track's name is crossed out.
+  - **Select a block:** Shift+arrows (or Page Up/Down, Home, End), dragging with the mouse, or Shift+click; Esc
+    drops it, so does moving without Shift. **Ctrl+C / Ctrl+X / Ctrl+V** copy, cut and paste a block (with nothing
+    selected, Ctrl+C copies the cursor's whole track, as before); **Delete** clears it.
+  - **Transpose:** Ctrl+↑/↓ a semitone, Ctrl+Shift+↑/↓ an octave, on the block or the note at the cursor (heard
+    when it's one note). Refused, with the count, if any note would go past C-0 or B-7. `===` is left alone.
+  - The drawn-wave editor was already there (wave "drawn": draw on the canvas, choose 2-32 points).
+  - **Help:** a **? Help** button opens a guide: what a tracker is, rows and time, tracks, a cell, notes, patterns
+    and the order list, instruments, effects, select/copy/transpose, examples, the micro:bit. Buttons to hear
+    notes (C-3, C-4, C#4, C-5, a scale), 4 tracks together, and each effect that has a sound (arpeggio, volume
+    slide, volume, cut, delay, speed: little songs of their own, played by the page's player); the effects table
+    under Keys and effects has the same ▶ buttons. Hover help added where it was missing (title, by, rows, wave,
+    sets, the tracks). The example library was already done (the Examples menu).
+  - Checked (headless, muted): selecting, copy and paste (cell for cell), transpose up and back and undo, the
+    out-of-range refusal, cut and delete with undo, dragging, solo while playing (same point, within 0.1 ms),
+    Help with all 12 hear-it buttons; the earlier page test still passes; no errors in the page.
+- **No amps or speakers (13 Dec).** Kuro: "no we are not doing amps and speakers". The hardware step (a powered
+  speaker or amplifier on pin 0) is off the plan; the built-in speaker is what we have.
+- **A clip-on speaker after all (13 Dec).** Kuro: "the tunes feel quiet on the microbits, compared to when
+  they're just playing a single note in band mode". Why: in the band one note gets the speaker's whole swing (and
+  a band has 4-8 speakers); here four voices share it, so each gets a quarter (`LOUDEST = 31`), and the speaker
+  is already at its limit (the 12 Dec loudness test). Kuro: "ok sounds like i need a speaker", then "i have a BT
+  speaker with aux 3.5mm jack in it - how do i clip this up and test it? And let's diagram this and include in
+  our docs". No code change: `audio.play` sends the sound to pin 0 as well as the built-in speaker
+  (MicroPython's default). The wiring: an aux cable, its plug's tip to pin 0 and its sleeve to GND (ring unused).
+  New: `single/docs/speaker_wiring.svg` (checked by turning it into a PNG in headless Chrome) and the section
+  "A louder speaker" in `single/README.md` (steps, volume down first, what to check if it's silent or buzzes).
+  Tried with Kuro's Bluetooth speaker (13 Dec). Kuro: "it works - sound quality isn't great, bit hissy - but to
+  be fair so it the song in the tracker - and its louder which is the important thing". The hiss is in the sound
+  itself (8-bit samples at 7,812 a second, as the tracker copies exactly), not the wiring; a bigger speaker just
+  lets you hear it.
+- **The page puts the song on a micro:bit (12 Dec).** Kuro: "now we need a direct web download to microbit with
+  the tune - for the creatives who just want to make music", then "hey the makecode website just pairs then
+  downloads... can't we do that?" and "plus we need a download hex". So two buttons, at the right of the play row
+  next to the meter:
+  - **Send to micro:bit:** WebUSB (Chrome and Edge), as MakeCode and python.microbit.org do: the first press
+    shows the browser's box to pick the board; after that each press sends straight on. Partial flashing: only
+    the flash pages that changed are sent. A V1 is refused (the player needs the V2's speaker).
+  - **Download .hex:** the same hex as a file, for any browser: copy it onto the MICROBIT drive.
+  - The hex: MicroPython v2.1.2 for V2 (the one `C:\bin\microbit_flash.py` uses) with `main.py` (the player
+    without comments, `board_player.js`) and `song.bin` in its file system. Built by **microbit-fs**; sent by
+    **microbit-connection** (the micro:bit Educational Foundation's libraries, MIT, which python.microbit.org
+    uses), bundled with esbuild into `tracker/lib/microbit_lib.js` (72 KB, one global `MicrobitLib`; still no
+    modules, so the page works from disk). MicroPython's hex is `tracker/lib/micropython_hex.js` (1.2 MB), loaded
+    only on the first send or download. Licences in `tracker/lib/LICENSES.txt`; rebuild steps in tracker/README.md.
+  - Checked: the hex the page builds (headless Chrome, Korobeiniki) sets the same 467,236 bytes of flash as
+    `microbit_flash.py main.py song.bin` makes on the PC, 0 different (compared by memory, not text: MicroPython's
+    own hex uses old-style type 02 address lines, which microbit-fs rewrites as type 04). WebUSB is there on the
+    page from disk too (Chrome counts file:// as secure).
+  - **On a board (13 Dec):** Kuro tried the buttons on the live page: "that works!"
+  - The CCC course (Blocks to Python, Week 6, its students page and helper guide) now links the live tracker.
+- **Page tests muted (12 Dec).** Kuro: "why does every thing i ask you make some loud sound on my pc?" Headless
+  Chrome still plays out loud: every page test was playing the examples through his speakers. All test scripts
+  now start Chrome with `--mute-audio`; CLAUDE.md says so.
+- **The page opens with Korobeiniki (12 Dec).** Kuro: "page should default to koreobeki example bing loaded". On a
+  first visit (nothing kept in the browser) `load()` in `tracker.js` opens the Korobeiniki example instead of an
+  empty song; a song kept from an earlier visit still comes back, and **New** still starts empty. Headless Chrome
+  with a fresh profile: Korobeiniki loaded (song.bin 4,503 bytes), the rest of the page test passed, no errors.
+  Then Kuro: "https://mtg101.github.io/Techno-bit/tracker/ is empty tune": his browser had kept the empty song from
+  his first visit, and a kept song came back first. Now a kept song comes back only if something is written in it
+  (`hasCells`); an empty one gives way to Korobeiniki. Tested headless: fresh, Korobeiniki; empty song kept,
+  Korobeiniki; a song with one note kept, that song.
+- **The tracker on GitHub Pages (12 Dec).** Kuro: "yes put it on github pages". Pages switched on for the repo,
+  served from `main`, `/`, with an empty `.nojekyll` so GitHub serves the files as they are (no Jekyll build: our
+  docs could trip it, and the page needs none). The tracker: https://mtg101.github.io/Techno-bit/tracker/ (the site's root has no page
+  of its own). Built in about 30 s; the page and `examples.js` answer 200; headless Chrome on the live page opened
+  Korobeiniki from `?example=0`, played it and followed it. Every push to `main` updates it.
+- **The examples: all 64-row old-school tracks (12 Dec).** Kuro: "example: demo frere jaque - don't need that - and
+  let's remake the canon and koriotetris into proper 64 row veersions".
+  - Frère Jacques and the band's 32-row Korobeiniki and Canon moved to `_to_delete/single_songs/`.
+  - **Korobeiniki** (A minor, bpm 150, 58 s): the tune's notes from the band's track 1 (a band row, an eighth, is
+    2 rows here), arranged: an intro of arpeggio stabs (cut with `EC1`), the A tune (Am Am E Am, Dm C E Am), the A
+    tune again an octave up with an octave flutter (`0C0`), the slow B tune with fades (`A01`), round again. Lead
+    (square 50), arpeggio chords (square 25, duty envelope), octave bass, drums on one channel, snare fills.
+  - **Canon** (D major, bpm 150, 58 s): Pachelbel's ground (a chord every half bar) with arpeggio chords and an
+    octave bass; the variations from the band's track 1 played as a real canon: each new one on track 1 while the
+    last moves to track 2 (V1, V2 over V1, V3 over V2, V4 over V3, V3 up an octave over V4), a breakdown.
+  - Both mostly square waves, so loud: rms 40 and 43 at `LOUDEST` 31. Memory 21.1 and 22.7 KB (fit).
+  - Examples menu: Korobeiniki first; no "Demo" label. `check_tracker.py` same bytes and samples on all;
+    each example opens and plays in the page.
 - **Committed and pushed** (Kuro: "just commit and sync for now"): Techno:bit `50c1083`, breadboard
   `6b18c79`. Both repos' GitHub security protections checked: all the free ones on.
 - **Extras for the single version: visual effects** (Kuro: "if it's hooked up to OLED or LED strips, we can use

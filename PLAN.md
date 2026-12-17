@@ -1,179 +1,61 @@
 # Techno:bit: the plan
 
-What's next, in order. When a step is done, tick it here and note it in `NOTES.md`, which is the history of what
-we decided and why; this file only looks forward.
+What's still to do, in order: only plans, nothing finished. When a step is done, take it off here and note it in
+`NOTES.md`, which is the history of what we did, decided and why.
 
-Last updated: 10 December 2026.
+Last updated: 13 December 2026.
 
 ---
 
 ## The focus now: one micro:bit plays a whole tune
 
-Kuro (10 Dec): "This new idea is not for Makecode. Makdecode blocks/pythong/etc isn't going to work for mixing
-multiple sounds." and "We're going to park the band version for now. The new focus is this single microbit
-version."
+### Next
 
-**The idea:** one micro:bit V2 plays a full 4-channel tune on its own. A **MicroPython** program mixes the voices
-in software and plays them through the built-in speaker. Later, students write songs in a tracker web page
-(HTML, JavaScript, Web Audio) on GitHub Pages. It started as a plan drafted with another Claude (9 Dec); the parts
-below are that plan, corrected against this project.
+1. [ ] **Play together: a song for 2 or more boards, kept in step by radio.** Kuro (13 Dec): "we could borrow
+   from the band idea - radio controlled multiple devices playing - but because each device has 4 tracks just
+   doing it with a friend works with 2 of them, more is just a bonus".
 
-**What's different from the band:**
-- MicroPython, not MakeCode, so the **Blocks rules don't apply** to this player. Students read it as Python text
-  (e.g. in the editor at python.microbit.org).
-- The sound is **mixed by us**: each voice's note for a step is drawn as a list of sound samples (an `AudioFrame`),
-  the voices' frames are added together, scaled down so they don't clip, and played. About 7,800 samples a
-  second, 8-bit, mono.
-- **No recorded samples:** every sound is made by maths: square (with duty cycle), triangle, saw, noise, and
-  hand-drawn single-cycle waves of about 32 points.
+   **The idea:** a song can have up to **16 tracks, in 4 parts of 4** (part 1 = tracks 1-4, part 2 = 5-8, ...),
+   for up to 4 boards. As in the band, **part 1 is the whole tune** and the rest are extras: one board plays the
+   song as it does now, two make it fuller, more is a bonus. **Each extra board chooses:** an extra part (fuller),
+   or a part another board plays too (louder). One board leads: its A and B work as now, and it tells the others
+   by radio where it is; the others follow and only play.
 
-**Corrections to the drafted plan** (checked against the repo, 10 Dec):
-- The band's rows are **eighth notes** (200 ms at 150 BPM), not 16ths. The draft's "64 rows of 16th notes" lasts
-  exactly as long as our 32-row pattern (6.4 s), so its numbers still hold: a step is 100 ms, about 780 samples.
-- Patterns were never cut from 64 rows to 32: they've been 32 rows since the first template. (The "64" in the
-  notes is the order list's 64 slots.)
-- The band boards run MakeCode, not MicroPython, so the MicroPython version, the free memory and `AudioFrame` all
-  have to be found out from a new MicroPython test program.
+   **Kuro's answers (13 Dec):** "extra boards can choose - either extra tracks or the same to make things louder";
+   "max 16 tracks, for 4 boards"; "radio group is seleceted in code / web tracker"; "oled - yes each board can
+   have or not have oled so we need to support that".
 
-**The tight spot is memory (RAM), more than speed.** The board has 128 KB of RAM but MicroPython's share (the heap)
-is smaller. A whole pattern mixed in advance would be about 50 KB, so instead: mix one step at a time, and draw
-each note's samples once and keep them (about 0.8 KB per note per voice).
+   **How it might work** (each step to try before the next):
+   - **Each board gets an ordinary 4-track song.bin: the part it plays,** plus two settings: lead or follow, and
+     the radio group. The tracker makes the part (the same order list, speed and jumps for every part), so the
+     player hardly changes, and a board's memory and files only hold its part. (A whole 16-track song wouldn't
+     fit a board's files: about 4 times a 4-track one's, beside a song's ~12 KB.)
+   - **Choosing:** in the tracker, before Send / Download .hex: which part (1-4), lead or follow, the radio group,
+     and the OLED (on or off, which effect) as now: so every board can be different. Two boards on the same part
+     play the same tracks: louder.
+   - **The radio group:** a setting at the top of `main.py` for local builds, and in the tracker (kept with the
+     page's settings). Boards only hear their own group, so two groups of friends in one room don't clash.
+   - **Keeping in step:** the leader sends a message at each pattern (its place in the order list), as the band's
+     conductor does; a follower that's off jumps to it, and one that joins late starts there. Between messages
+     each board keeps time with its own clock (frames counted). To measure: how far two boards drift in a pattern,
+     and how late a message arrives. The leader's B (stop) stops everyone.
+   - **The tracker:** up to 16 tracks: a part's 4 tracks on screen at a time (a "Part 1 2 3 4" switch above the
+     grid), ▶ plays every part together (mute and solo per track as now); the meter counts the part being sent
+     (or the biggest).
+   - **Examples:** the band's tunes already have 8 tracks (tracks 1-4 the tune, 5-8 the extras), so
+     `tools/band_to_song.py` can make 2-part songs of all six.
 
-### Phase 1: the player test (do this first: it decides how far the rest can go)
+   **Steps:**
+   - [ ] Board test (two boards): radio on beside the sound (memory, timing: does receiving upset the frames?),
+     how late a message arrives, how far two boards drift apart in a pattern; with an OLED on one. Then a
+     listening test: two boards playing in step.
+   - [ ] The song format: up to 16 tracks (version 3), each part compiled to its own song.bin
+     (`compile_song.py`, `song.js` the same).
+   - [ ] The player: radio (group set at the top), lead or follow, jump to the leader's place; still plays alone
+     exactly as now.
+   - [ ] The tracker: 16 tracks in 4 parts, playing them all, the send settings (part, lead/follow, group, OLED).
+   - [ ] The OLED with parts: each board's screen shows its own part (its 4 tracks).
+   - [ ] Examples (the band's six tunes as 2-part songs), docs.
 
-- [ ] **One small MicroPython test file** that prints, on a real board (written 10 Dec as
-      `single/test_1_board.py`; waiting for Kuro's run on a board):
-  - the MicroPython version;
-  - whether `AudioFrame`s can be added (`+`) and scaled (`*`). (The source says yes, in every version, though
-    it isn't documented; but a frame is always 32 samples, so we mix about 25 frames per step. Without it,
-    mixing falls back to slow Python loops and maybe only 2-3 voices);
-  - the free memory (`gc.mem_free()`) after the notes are drawn;
-  - per step: how long drawing and mixing took, and whether there was a gap between steps.
-- [ ] 2 voices (bass and a square lead) from a pattern written into the program; then 4.
-- [x] **Which MicroPython to use: v2.1.2**, the newest release (Oct 2023). Done 10 Dec: `C:\bin\uflash.bat`
-      runs our own `C:\bin\microbit_flash.py`, which flashes with v2.1.2 (uflash itself only puts a 2021 beta
-      on); a board flashed from VS Code says `release='2.1.2'`.
-- [ ] Feed `audio.play` from a generator (a function that hands over one step's frame at a time) so steps follow
-      on without a gap or click.
-- [ ] Carry the remainder: samples per step are rarely a whole number, so carry the leftover from step to step so
-      the tempo doesn't drift.
-- [ ] **Pass:** 64 sixteenth-note rows at 150 BPM, 4 voices, no gaps on a real board, memory to spare.
-
-### Later phases (only once phase 1 passes)
-
-2. **Song format:** one versioned file (BPM, order list, patterns, instruments, a message). Decide: a new file,
-   or keep `.xm` (already versioned, opens in OpenMPT, and `band/tools/xm.py` reads and writes it).
-3. **Tracker web page (GitHub Pages):** a grid of 4 channels x 64 rows, tracker keyboard, order list, BPM; a
-   preview that sounds like the board (a JavaScript copy of the player: same sample rate, bit depth and mixing);
-   download the song and the program; a meter that warns when a song won't fit in memory.
-4. **Instruments:** preset shapes, then a drawn-wave editor; envelopes (volume, pitch, arpeggio, duty cycle).
-   **Presets** (Kuro, 11 Dec), so a song can start without designing sounds:
-   - drum kits: a basic kick, snare, hats, crash, etc. set or two, made from noise and pitch drops;
-   - melody instruments named after real ones (trumpet, piano, guitar, etc.) "even if they're not very like
-     it": each one a waveform plus envelopes that hints at it (a piano's fast fade, a trumpet's swell).
-   - Both lists are only examples: there'll be many more drums and instruments than these.
-5. **Effects:** the cheap ones first (arpeggio, set volume, volume slide, pitch slide, note cut/delay, jump,
-   break, tempo). Effects that change smoothly from row to row (vibrato, slide to note) may be too slow.
-6. **Polish:** build a ready-to-flash `.hex` in the browser; send it to the board over WebSerial; mute/solo,
-   copy/paste, transpose.
-7. **Help** (Kuro, 11 Dec), for students who've never seen a tracker:
-   - trackers explained: rows, channels, patterns, the order list, how time runs down the page;
-   - hover help on every button and field;
-   - the notes and the effects explained (what `C-4` means, what each effect code does), ideally with a
-     little "hear it" button;
-   - a library of example tunes to open, play and take apart. **Copyright, as for the band:** only
-     out-of-copyright melodies (composer dead 70+ years, or traditional), arranged by us, and/or new tunes
-     made with AI. Credit sources.
-8. **Import `.mod` and `.xm` files** (Kuro, 11 Dec): open a ProTracker `.mod` or FastTracker `.xm`.
-   - The notes and patterns mostly carry over; effects only where ours match (the rest dropped, with a list
-     of what was dropped).
-   - Their instruments are recorded samples, and the board has none. So the page plays each sample, and the
-     student picks one of our waveform instruments (or a preset) to stand in for it.
-   - Channels: mods often have more than 4; the student picks which 4 to keep (or the page suggests the
-     busiest).
-   - `band/tools/xm.py` already reads `.xm` files in Python: a guide for the JavaScript version.
-   - Copyright: importing someone's mod to play with is fine for practice, but the example library (7) and
-     anything shared stays out-of-copyright or our own.
-
-### Possible extras: visual effects on an OLED or LED strips
-
-Kuro (10 Dec): "possible extras for the single version: if it's hooked up to OLED or LED strips, we can use
-those for fx". The breadboard project (`C:\Code\microbit\first_microbit_breadboard`) already has both working in
-MicroPython (`micropython/strips.py`, `micropython/oled.py`), so there's code to start from.
-
-**Ideas:**
-- **LED strips:** a flash on each kick or snare, a colour per voice, a level meter from the mix, notes falling
-  like a tracker (the band's NeoPixel ideas under "Parked" below fit here too).
-- **OLED screen:** the tracker rows scrolling past, the song's name and pattern number, a little oscilloscope
-  of the sound wave, the message from the song file.
-
-**Things to find out first (only once the sound works: the sound comes first):**
-- [ ] **Does it upset the sound?** The player has to hand the speaker a new 32-sample frame every 4 ms. Sending
-      colours to a strip pauses everything for a moment (about 0.03 ms per LED, so 0.25 ms for 8). A whole OLED
-      screen over I2C takes much longer (1 KB of pixels: tens of milliseconds), so it would have to be sent a bit
-      at a time between frames, or only the part that changed. To measure on a board.
-- [ ] **Memory:** the OLED needs a 1 KB copy of its screen, out of the same memory the sound cache uses.
-- [ ] **Pins:** the OLED has to go on pins 19 and 20 (MicroPython v2.1.2 ignores other I2C pins: the
-      breadboard's gotcha). Strips on pins 1 and 8, as on the breadboard; not pin 0, which carries the sound.
-- [ ] **No OLED or strip plugged in:** the board must play exactly the same without them.
-
-## Parked: the band version (8 boards, MakeCode)
-
-Parked 10 Dec ("We're going to park the band version for now"). The six tunes, programs and hexes stay as they
-are and keep working. These were next for it:
-
-### An app or script to make tunes
-
-The pieces already exist in `band/tools/` (check, convert, pretend micro:bit, read/write `.xm`); this step is about
-putting them together so making a tune is quick, and maybe so students can do it themselves. (The single-board
-tracker page may end up covering some of this.)
-
-Decide first, before building anything:
-- [ ] **Who is it for?** Us (Kuro and Claude) making tunes faster, or students making their own, or both?
-- [ ] **What does it do?** Ideas, smallest first:
-  - one command that runs all three tools in a row (check -> program -> pretend micro:bit) and says what to fix;
-  - a web page: a student drops in an `.xm` and gets the checks and the program to paste into MakeCode, with
-    nothing to install (it would redo the tools' work in JavaScript);
-  - help writing the tune itself (e.g. building the drum and bass tracks around a melody).
-- [ ] **Then a plan for the chosen one**, in small steps, before any code.
-
-### NeoPixel strips: a light show for each board
-
-Kuro (Dec): "using WS2812 / WS2812B ("NeoPixel") strips. eg each microbit gets a strip of 8 leds, and it acts
-like a tracker showing notes falling down, with different colours for different instruments. Or each strip could
-visualise in different ways."
-
-**Ideas for what a strip shows** (8 LEDs = 8 rows = one bar):
-- **Falling notes, like a tracker:** each row, everything moves down one LED and the new cell lights the top one,
-  so the strip shows the last bar. Colour by sound: a colour per drum, and tones coloured by note (the 12 notes
-  round the colour wheel) or all one colour per track.
-- **Notes falling *towards* now:** the board already has its whole pattern in an array, so the strip can show the
-  next 8 rows coming down to the bottom LED, which is "now" (like a rhythm game). Within a pattern that's easy;
-  across a pattern's end the board can't be sure what's next until the radio number arrives (it could guess from
-  the order list `song`, which every board has).
-- **Other ways:** the whole strip flashes on a kick and fades; a level bar whose height is the note's pitch; a
-  "comet" that runs along the strip each beat. Each track could pick a different style (every board runs the same
-  program, so the style can be chosen by track number), or the style could follow the tune's sections.
-
-**Things to find out before choosing:**
-- [ ] **The hardware:** which strips (length, WS2812 or WS2812B), and how they connect: an edge-connector
-      breakout board or crocodile clips. Power: each LED can draw up to about 60 mA at full white, far more than a
-      micro:bit should give 8 of them, so keep the brightness low (MakeCode's NeoPixel blocks have a brightness
-      setting); test it on a board.
-- [ ] **The pin:** on the micro:bit V2, MakeCode also sends the sound out of pin P0 by default, so the strip
-      probably needs P1 or P2. To check on a board.
-- [ ] **Blocks:** MakeCode has a NeoPixel extension with real blocks, so it fits the Blocks rule. Check how many
-      blocks it adds.
-- [ ] **Timing:** sending 8 LEDs' colours takes about a quarter of a millisecond, tiny next to a 200 ms row, so it
-      shouldn't upset the beat. Check with the clock-based row timing on a real board.
-- [ ] **No strip plugged in:** a board without a strip must play exactly as now.
-- [ ] **Then a plan**, in small steps. It changes the tracker code, so it goes into all six programs at once (the
-      tracker code stays the same in every program), and the docs (README, tracker format: a "lights" section).
-      A first step could be one board, one strip, one style, as a separate test project in MakeCode.
-
-### Other band ideas
-
-- Send each radio pattern number twice, in case one is missed.
-- The first pattern can start up to ~20 ms late on some boards: fix only if it can be heard.
-- Compile on the PC with MakeCode's command-line compiler (`pxt`).
-- Keep the G&S Archive's `pp13.mid` in the project as a reference copy (Kuro to download it).
+   **Decided:** a board's part and settings are chosen **in the tracker only** (Kuro: "tracker only"): every
+   board holds just its own part, so songs keep their room.

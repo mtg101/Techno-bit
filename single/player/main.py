@@ -36,6 +36,10 @@ try:
     import oled  # a screen, if oled.py is on the micro:bit too: loaded first, while the memory is in one piece
 except ImportError:
     oled = None
+try:
+    import strip  # an LED strip, if strip.py is on the micro:bit too (loaded early, for the same reason)
+except ImportError:
+    strip = None
 
 RATE = 7812.5        # samples a second: the micro:bit's speaker always plays at this rate
 FRAME = 32           # samples in one AudioFrame (always 32)
@@ -378,13 +382,15 @@ PAUSED = Image("09090:09090:09090:09090:09090")  # the pause sign: two bars
 STOPPED = Image.SQUARE  # the stop sign: a square
 again = False  # set by play() when B is pressed while paused: start the song again from the beginning
 
-# What's playing, for anything that wants to show it (oled.py, if it's there): the order list position, its
-# pattern, the row, a count of rows started (it changes when a new row starts), and the frame just made for the
-# speaker; and each voice's note code (0: none), how loud it is (0 to 1), and the sound it's playing.
+# What's playing, for anything that wants to show it (oled.py and strip.py, if they're there): the order list
+# position, its pattern, the row, a count of rows started (it changes when a new row starts), and the frame just
+# made for the speaker; and each voice's note code (0: none), how loud it is (0 to 1), the sound it's playing, and
+# the instrument it started its note with.
 now = [0, 0, 0, 0, None]
 voice_note = [0] * VOICES
 voice_level = [0.0] * VOICES
 voice_sound = [SILENCE] * VOICES
+voice_inst = [0] * VOICES
 
 # Measured while playing: frames made, longest time making one, longest wait between the speaker's
 # asks, when it last asked, frames that took over SLOW to make, waits over LONG_WAIT.
@@ -414,7 +420,7 @@ def play():
     scale = voice_level           # the same as a fraction, worked out each tick (shared: see "now" above)
     slide = [0] * VOICES          # each voice's last volume slide amount (for A00)
     note = voice_note             # each voice's note code (0: none; shared too)
-    sounding = [0] * VOICES       # the instrument each voice's note was started with
+    sounding = voice_inst         # the instrument each voice's note was started with (shared too)
     age = [0] * VOICES            # ticks since each voice's note started: where its envelopes are
     position = 0                  # where we are in the order list
     loops = 0
@@ -422,6 +428,7 @@ def play():
         note[v] = 0
         scale[v] = 1.0
         playing[v] = SILENCE
+        sounding[v] = 0
     extra = spare  # our own name for the spare frame: "extra *= ..." below would hide "spare" otherwise
     r = 0                         # the row to start the next pattern at
     notes = row_notes             # this row's cells, unpacked by read_row (our own short names for them)
@@ -640,6 +647,11 @@ screen = None
 if oled:
     screen = oled.start(song, patterns, song_data, now, voice_note, voice_level, voice_sound, outs)
     gc.collect()
+# The LED strip, if strip.py is here: the same, for a strip of lights on pin 1.
+lights = None
+if strip:
+    lights = strip.start(now, voice_note, voice_level, voice_inst, row_notes)
+    gc.collect()
 
 
 button_a.was_pressed()  # forget any presses from before the song started
@@ -653,14 +665,16 @@ while True:
     start = time.ticks_ms()
     # The song plays by itself: the speaker asks play() for each frame when it needs one, and MicroPython
     # stops whatever this loop is doing to make it. So the sound always comes first; this loop only gets the
-    # time in between, which is where a screen is drawn (oled.py, if it's there).
+    # time in between, which is where a screen is drawn and the strip lit (oled.py and strip.py, if they're there).
     audio.play(first_play or play(), wait=False)
     first_play = None
     while audio.is_playing():
+        if lights:
+            lights.step()
         if screen:
             screen.step()
         else:
-            time.sleep_ms(20)
+            time.sleep_ms(5 if lights else 20)
     took = time.ticks_diff(time.ticks_ms(), start)
     print("--- stopped ---")
     print("Frames played: " + str(stats[0]) + ", in (ms): " + str(took))

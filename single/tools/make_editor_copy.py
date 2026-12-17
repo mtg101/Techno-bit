@@ -49,6 +49,10 @@ OLED_KEEP = ("start", "step", "EFFECT", "FLASH_TRACK")  # main.py calls start an
 # them: "tracker", "tracker+flash", "bars", ...
 OLED_EFFECTS = ("tracker", "bars", "notes", "waves", "scope")
 OLED_VARIANTS = [(effect,) + flash for effect in OLED_EFFECTS for flash in ((), ("flash",))]
+STRIP_COPY = os.path.join(HERE, "..", "..", "tracker", "board_strip.js")
+STRIP_FIRST_LINE = "# Techno:bit LED strip, shortened: read single/player/strip.py"
+STRIP_KEEP = ("start", "step", "EFFECT", "LEDS")  # the page sets LEDS (how many the strip has)
+STRIP_EFFECTS = ("meter", "rainbow", "tracks")  # the strip's effects: one copy each
 SHORT_FIRST_LINE = "# Techno:bit player, shortened: read single/player/main.py"
 KEEP = {"LOOPS"}  # names the shortened copy keeps (check_tracker.py sets LOOPS to play the song once)
 
@@ -247,13 +251,13 @@ def make():
     return {"main.py": stripped.encode("utf-8"), "song.bin": song}
 
 
-def oled_variant(text, picked):
-    """oled.py with only the picked effect and maybe the flash (("tracker",), ("bars", "flash")...): the lines
-    between "# [names]" and "# [end]" stay only if one of the names was picked, and the EFFECT line says which
-    effect it is. Blocks can be inside blocks."""
+def oled_variant(text, picked, all_effects=OLED_EFFECTS, first='EFFECT = "tracker"'):
+    """oled.py (or strip.py) with only the picked effect and maybe the flash (("tracker",), ("bars", "flash")...):
+    the lines between "# [names]" and "# [end]" stay only if one of the names was picked, and the EFFECT line says
+    which effect it is. Blocks can be inside blocks."""
     picked = set(picked)
-    effects = [e for e in OLED_EFFECTS if e in picked]
-    assert len(effects) == 1, "a screen has one effect"
+    effects = [e for e in all_effects if e in picked]
+    assert len(effects) == 1, "a screen or strip has one effect"
     out = []
     stack = []
     for line in text.split("\n"):
@@ -267,11 +271,10 @@ def oled_variant(text, picked):
             out.append("")  # a blank line where the mark was: line numbers stay the same
             continue
         out.append(line if all(stack) else "")
-    assert not stack, "a # [...] block in oled.py has no # [end]"
+    assert not stack, "a # [...] block has no # [end]"
     text = "\n".join(out)
-    line = 'EFFECT = "tracker"'
-    assert text.count(line) == 1, "oled.py's EFFECT line has changed"
-    return text.replace(line, 'EFFECT = "%s"' % effects[0])
+    assert text.count(first) == 1, "the EFFECT line has changed"
+    return text.replace(first, 'EFFECT = "%s"' % effects[0])
 
 
 def oled_board_copy(picked):
@@ -289,6 +292,22 @@ def oled_tracker_copy():
             "// shortened copy for each choice of effects. Made by single/tools/make_editor_copy.py: don't change\n"
             "// it here.\n"
             "const BOARD_OLED = " + json.dumps(variants, indent=0) + ";\n").encode("utf-8")
+
+
+def strip_board_copy(effect):
+    """The board copy of strip.py with only this effect, shortened."""
+    with open(os.path.join(PLAYER, "strip.py"), encoding="utf-8") as f:
+        text = f.read().replace("\r\n", "\n")
+    return shorten(with_tabs(without_comments(oled_variant(text, (effect,), STRIP_EFFECTS, 'EFFECT = "meter"'))),
+                   STRIP_KEEP, STRIP_FIRST_LINE, attributes=True)
+
+
+def strip_tracker_copy():
+    """tracker/board_strip.js: the strip's board copy for each effect, for the page to pick from."""
+    variants = {effect: strip_board_copy(effect) for effect in STRIP_EFFECTS}
+    return ("// The LED strip (single/player/strip.py) for the micro:bit, as the tracker page puts it on the board:\n"
+            "// one shortened copy for each effect. Made by single/tools/make_editor_copy.py: don't change it here.\n"
+            "const BOARD_STRIP = " + json.dumps(variants, indent=0) + ";\n").encode("utf-8")
 
 
 def tracker_copy(player):
@@ -335,6 +354,9 @@ def main(args):
         if not os.path.exists(OLED_COPY) or open(OLED_COPY, "rb").read().replace(
                 b"\r\n", b"\n") != oled_tracker_copy():
             stale.append("tracker/board_oled.js")
+        if not os.path.exists(STRIP_COPY) or open(STRIP_COPY, "rb").read().replace(
+                b"\r\n", b"\n") != strip_tracker_copy():
+            stale.append("tracker/board_strip.js")
         if stale:
             print("The editor copy is out of date: " + ", ".join(stale) + ". Run: python tools/make_editor_copy.py")
             return 1
@@ -364,6 +386,10 @@ def main(args):
     sizes = ", ".join("{} {:,}".format("+".join(picked), len(oled_board_copy(picked).encode("utf-8")))
                       for picked in OLED_VARIANTS)
     print("Wrote tracker/board_oled.js (the screen, shortened, for each choice of effects; bytes: " + sizes + ")")
+    with open(STRIP_COPY, "wb") as f:
+        f.write(strip_tracker_copy())
+    sizes = ", ".join("{} {:,}".format(e, len(strip_board_copy(e).encode("utf-8"))) for e in STRIP_EFFECTS)
+    print("Wrote tracker/board_strip.js (the LED strip, shortened, for each effect; bytes: " + sizes + ")")
     print("On the micro:bit they take {:,} of its {:,} bytes ({}%).".format(used, FILE_SPACE, used * 100 // FILE_SPACE))
     if used > FILE_SPACE:
         print("Too big: they won't fit on the micro:bit.")

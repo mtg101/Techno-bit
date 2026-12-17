@@ -130,6 +130,50 @@ tracker (`tracker/board_oled.js`); `tools/check_oled.py` checks the tracker's pr
 same dots. The letters are the classic "glcdfont", from Tinkertanker's
 [OLED extension for MakeCode](https://github.com/tinkertanker/pxt-oled-ssd1306) (MIT licence).
 
+## An LED strip (optional)
+
+A strip of coloured lights can light up with the song. Unlike the screen, it needs no breakout: three crocodile
+clips. It's an extra too, and **one extra at a time**: the screen or the strip, not both (both at once can be too
+much for the board).
+
+**The strip:** a **WS2812B** strip (sometimes called NeoPixels), up to 10 lights. Clip onto the strip's input
+end: the end the little arrows on the strip point away from. Go by the labels on the strip: the wires' colours
+differ from strip to strip (ours are below).
+
+| Strip | micro:bit |
+|---|---|
+| + or 5V (red) | 3V |
+| GND (white) | GND |
+| DIN, data in (green) | pin 1 |
+
+Pin 0 is the speaker's, so the strip uses pin 1. The micro:bit's 3V can't drive the lights bright: the voltage
+drops and blue goes first. So the player keeps them dim (32 of 255), where a WS2812B strip shows every colour.
+Some strips won't work at 3V at all: an M5Stack SK6812 strip we tried only ever lit red (it wants 4.5V or more).
+
+**What it shows** (one at a time):
+
+- **Level meter:** how loud the song is, as a bar of lights: green, then yellow, then red, with a peak light that
+  falls slowly.
+- **Note rainbow:** each new note lights the first light in its note's colour (C red, round the rainbow to B
+  pink), and the colours run along the strip. It follows the first track playing a note on each row.
+- **Track lights:** the first 4 lights, one for each track, light up in the colour of the instrument it's playing
+  (instrument 1 red, 2 blue, 3 green, 4 yellow, 5 purple, 6 cyan, 7 orange, 8 pink; then round again), brighter
+  as it's louder.
+
+**Putting it on:** in the [tracker](../tracker/), pick the effect under **LED strip** (left) and how many lights
+your strip has. **Send to micro:bit** and **Download .hex** then put the strip's program, `strip.py`, on the
+board with the song; **Save player** saves it beside `main.py`. Only the effect picked goes on (about 1.1-1.2 KB).
+The page's pretend strip shows what the board's will.
+
+**How it works:** [player/strip.py](player/strip.py) is the strip's program, fully explained. Like the screen,
+`main.py`'s loop calls its `step()` in the time the sound leaves: the meter and the track lights look at the song
+every 30 ms, the rainbow on each new row, and the lights are sent only when they change (10 lights take about
+1 ms to send). A board test found the song kept its time with the strip and the screen together (one play of
+Canon), but a longer one (Korobeiniki, two or three times round) began to stutter: so it's one at a time, until we
+find out why. `tools/make_editor_copy.py` makes a shortened copy for
+each effect (`tracker/board_strip.js`), and `tools/check_strip.py` checks the tracker's pretend strip lights
+exactly the same colours.
+
 ## Songs
 
 Five whole songs, each a 64-row track as on the Amiga: 4 channels, 64 rows a pattern, a row a sixteenth note.

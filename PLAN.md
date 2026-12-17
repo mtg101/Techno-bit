@@ -3,7 +3,7 @@
 What's still to do, in order: only plans, nothing finished. When a step is done, take it off here and note it in
 `NOTES.md`, which is the history of what we did, decided and why.
 
-Last updated: 13 December 2026.
+Last updated: 17 December 2026.
 
 ---
 
@@ -11,7 +11,20 @@ Last updated: 13 December 2026.
 
 ### Next
 
-1. [ ] **Play together: a song for 2 or more boards, kept in step by radio.** Kuro (13 Dec): "we could borrow
+1. [ ] **The LED strip: what's left.** It works (17 Dec: `strip.py`, the tracker's setting and pretend strip,
+   `check_strip.py`, the docs). Still to do:
+   - [ ] Kuro checks the page: the LED strip setting, the pretend strip, Send with a strip on.
+   - [ ] **The stutter with the OLED and the strip together** (Kuro, 17 Dec: "we'll have to come back and look at
+     the stuttering"): the sound stuttered and slowed after 2-3 plays of Korobeiniki with the OLED bars and the
+     track lights; the lights kept time. Measure on the board (free memory and how late the sound gets, over a few
+     plays): both together, then the strip alone. Until then, one extra at a time.
+   - [ ] The note rainbow follows the first track playing a note, so a song with drums on track 1 is all red
+     (Neon Grid): pick the track it follows, as the beat flash does?
+   - [ ] A wiring picture for `single/README.md`, like the speaker's.
+   - [ ] Later, to think about: picking each instrument's colour by hand in the tracker (a colour beside each
+     instrument, kept in the song: the song format would need it). For now they're made from its number.
+
+2. [ ] **Later: play together: a song for 2 or more boards, kept in step by radio.** Kuro (13 Dec): "we could borrow
    from the band idea - radio controlled multiple devices playing - but because each device has 4 tracks just
    doing it with a friend works with 2 of them, more is just a bonus".
 

@@ -18,6 +18,10 @@ const FITS = 38 * 1024, MIGHT_FIT = 44 * 1024, OVERHEAD = 7 * 1024;
 const OLED_MEMORY = {"tracker": 11.6, "tracker+flash": 12.2, "bars": 7.5, "bars+flash": 9.1, "notes": 4.8,
                      "notes+flash": 6.0, "waves": 4.9, "waves+flash": 6.1, "scope": 5.2, "scope+flash": 6.3};
 const OLED_STORE = "technobit-oled";
+// The LED strip's memory on the board, for each effect: strip.py loaded and started (measured 17 Dec 2026 with
+// 10 lights; the rainbow is a guess: it was never measured alone).
+const STRIP_MEMORY = {"meter": 1.8, "rainbow": 2.5, "tracks": 3.2};
+const STRIP_STORE = "technobit-strip";
 const two = Song.two;
 
 let song;
@@ -435,21 +439,26 @@ function renderMeter() {
     }
     const chunks = (name, size) => 1 + Math.max(0, Math.ceil((size - (CHUNK - (3 + name.length) - 1)) / CHUNK_DATA));
     const playerSize = new TextEncoder().encode(BOARD_PLAYER).length;
-    const screenFile = oledFile();
+    const screenFile = oledFile(), lightsFile = stripFile();
     const files = (chunks("main.py", playerSize) + chunks("song.bin", result.bin.length) +
-                   (screenFile ? chunks("oled.py", new TextEncoder().encode(screenFile).length) : 0)) * CHUNK;
+                   (screenFile ? chunks("oled.py", new TextEncoder().encode(screenFile).length) : 0) +
+                   (lightsFile ? chunks("strip.py", new TextEncoder().encode(lightsFile).length) : 0)) * CHUNK;
     const filesPct = Math.round(files * 100 / FILE_SPACE);
     const memory = Player.soundBytes(result.song) + result.bin.length + OVERHEAD +
-                   (screenFile ? Math.round(OLED_MEMORY[oledKey()] * 1024) : 0);
+                   (screenFile ? Math.round(OLED_MEMORY[oledKey()] * 1024) : 0) +
+                   (lightsFile ? Math.round(STRIP_MEMORY[strip.fx] * 1024) : 0);
     const kb = n => (n / 1024).toFixed(1) + " KB";
     const filesCls = files <= FILE_SPACE ? "ok" : "bad";
     const memCls = memory <= FITS ? "ok" : memory <= MIGHT_FIT ? "warn" : "bad";
     const memText = memory <= FITS ? "fits" : memory <= MIGHT_FIT ? "might not fit: try it on a board" : "too big";
     m.innerHTML = 'song.bin ' + result.bin.length.toLocaleString() + ' bytes · <span class="' + filesCls +
-        '" title="The player, song.bin and the OLED screen\'s oled.py (if it\'s on) together, of the micro:bit\'s 20 KB of files">files ' + filesPct + '%</span> · ' +
-        '<span class="' + memCls + '" title="Memory the board needs for the song: its sounds, its patterns, the OLED screen (if it\'s on) and the rest. Up to 38 KB has played on a board; past 44 KB is likely too much">memory ' +
+        '" title="The player, song.bin and the extras (the OLED screen\'s oled.py or the LED strip\'s strip.py, if one is on) together, of the micro:bit\'s 20 KB of files">files ' + filesPct + '%</span> · ' +
+        '<span class="' + memCls + '" title="Memory the board needs for the song: its sounds, its patterns, the OLED screen or LED strip (if one is on) and the rest. Up to 38 KB has played on a board; past 44 KB is likely too much">memory ' +
         kb(memory) + ": " + memText + "</span>";
-    if (!play) drawOledStill();
+    if (!play) {
+        drawOledStill();
+        drawStripStill();
+    }
 }
 
 function escapeHtml(s) {
@@ -624,7 +633,8 @@ function startPlayback(mode) {
         options.position = view.pos;
         options.row = view.row;
     }
-    play = {song: s, options, mode, lastRow: -1, screen: makeOled(s), rowsSeen: 0, barsAt: 0, fadeAt: 0};
+    play = {song: s, options, mode, lastRow: -1, screen: makeOled(s), rowsSeen: 0, barsAt: 0, fadeAt: 0,
+            lights: makeStrip(), lightsAt: 0};
     playFrom(null);
     if (play) requestAnimationFrame(followPlay);
 }
@@ -647,7 +657,7 @@ function playFrom(from) {
     src.start(when, offset / RATE);
     Object.assign(play, {src, start: when - offset / RATE, rows: out.rows, total: out.samples.length,
                          samples: out.samples, heights: out.heights, notes: out.notes, louds: out.louds,
-                         voiceSounds: out.voiceSounds});
+                         voiceSounds: out.voiceSounds, insts: out.insts});
     src.onended = () => { if (play && play.src === src) stopPlayback(); };
 }
 
@@ -691,6 +701,7 @@ function followPlay() {
             play.rowsSeen++;
         }
         followOled(at, play.rows[lo]);
+        followStrip(at, play.rows[lo]);
     }
     requestAnimationFrame(followPlay);
 }
@@ -716,6 +727,7 @@ function stopPlayback() {
     try { play.src.stop(); } catch (e) { /* already stopped */ }
     play = null;
     drawOledStill();
+    drawStripStill();
     const old = $("grid").querySelector(".r.playing");
     if (old) old.classList.remove("playing");
     document.querySelectorAll("#order li.playing").forEach(li => li.classList.remove("playing"));
@@ -1111,6 +1123,10 @@ function saveOled() {
     oled.flash = $("oledflash").checked;
     oled.track = Number($("oledtrack").value);
     $("oledon").hidden = !oled.fx;
+    if (oled.fx && strip.fx) {   // one extra at a time: the screen, so the strip goes off
+        $("stripfx").value = "";
+        saveStrip();
+    }
     try { localStorage.setItem(OLED_STORE, JSON.stringify(oled)); } catch (e) { /* not kept: fine */ }
     if (play) play.screen = makeOled(play.song);
     renderMeter();
@@ -1205,6 +1221,87 @@ function paintOled(screen) {
     c.putImageData(image, 0, 0);
 }
 
+// --- The LED strip (optional) ---
+// A strip of up to 10 lights on pin 1 can light up with the song: single/player/strip.py does it, with one effect
+// (a level meter, a note rainbow or track lights). Only the effect picked goes on the board: board_strip.js has a
+// shortened strip.py for each, and the number of lights is set in its LEDS line. The pretend strip here is lit by
+// strip.js, a copy of strip.py's colours (single/tools/check_strip.py checks they match). One extra at a time: picking
+// the strip turns the OLED screen off, and the other way round (both at once can be too much for the board).
+
+const strip = {fx: "", leds: 8};
+
+function loadStrip() {
+    try {
+        Object.assign(strip, JSON.parse(localStorage.getItem(STRIP_STORE)) || {});
+    } catch (e) { /* nothing kept: the defaults */ }
+    if (!BOARD_STRIP[strip.fx] && strip.fx) strip.fx = "";
+    if (strip.fx && oled.fx) strip.fx = "";
+    $("stripfx").value = strip.fx;
+    $("stripleds").value = String(strip.leds);
+    $("stripon").hidden = !strip.fx;
+    drawStripStill();
+}
+
+function saveStrip() {
+    strip.fx = $("stripfx").value;
+    strip.leds = Math.max(1, Math.min(10, Math.round(Number($("stripleds").value)) || 8));
+    $("stripon").hidden = !strip.fx;
+    if (strip.fx && oled.fx) {   // one extra at a time: the strip, so the screen goes off
+        $("oledfx").value = "";
+        saveOled();
+    }
+    try { localStorage.setItem(STRIP_STORE, JSON.stringify(strip)); } catch (e) { /* not kept: fine */ }
+    if (play) play.lights = makeStrip();
+    renderMeter();
+}
+
+// The board's strip.py for the effect picked, with the number of lights set: null when it's off.
+function stripFile() {
+    if (!strip.fx) return null;
+    return BOARD_STRIP[strip.fx].replace("LEDS=10", "LEDS=" + strip.leds);
+}
+
+function makeStrip() {
+    return strip.fx ? Strip.make(strip.fx, strip.leds) : null;
+}
+
+// While the song plays: the rainbow moves on each new row; the meter and track lights look every 30 ms, as on the board.
+function followStrip(at, row) {
+    const lights = play.lights;
+    if (!lights) return;
+    if (lights.effect === "rainbow") {
+        if (play.rowsSeen === play.lightsRow) return;
+        play.lightsRow = play.rowsSeen;
+        lights.rainbow(play.song.patterns[play.song.order[row.position]][row.row].map(cell => (cell ? cell[0] : 0)));
+    } else {
+        const ms = performance.now();
+        if (ms - play.lightsAt < lights.EVERY) return;
+        play.lightsAt = ms;
+        const frames = play.notes.length / 4;
+        const f = Math.max(1, Math.min(Math.floor(at / 32), frames - 1)) * 4;
+        const levels = Array.from(play.louds.subarray(f, f + 4), n => n / 4096);
+        if (lights.effect === "meter") lights.meter(play.notes.subarray(f, f + 4), levels);
+        else lights.tracks(play.notes.subarray(f, f + 4), play.insts.subarray(f, f + 4), levels);
+    }
+    paintStrip(lights.colours);
+}
+
+function drawStripStill() {
+    if (strip.fx) paintStrip(new Array(strip.leds).fill([0, 0, 0]));
+}
+
+// The lights, made brighter here (the board keeps them dim, at most 32 of 255): an unlit light is dark grey.
+function paintStrip(colours) {
+    const box = $("strip");
+    while (box.children.length > colours.length) box.lastChild.remove();
+    while (box.children.length < colours.length) box.appendChild(document.createElement("span"));
+    colours.forEach(([r, g, b], i) => {
+        const lit = r || g || b, up = v => Math.min(255, v * 8);
+        box.children[i].style.background = lit ? "rgb(" + up(r) + "," + up(g) + "," + up(b) + ")" : "";
+        box.children[i].style.boxShadow = lit ? "0 0 6px rgb(" + up(r) + "," + up(g) + "," + up(b) + ")" : "";
+    });
+}
+
 // --- To the micro:bit ---
 // The board needs one .hex file: MicroPython with two files inside it, the player (main.py) and the song
 // (song.bin). MicroPython copies them into its file system, and runs main.py when the board starts. The hex
@@ -1236,6 +1333,8 @@ async function boardHex() {
         files.write("song.bin", result.bin);
         const screenFile = oledFile();
         if (screenFile) files.write("oled.py", screenFile);
+        const lightsFile = stripFile();
+        if (lightsFile) files.write("strip.py", lightsFile);
         return files.getIntelHex();
     } catch (e) {
         if (/space/i.test(e.message)) {   // "There is no storage space left", "Not enough space for ..."
@@ -1652,11 +1751,18 @@ function setUp() {
             download(screenFile, "oled.py", "text/plain");
             return status("Saved main.py (the player) and oled.py (the OLED screen). Put them on the micro:bit with song.bin.");
         }
+        const lightsFile = stripFile();
+        if (lightsFile) {
+            download(lightsFile, "strip.py", "text/plain");
+            return status("Saved main.py (the player) and strip.py (the LED strip). Put them on the micro:bit with song.bin.");
+        }
         status("Saved main.py: the player. Put it on the micro:bit with song.bin.");
     };
     $("oledfx").onchange = saveOled;
     $("oledflash").onchange = saveOled;
     $("oledtrack").onchange = saveOled;
+    $("stripfx").onchange = saveStrip;
+    $("stripleds").onchange = saveStrip;
     $("share").onclick = openShare;
     $("shareclose").onclick = () => $("sharebox").close();
     $("sharecopy").onclick = () => copyLink(shareLink, "Link copied: paste it into an email or message.");
@@ -1821,6 +1927,7 @@ clampView();
 $("octave").value = view.octave;
 $("step").value = view.step;
 loadOled();
+loadStrip();
 renderAll();
 renderSets();
 renderMeter();

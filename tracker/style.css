@@ -79,6 +79,9 @@ main {
 #left label, #right label { display: block; margin: 6px 0; }
 #oled { display: block; width: 192px; height: 96px; image-rendering: pixelated; background: #000; border: 3px solid #111; border-radius: 3px; }
 #oledon[hidden] { display: none; }
+#stripon[hidden] { display: none; }
+#strip { display: flex; gap: 4px; margin: 6px 0; padding: 5px; background: #111; border-radius: 3px; width: max-content; }
+#strip span { width: 14px; height: 14px; border-radius: 50%; background: #222; }
 .buttons { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
 
 #order, #instruments, #setlist {

@@ -46,6 +46,10 @@ first (1, 2... the others, in the menu's order).
   shows (the tracker view, level bars, notes, waves or scope) and the beat flash; the pretend screen shows what
   the board's will as the song plays. It's a setting of the page, kept
   in the browser, not part of the song. Wiring: [single/README.md](../single/README.md#an-oled-screen-optional).
+- **LED strip** (left, below the OLED screen): for a micro:bit with a strip of lights on pin 1. Pick how it lights
+  up (a level meter, a note rainbow or track lights) and how many lights it has; the pretend strip shows what the
+  board's will (brighter: the real one is kept dim). One extra at a time: picking the strip turns the OLED screen
+  off, and the other way round. Wiring: [single/README.md](../single/README.md#an-led-strip-optional).
 - **Send to micro:bit** and **Download .hex** (top right): put the song on a micro:bit (below).
 - **Share…** (top): take the song home with a phone (below).
 
@@ -62,7 +66,8 @@ You need a **micro:bit V2** (the one with a speaker) and a USB cable.
 Either way, the song starts playing at once. **A** pauses it, and **A** again carries on; **B** stops it, and while it's paused or stopped, **B** starts it again from the beginning (so does **A** after a stop).
 
 The `.hex` holds MicroPython with the player (`main.py`) and the song (`song.bin`) inside (and `oled.py`, the
-screen's program, if the OLED screen is on: only the effects picked, shortened too) (checked byte for
+screen's program, if the OLED screen is on: only the effects picked, shortened too; or `strip.py`, the LED strip's,
+the same way) (checked byte for
 byte against the flash script we use on the PC). The player the page puts on the board is a **shortened** copy
 (names made short, so songs get about 12 KB of room instead of 7): it plays exactly the same, but it isn't for
 reading. To read or change the player, use the explained one,
@@ -132,6 +137,8 @@ Plain HTML and JavaScript; the only libraries are the micro:bit Educational Foun
 | [board_player.js](board_player.js) | The player the page puts on the micro:bit (Send, Download .hex, Save player): shortened, line for line the same as the player. Made by [make_editor_copy.py](../single/tools/make_editor_copy.py): don't change it here |
 | [board_oled.js](board_oled.js) | The OLED screen's program for the micro:bit: a shortened copy of [oled.py](../single/player/oled.py) for each choice of effects. Also made by make_editor_copy.py |
 | [oled.js](oled.js) | The pretend OLED screen: a copy of oled.py's drawing, checked by [check_oled.py](../single/tools/check_oled.py) to draw the same dots |
+| [board_strip.js](board_strip.js) | The LED strip's program for the micro:bit: a shortened copy of [strip.py](../single/player/strip.py) for each effect. Also made by make_editor_copy.py |
+| [strip.js](strip.js) | The pretend LED strip: a copy of strip.py's colours, checked by [check_strip.py](../single/tools/check_strip.py) to light the same |
 | [examples.js](examples.js) | The songs in [single/songs/](../single/songs/), for the **Examples** menu. Also made by make_editor_copy.py |
 | [lib/microbit_lib.js](lib/microbit_lib.js) | The libraries python.microbit.org uses: [microbit-connection](https://github.com/microbit-foundation/microbit-connection) (pair with a micro:bit and send it a hex over WebUSB) and [microbit-fs](https://github.com/microbit-foundation/microbit-fs) (put files into MicroPython's hex), bundled into one script |
 | [lib/micropython_hex.js](lib/micropython_hex.js) | [MicroPython v2.1.2 for the micro:bit V2](https://github.com/microbit-foundation/micropython-microbit-v2/releases), as a script. Loaded only when you first send or download |

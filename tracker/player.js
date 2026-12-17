@@ -13,6 +13,7 @@
 //     notes:   each voice's note code (voice_note; 0: none)
 //     louds:   how loud each voice is, out of 4096 (voice_level is this / 4096, exactly)
 //     voiceSounds: the sound each voice is playing (voice_sound): its samples ([0] of a sound)
+//     insts:   the instrument each voice started its note with (voice_inst, for the LED strip; 0: none yet)
 //   options: {position, row}: start here (the voices' instruments are picked up from before it);
 //            {loops}: stop after going round the song this many times (1 if not given)
 //            {mute}: [true/false for each track]: a muted track is silent (the page's mute buttons)
@@ -217,7 +218,7 @@ const Player = (function () {
         const out = new Uint8Array(MOST_SAMPLES);
         const rowsAt = [];
         let frames = 0;
-        const heights = [], notes = [], louds = [], soundsPlayed = [];
+        const heights = [], notes = [], louds = [], soundsPlayed = [], insts = [];
 
         let framePays = song.bpm * 128;
         let speed = song.speed;
@@ -346,6 +347,7 @@ const Player = (function () {
                             notes.push(note[v]);
                             louds.push(Math.round(scale[v] * 4096));
                             soundsPlayed.push(playing[v][0]);
+                            insts.push(sounding[v]);
                         }
                         clock = clock + FRAME;
                         frames++;
@@ -373,7 +375,7 @@ const Player = (function () {
         function finish() {
             return {samples: out.slice(0, clock), rows: rowsAt, sounds: drawn.bytes, rate: RATE,
                     heights: Uint8Array.from(heights), notes: Uint8Array.from(notes),
-                    louds: Uint16Array.from(louds), voiceSounds: soundsPlayed};
+                    louds: Uint16Array.from(louds), voiceSounds: soundsPlayed, insts: Uint8Array.from(insts)};
         }
     }
 

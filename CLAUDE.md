@@ -41,7 +41,8 @@ single/                    the single-board version (one board, MicroPython; the
   player/                    the player (main.py, fully explained), a song (song.py, text: the master copy),
                              song.bin (the song compiled: what the player reads), and oled.py (optional: an
                              OLED screen showing the song; marked "# [tracker]" ... "# [end]" so only the effects
-                             picked go on the board)
+                             picked go on the board), and strip.py (optional: an LED strip on pin 1, marked
+                             the same way: meter, rainbow, tracks)
     editor/                  main.py without comments (tab-indented) + song.bin, for python.microbit.org
   tools/compile_song.py      song.py -> song.bin: checks the song (errors with line numbers) and packs it
   tools/make_editor_copy.py  makes player/editor/; --check says whether it (and player/song.bin) is up to date
@@ -49,6 +50,8 @@ single/                    the single-board version (one board, MicroPython; the
   tools/check_tracker.py     checks tracker/ still matches compile_song.py and main.py exactly (needs Node.js)
   tools/check_import.py      checks tracker/import.js: the band's .xm files and test .mod/.xm files (needs Node.js)
   tools/check_oled.py        checks tracker/oled.js (the pretend OLED screen) draws what player/oled.py draws, and
+                             the board's shortened copies too (needs Node.js)
+  tools/check_strip.py       checks tracker/strip.js (the pretend LED strip) lights what player/strip.py lights, and
                              the board's shortened copies too (needs Node.js)
   songs/                     whole songs, each with its .bin, old-school tracks: korobeiniki and canon (arranged from
                              the band's notes), neon_grid, pixel_quest, starfield (new tunes), and six winter songs
@@ -60,10 +63,12 @@ tracker/                   the tracker web page for writing single-board songs (
                              sets.js = sets of instruments, tracker.js = the page, import.js = .mod/.xm import,
                              tour.js = "Show me" (a guide that drives the page), share.js = Share (the whole
                              song packed into a link, #1..., shown as a QR code: nothing uploaded), oled.js = oled.py's drawing in
-                             JavaScript (the pretend screen);
+                             JavaScript (the pretend screen), strip.js = strip.py's colours in JavaScript (the
+                             pretend LED strip);
                              board_player.js (the player shortened: names made short, line for line the
                              same, so songs get ~12 KB), board_oled.js (oled.py shortened, one copy for each
-                             choice of effects) and examples.js are made by make_editor_copy.py; lib/ = the micro:bit
+                             choice of effects), board_strip.js (strip.py shortened, one copy for each effect)
+                             and examples.js are made by make_editor_copy.py; lib/ = the micro:bit
                              Foundation's libraries (WebUSB send, files into MicroPython's hex), qrcode.js (MIT) and MicroPython
                              v2.1.2's hex, for Send to micro:bit and Download .hex (how to rebuild: tracker/README.md)
 CLAUDE.md, PLAN.md, NOTES.md   for working on the project with Claude: these instructions, what's next, and our
@@ -190,7 +195,8 @@ a push updates it). Its `song.js` and `player.js` are JavaScript copies of
 `compile_song.py` and the player's sound: **change them together** with the Python, then run
 `python tools/check_tracker.py` (from `single/`: same bytes, same samples); after changing `import.js`, run
 `python tools/check_import.py`; after changing `oled.py` or `oled.js`, run `python tools/make_editor_copy.py` and
-`python tools/check_oled.py`. Test the page headless (Chrome
+`python tools/check_oled.py`; after changing `strip.py` or `strip.js`, the same with `python tools/check_strip.py`.
+Test the page headless (Chrome
 `--headless=new --mute-audio` driven over its debugging port), never on Kuro's screen and never out loud: headless
 Chrome still plays through the PC's speakers. Next, in `PLAN.md`. Listening tests for Kuro go on a local
 web page (players, questions, a copy-answers button). The band's next ideas (a tune-making app, NeoPixel strips)

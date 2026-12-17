@@ -36,6 +36,10 @@ try:
 	import oled
 except ImportError:
 	oled = None
+try:
+	import strip
+except ImportError:
+	strip = None
 
 RATE = 7812.5
 FRAME = 32
@@ -381,10 +385,12 @@ again = False
 
 
 
+
 now = [0, 0, 0, 0, None]
 voice_note = [0] * VOICES
 voice_level = [0.0] * VOICES
 voice_sound = [SILENCE] * VOICES
+voice_inst = [0] * VOICES
 
 
 
@@ -414,7 +420,7 @@ def play():
 	scale = voice_level
 	slide = [0] * VOICES
 	note = voice_note
-	sounding = [0] * VOICES
+	sounding = voice_inst
 	age = [0] * VOICES
 	position = 0
 	loops = 0
@@ -422,6 +428,7 @@ def play():
 		note[v] = 0
 		scale[v] = 1.0
 		playing[v] = SILENCE
+		sounding[v] = 0
 	extra = spare
 	r = 0
 	notes = row_notes
@@ -641,6 +648,11 @@ if oled:
 	screen = oled.start(song, patterns, song_data, now, voice_note, voice_level, voice_sound, outs)
 	gc.collect()
 
+lights = None
+if strip:
+	lights = strip.start(now, voice_note, voice_level, voice_inst, row_notes)
+	gc.collect()
+
 
 button_a.was_pressed()
 button_b.was_pressed()
@@ -657,10 +669,12 @@ while True:
 	audio.play(first_play or play(), wait=False)
 	first_play = None
 	while audio.is_playing():
+		if lights:
+			lights.step()
 		if screen:
 			screen.step()
 		else:
-			time.sleep_ms(20)
+			time.sleep_ms(5 if lights else 20)
 	took = time.ticks_diff(time.ticks_ms(), start)
 	print("--- stopped ---")
 	print("Frames played: " + str(stats[0]) + ", in (ms): " + str(took))

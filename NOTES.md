@@ -39,7 +39,9 @@ view, level bars, a beat flash, the logo switching; only the effects picked go o
 shortened copies); the tracker has an OLED option with a pretend screen that draws the same dots
 (`tools/check_oled.py`). **Share…** takes a song home: the
 whole song inside a link, shown as a QR code for a phone (13 Dec). Five OLED effects, one at a time: tracker view, bars, notes, waves,
-scope (13 Dec). Next: Kuro checks it all.
+scope (13 Dec). An LED strip on pin 1 (optional, 17 Dec): `single/player/strip.py`, a level meter, a note
+rainbow or track lights, chosen in the tracker with a pretend strip (`tools/check_strip.py`); one extra at a time
+(the OLED or the strip), as both together began to stutter on a long play. Next: in `PLAN.md`.
 
 **New focus: one micro:bit plays a whole tune; the band is parked (10 Dec).** Kuro brought a plan drafted
 with another Claude (9 Dec, "Techno:bit single-board tracker plan"): one micro:bit V2 mixes 4 voices in
@@ -608,6 +610,55 @@ version."
     for real volume, hardware: the sound also goes out on pin 0 (a powered speaker or an amplifier board).
 - **The 64-row Korobeiniki on the board (12 Dec):** the real player (board copy) with `songs/korobeiniki.bin`,
   to hear our loudest. Kuro: "well it sounds quiet but - it works".
+- **LED strip: the board test (17 Dec).** Kuro's strip: M5Stack Digital RGB LED Weatherproof Strip SK6812 (30
+  LEDs, a 3-pin plug at each end: red, white, green). Wiring found by trial: red -> 3V, white -> GND, green (data)
+  -> **pin 1**; data goes in at the **female** plug's end (the first time it lit all 30 white: the green was on
+  pin 0, which carries the sound, so the strip got the sound wave as data). `neopixel` on pin 1: one update of 10
+  LEDs ~0.9 ms (a frame lasts 4 ms). Canon silent, the strip updated every 30 ms from the voices: OLED alone 57.8 s,
+  OLED + strip 57.9 s, strip alone 57.7 s (expected 57.6), 0.3 KB more memory. Listening test (1 = OLED, 2 = OLED +
+  strip, 20 s each, 1-2-1-2): Kuro: "no difference" (late 31/40 ms vs 140/130 ms). **Colours:** on the micro:bit's
+  3V only the red part lights (R, G, B, W test: Kuro "everything is red"): SK6812s are 5V parts, green and blue
+  need more voltage. Full colour needs the strip powered from ~4.5V (a 3xAA box, its minus also to the micro:bit's
+  GND); Kuro can't do that now ("what can we do with just the board via usb power?"): so the effects are built and
+  checked in full colour in the tracker's preview, and on his strip they show in red for now.
+  Kuro then: "remember we did manage to get white initially even if it was pin 0": so a full-brightness test (3
+  LEDs, R/G/B/W at 255): "all still red". So not the brightness: SK6812s want about 3.5 V or more, and at 3 V only
+  red (the lowest voltage) lights. The effects on the board (page's files, OLED tracker view + strip, Canon silent):
+  meter 57.8 s, rainbow 57.8 s, tracks 57.9 s (expected 57.6): all move right, in red.
+- **LED strip: a WS2812B works on 3V (17 Dec).** Kuro: "this is the led strip that works fine for the breadboard
+  project with all the colours". His other strip, a WS2812B (pieces of 8): at 255 on 3 LEDs, R red, G green, B
+  blank; at **brightness 32** on 8 LEDs it cycles red, green, blue and white: Kuro "cycling all red/green/blue/white
+  (bit stuttery first loop now working great now)". So `strip.py` keeps every colour at most 32 of 255 (`BRIGHT`):
+  at 3V the voltage drops when they're bright and blue goes first. The M5Stack SK6812 stays red-only at 3V.
+  The effects on the WS2812B (Korobeiniki, the board's copies): Kuro: "yes that looks like a note rainbow", "meter
+  works", "track lights look good". He noticed the meter lit 6 green of his 8 LEDs (it was made for 10), so the
+  number of lights is now a setting (`LEDS`, set by the tracker; the meter's colours by tenths of it).
+- **LED strip: one extra at a time (17 Dec).** With the OLED (bars) and the strip (track lights) together, Kuro:
+  "track lights later on while playing started stuttering"; "lights look in time but sound stutters, maybe even
+  slows down slightly"; "more than a minute - could have been 2nd play maybe even 3rd". Likely memory running low
+  (longer clean-ups), not measured: Kuro: "we're really running lwo on time - we'll have to come back and look at
+  the stuttering". So for now the tracker takes **one extra at a time** (Kuro asked "should we go either/or for
+  now?"): picking the strip turns the OLED off, and the other way round. The stutter is in PLAN.md.
+- **LED strip: the tracker and the check (17 Dec).** The page: an "LED strip" setting (off, level meter, note
+  rainbow, track lights) and the number of lights (1-10, 8 to start), kept in the browser; a pretend strip that
+  lights as the song plays (`tracker/strip.js`, a copy of strip.py's colours; shown brighter than the board's);
+  Send, Download .hex and Save player add `strip.py` (the effect picked, shortened: 1.1-1.2 KB, its `LEDS` line
+  set); the meter counts its files and memory (measured with the OLED: meter ~1.8 KB, tracks ~3.2 KB; the rainbow
+  a guess, 2.5). `player.js` now also gives each voice's instrument (`insts`), as main.py's `voice_inst`.
+  `tools/check_strip.py`: for every song, the page's instruments match main.py's, strip.js's colours match
+  strip.py's (each effect, 10 and 8 lights), and the board's copies light as the full strip.py. It found a slip:
+  the full strip.py ran the meter and the track lights whatever `EFFECT` said (now each checks it, as oled.py
+  does). Two deliberate breaks in strip.js were caught. Headless page test (muted): each effect lights, the hex
+  holds main.py, song.bin and strip.py, picking the OLED turns the strip off, no errors. Seen there: on Neon Grid
+  the rainbow stays red: track 1 is the drums, all on C, and the rainbow follows the first track playing a note.
+- **Next: an LED strip (17 Dec, planned).** Kuro: "having the oled for the tracker is great - but it needs a
+  breadboard and breadouts - led strips only need croc clips - sowhat are a couple of fx we could have on our
+  tracker that uses them - single strip, max 10 leds, can choose single effect (and can still separately choose
+  oled fx)". Offered: level meter, note rainbow, beat chaser, track colours. Kuro: "level meter, note rainbow....
+  and like first 4 leds only, each instrument has own colours, lights up when being player - make sense? plus we
+  preview on web tracker". Planned in PLAN.md (item 2): data on pin 1, power 3V/GND, dim; a board test first.
+  Then: "leds can also be off (and so can save space on downloaded code like with oled"; the instrument colours
+  "for now the spmple version (think about picking in plan)": made from the instrument; picking by hand later.
 - **Next: play together (13 Dec, planned).** Kuro: "we could borrow from the band idea - radio controlled multiple
   devices playing - but because each device has 4 tracks just doing it with a friend works with 2 of them, more is
   just a bonus - plan that pls". Planned in PLAN.md (each board its own 4-track part, board 1 leads by radio as the

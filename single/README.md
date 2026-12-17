@@ -148,7 +148,9 @@ differ from strip to strip (ours are below).
 
 Pin 0 is the speaker's, so the strip uses pin 1. The micro:bit's 3V can't drive the lights bright: the voltage
 drops and blue goes first. So the player keeps them dim (32 of 255), where a WS2812B strip shows every colour.
-Some strips won't work at 3V at all: an M5Stack SK6812 strip we tried only ever lit red (it wants 4.5V or more).
+Some strips won't work at 3V at all: an M5Stack SK6812 strip we tried (an RGB strip made for 5V) only ever lit
+red, even dim. Red LEDs light from about 2V, green and blue need about 3V plus what the chip in each light uses,
+so at 3V only red can. A strip like that needs its own 4.5-5V supply (not yet tried).
 
 **What it shows** (one at a time):
 

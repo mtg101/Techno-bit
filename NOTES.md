@@ -651,6 +651,15 @@ version."
   does). Two deliberate breaks in strip.js were caught. Headless page test (muted): each effect lights, the hex
   holds main.py, song.bin and strip.py, picking the OLED turns the strip off, no errors. Seen there: on Neon Grid
   the rainbow stays red: track 1 is the drums, all on C, and the rainbow follows the first track playing a note.
+- **LED strip: Kuro's page test (17 Dec).** Deck the Halls with the level meter and the track lights: fine. "rainbow
+  is a blick flickery - fixing that needs to go in the plan, as does fixing the other led strip as it's still just
+  red even at the lover levels - and i struggle to see how lighting 1 green led is too much power when lighting
+  loads of red ones is fine". He's right that it isn't power (how much current), and the voltage idea doesn't fit
+  either: the same strip lit all 30 white the first time (rubbish data on pin 0). Next idea: it's an RGBW strip
+  (4 bytes a light). Both in PLAN.md. Tried at once: the M5Stack strip with `bpp=4`, R/G/B/W at 32 on 8 lights:
+  Kuro: "all red still". Not RGBW, then; its spec (Kuro's screenshot) agrees: "RGB LED Strip", LED
+  xdx-5050RGB-60-60, IC SK6812, "Operating voltage: 5V". Next, a 4.5V supply: Kuro: "well i only have 2xaaa
+  micreobit battery packs so we're stuck for now - update docs inc plan and we'll have to come back to this".
 - **Next: an LED strip (17 Dec, planned).** Kuro: "having the oled for the tracker is great - but it needs a
   breadboard and breadouts - led strips only need croc clips - sowhat are a couple of fx we could have on our
   tracker that uses them - single strip, max 10 leds, can choose single effect (and can still separately choose

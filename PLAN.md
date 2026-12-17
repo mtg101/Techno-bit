@@ -13,7 +13,17 @@ Last updated: 17 December 2026.
 
 1. [ ] **The LED strip: what's left.** It works (17 Dec: `strip.py`, the tracker's setting and pretend strip,
    `check_strip.py`, the docs). Still to do:
-   - [ ] Kuro checks the page: the LED strip setting, the pretend strip, Send with a strip on.
+   - [ ] **The note rainbow flickers on the board** (Kuro, 17 Dec, Deck the Halls: "rainbow is a blick
+     flickery"; the meter and the track lights are fine). To look at: it moves on every row, so fast songs shift
+     it many times a second; perhaps move it only on a new note of the track it follows, or fade the colours along.
+   - [ ] **The M5Stack SK6812 strip lights only red** (Kuro, 17 Dec: still red at the low brightness; "i struggle
+     to see how lighting 1 green led is too much power when lighting loads of red ones is fine"). It's not the
+     power: our first idea was the voltage (each colour needs a different minimum). But it lit **all 30 white**
+     the first time, from rubbish data on pin 0, so green and blue can light at 3V: the voltage idea looks wrong.
+     Tried (17 Dec): as an **RGBW** strip (4 bytes a light, `bpp=4`): still all red. Its spec (Kuro's screenshot):
+     an RGB strip (5050 RGB LEDs), SK6812, **operating voltage 5V**. Try next, **when we have one**: a 4.5V-5V
+     supply for the strip (a 3xAA box, or a USB 5V lead cut for its wires; its minus also to the micro:bit's GND).
+     Kuro only has 2xAAA micro:bit packs (3V: no better), so this waits. Also: what the white-on-pin-0 run sent.
    - [ ] **The stutter with the OLED and the strip together** (Kuro, 17 Dec: "we'll have to come back and look at
      the stuttering"): the sound stuttered and slowed after 2-3 plays of Korobeiniki with the OLED bars and the
      track lights; the lights kept time. Measure on the board (free memory and how late the sound gets, over a few

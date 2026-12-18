@@ -660,6 +660,16 @@ version."
   Kuro: "all red still". Not RGBW, then; its spec (Kuro's screenshot) agrees: "RGB LED Strip", LED
   xdx-5050RGB-60-60, IC SK6812, "Operating voltage: 5V". Next, a 4.5V supply: Kuro: "well i only have 2xaaa
   micreobit battery packs so we're stuck for now - update docs inc plan and we'll have to come back to this".
+  A USB-to-croc-clip lead ordered (Kuro: "ordered a single amazon usb to croc clips").
+- **LED strip: the M5Stack strip shows colours after all (18 Dec).** Kuro: "when I turned the old strip on again
+  today before switchg it - I'm seeing colours! RGB moving along the strip slowly" (the 4-byte test still on the
+  board, so the colours landed out of place), "Then I did try a different strip, and that does the same. So I got
+  away with hooking it up incorrectly yesteday". The ordinary R/G/B/W test at 32: lights 1-8 right in every colour
+  (lights 9-10 stayed green and red: the test sends only 8, so they keep old colours). Nothing changed but the
+  clipping: most likely a poor clip contact on 17 Dec (red needs the least voltage). The voltage reasoning (5V
+  part) was wrong for this strip at our dim level. README corrected; the 5V lead is a fallback.
+  Kit: Kuro also ordered 5 packs of 2 USB-A-to-crocodile-clip leads (The Pi Hut, £2.70 a pack): "it'll all be
+  useful at some point". So 11 USB 5V leads in the kit, for strips that do need 5V (longer or brighter ones).
 - **Next: an LED strip (17 Dec, planned).** Kuro: "having the oled for the tracker is great - but it needs a
   breadboard and breadouts - led strips only need croc clips - sowhat are a couple of fx we could have on our
   tracker that uses them - single strip, max 10 leds, can choose single effect (and can still separately choose

@@ -16,19 +16,13 @@ Last updated: 17 December 2026.
    - [ ] **The note rainbow flickers on the board** (Kuro, 17 Dec, Deck the Halls: "rainbow is a blick
      flickery"; the meter and the track lights are fine). To look at: it moves on every row, so fast songs shift
      it many times a second; perhaps move it only on a new note of the track it follows, or fade the colours along.
-   - [ ] **The M5Stack SK6812 strip lights only red** (Kuro, 17 Dec: still red at the low brightness; "i struggle
-     to see how lighting 1 green led is too much power when lighting loads of red ones is fine"). It's not the
-     power: our first idea was the voltage (each colour needs a different minimum). But it lit **all 30 white**
-     the first time, from rubbish data on pin 0, so green and blue can light at 3V: the voltage idea looks wrong.
-     Tried (17 Dec): as an **RGBW** strip (4 bytes a light, `bpp=4`): still all red. Its spec (Kuro's screenshot):
-     an RGB strip (5050 RGB LEDs), SK6812, **operating voltage 5V**. Try next, **when we have one**: a 4.5V-5V
-     supply for the strip, from **USB** (a laptop port or a phone battery pack gives 5V): a USB-A lead with
-     crocodile clips (or a USB-A breakout with screw terminals). Strip + to USB 5V, strip GND to USB GND **and**
-     the micro:bit's GND, data on pin 1 as now; never the 5V to the micro:bit's 3V. The strip on 5V wants data at
-     ~3.5V and the micro:bit sends 3.3V: usually fine; if not, a level shifter. **To buy** (none picked yet, ~£3-6):
-     search "USB to crocodile clip cable", "USB-A male breakout board" or "USB 5V bare wire cable"; check which
-     wire is 5V (usually red). Some phone battery packs turn off when a dim strip draws too little: a laptop won't.
-     (His 2xAAA micro:bit packs give 3V: no better.) Also: what the white-on-pin-0 run sent.
+   - [ ] **The M5Stack SK6812 strip at 3V, to be sure** (18 Dec: it shows every colour now, after only red on
+     17 Dec; most likely a poor crocodile-clip contact then: see NOTES). Next time it plays a song, watch for red
+     only again; if it comes back, re-clip, or try the USB 5V lead (ordered 17 Dec: strip + to USB 5V, strip GND to
+     USB GND **and** the micro:bit's GND, data on pin 1; never the 5V to the micro:bit's 3V).
+   - [ ] **Lights past the number set keep old colours** (18 Dec: the 8-light test left lights 9-10 green and
+     red). strip.py only sends `LEDS` lights; set it to the strip's length. Perhaps: blank more (say 30) at the
+     start, or say so beside the tracker's "Lights" setting.
    - [ ] **The stutter with the OLED and the strip together** (Kuro, 17 Dec: "we'll have to come back and look at
      the stuttering"): the sound stuttered and slowed after 2-3 plays of Korobeiniki with the OLED bars and the
      track lights; the lights kept time. Measure on the board (free memory and how late the sound gets, over a few

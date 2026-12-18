@@ -153,6 +153,16 @@ If a strip lights only red, or only some of its lights, check the crocodile clip
 the voltage, and red needs the least (about 2V; green and blue about 3V), so it's the colour left. Our M5Stack
 SK6812 strip (made for 5V) lit only red one day and every colour the next, re-clipped.
 
+**Wires to clip onto:** if the strip ends in a plug, a 3-pin JST-to-wire lead saves poking pins into it. Its
+wires come covered and need stripping (taking the end of the plastic off): a wire stripper for **thin** wire does
+it (one that goes down to 24 AWG). Our JST leads' wires are 22 AWG: copper about 0.64 mm across (0.33 mm²).
+
+**A fun fact: AWG runs backwards.** AWG (American Wire Gauge) sizes wire by how many times it was pulled through a
+die (a plate with a hole) to make it thinner: more pulls, thinner wire, so a **bigger number is a thinner wire**.
+Every 6 gauges halves the width (22 AWG is 0.64 mm across, 28 AWG 0.32 mm); every 3 gauges halves the copper's
+area. A stripper marked "0.75" with no unit means 0.75 mm² of copper (about 1 mm across, lamp flex): far too big
+for these wires.
+
 **What it shows** (one at a time):
 
 - **Level meter:** how loud the song is, as a bar of lights: green, then yellow, then red, with a peak light that

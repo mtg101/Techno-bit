@@ -30,6 +30,7 @@ import time
 EFFECT = "meter"     # what the strip shows: meter, rainbow or tracks (see above)
 
 LEDS = 10            # how many LEDs the strip has, up to 10 (a longer strip: the rest stay dark). The tracker sets it
+BLANK = 60           # lights made dark at the start: any strip up to this long starts clean (see Strip below)
 EVERY = 30           # ms between looks at the song (the meter and the track lights)
 BRIGHT = 32          # the brightest any colour gets (0-255): dim. On the micro:bit's 3V, a brighter strip draws
                      # more than the pin can give, the voltage drops, and blue (which needs the most) goes out
@@ -86,6 +87,13 @@ class Strip:
         self.voice_level = voice_level
         self.voice_inst = voice_inst
         self.row_notes = row_notes
+        # First, all the lights of a long strip made dark: lights past LEDS are never sent a colour, so without
+        # this they'd keep whatever the program before left on them. (Sending 60 takes about 2 ms, before the
+        # song starts.) Then the strip we use: just LEDS lights.
+        blank = neopixel.NeoPixel(pin1, BLANK)
+        blank.clear()
+        blank.show()
+        del blank
         self.lights = neopixel.NeoPixel(pin1, LEDS)
         self.shown = [DARK] * LEDS     # the colour of each LED, as last sent
         self.wanted = [DARK] * LEDS    # the colour each LED should be now

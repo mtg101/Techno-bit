@@ -20,9 +20,6 @@ Last updated: 17 December 2026.
      17 Dec; most likely a poor crocodile-clip contact then: see NOTES). Next time it plays a song, watch for red
      only again; if it comes back, re-clip, or try the USB 5V lead (ordered 17 Dec: strip + to USB 5V, strip GND to
      USB GND **and** the micro:bit's GND, data on pin 1; never the 5V to the micro:bit's 3V).
-   - [ ] **Lights past the number set keep old colours** (18 Dec: the 8-light test left lights 9-10 green and
-     red). strip.py only sends `LEDS` lights; set it to the strip's length. Perhaps: blank more (say 30) at the
-     start, or say so beside the tracker's "Lights" setting.
    - [ ] **The stutter with the OLED and the strip together** (Kuro, 17 Dec: "we'll have to come back and look at
      the stuttering"): the sound stuttered and slowed after 2-3 plays of Korobeiniki with the OLED bars and the
      track lights; the lights kept time. Measure on the board (free memory and how late the sound gets, over a few

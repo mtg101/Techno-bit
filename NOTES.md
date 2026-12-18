@@ -670,6 +670,16 @@ version."
   part) was wrong for this strip at our dim level. README corrected; the 5V lead is a fallback.
   Kit: Kuro also ordered 5 packs of 2 USB-A-to-crocodile-clip leads (The Pi Hut, £2.70 a pack): "it'll all be
   useful at some point". So 11 USB 5V leads in the kit, for strips that do need 5V (longer or brighter ones).
+- **LED strip: a clean start (18 Dec).** Kuro: "only first 8 LEDs get used, so others just stay in previous state
+  ... when starting the tune we should clear all the LEDs first so we always get a clean start". Why: strip.py
+  only sends a light when it changes, and every light starts as "dark", so at the start nothing was sent at all.
+  Now `Strip()` first makes `BLANK = 60` lights dark (about 2 ms, before the sound starts), then uses `LEDS`.
+  Board copies ~70 bytes bigger (meter 1,311, rainbow 1,171, tracks 1,234). Board test: a silent program lit all
+  30 white (Kuro: "nice to know 3v from the microbit can do that"), then Korobeiniki with track lights on 8:
+  "white cleared, only first 4 lit - works". On the way the board showed **504** and ignored reset: a 5xx code is
+  the micro:bit's own "copying a program over USB failed" (504: timed out), not our program; flashing again
+  cleared it, and Korobeiniki then played a few minutes with no error. (Claude was reading the USB serial port
+  while it happened: don't poke the port during a test.)
 - **Next: an LED strip (17 Dec, planned).** Kuro: "having the oled for the tracker is great - but it needs a
   breadboard and breadouts - led strips only need croc clips - sowhat are a couple of fx we could have on our
   tracker that uses them - single strip, max 10 leds, can choose single effect (and can still separately choose

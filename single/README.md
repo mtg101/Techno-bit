@@ -163,7 +163,7 @@ SK6812 strip (made for 5V) lit only red one day and every colour the next, re-cl
   as it's louder.
 
 **Putting it on:** in the [tracker](../tracker/), pick the effect under **LED strip** (left) and how many lights
-your strip has. **Send to micro:bit** and **Download .hex** then put the strip's program, `strip.py`, on the
+your strip has (up to 10; on a longer strip the rest stay dark: the player darkens the first 60 as it starts). **Send to micro:bit** and **Download .hex** then put the strip's program, `strip.py`, on the
 board with the song; **Save player** saves it beside `main.py`. Only the effect picked goes on (about 1.1-1.2 KB).
 The page's pretend strip shows what the board's will.
 

@@ -294,7 +294,7 @@ body.phonemode > :not(#phone) { display: none !important; }
 /* --- Small screens: a phone, or a tablet held upright ---
    One panel at a time, picked with the tabs at the bottom (body's data-tab says which). The play buttons stay at
    the top on every tab. Laptops never see this. */
-#tabs, #where { display: none; }
+#tabs, #where, #pad { display: none; }
 @media (max-width: 900px) {
     body { height: 100dvh; }   /* a phone's whole screen, between its own address bar and buttons */
     #where { display: block; padding: 5px 10px; font-size: 13px; color: var(--dim); background: var(--panel);
@@ -325,6 +325,20 @@ body.phonemode > :not(#phone) { display: none !important; }
     body:not([data-tab=song]) #files, body:not([data-tab=song]) #boardbar,
     body:not([data-tab=song]) #songinfo, #transport label { display: none; }
     #tourbtn, footer details { display: none; }
+    /* The note pad, under the pattern: a little piano (black keys above, each between two white ones), then the
+       octave and instrument, then ===, Clear and up / down. */
+    #pad { display: block; padding: 6px; background: var(--panel); border-top: 1px solid var(--line); }
+    #grid { padding-bottom: 6px; }
+    .piano { display: grid; grid-template-columns: repeat(14, 1fr); grid-template-rows: auto auto; gap: 3px; }
+    .piano button { grid-row: 2; padding: 10px 0; background: #e8eaef; color: #14161c; font-weight: bold; }
+    .piano button.black { grid-row: 1; background: #0d0f14; color: var(--text); }
+    .piano button:hover { background: #e8eaef; }   /* a phone keeps "hover" after a tap: no grey key */
+    .piano button.black:hover { background: #0d0f14; }
+    .piano button:active { background: var(--cursor); color: white; }
+    .padrow { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
+    .padrow button { padding: 7px 12px; }
+    .padrow span { white-space: nowrap; }
+    .padrow .padinst { flex: 1; overflow: hidden; text-overflow: ellipsis; color: var(--inst); }
     #order, #instruments { max-height: 40vh; }
     input, select { font-size: 16px; }   /* smaller, and an iPhone zooms the whole page in when you tap one */
     #transport button { padding: 6px 10px; }

@@ -111,6 +111,32 @@
   <section id="centre">
     <div id="tracks"></div>
     <div id="grid" tabindex="0"></div>
+    <div id="pad" title="The note pad: tap a key to put that note in the cursor's cell (and hear it)">
+      <div class="piano">
+        <button data-pad="1" class="black" style="grid-column: 2 / span 2">C#</button>
+        <button data-pad="3" class="black" style="grid-column: 4 / span 2">D#</button>
+        <button data-pad="6" class="black" style="grid-column: 8 / span 2">F#</button>
+        <button data-pad="8" class="black" style="grid-column: 10 / span 2">G#</button>
+        <button data-pad="10" class="black" style="grid-column: 12 / span 2">A#</button>
+        <button data-pad="0" style="grid-column: 1 / span 2">C</button>
+        <button data-pad="2" style="grid-column: 3 / span 2">D</button>
+        <button data-pad="4" style="grid-column: 5 / span 2">E</button>
+        <button data-pad="5" style="grid-column: 7 / span 2">F</button>
+        <button data-pad="7" style="grid-column: 9 / span 2">G</button>
+        <button data-pad="9" style="grid-column: 11 / span 2">A</button>
+        <button data-pad="11" style="grid-column: 13 / span 2">B</button>
+      </div>
+      <div class="padrow">
+        <button data-pad="oct-">−</button><span>Octave <b id="padoct"></b></span><button data-pad="oct+">+</button>
+        <button data-pad="inst-">−</button><span class="padinst"><b id="padinst"></b></span><button data-pad="inst+">+</button>
+      </div>
+      <div class="padrow">
+        <button data-pad="stop" title="=== stop: the track goes silent">===</button>
+        <button data-pad="clear" title="Clear the note (and its instrument)">Clear</button>
+        <button data-pad="up" title="The row above">↑</button>
+        <button data-pad="down" title="The row below">↓</button>
+      </div>
+    </div>
   </section>
 
   <section id="right">
@@ -388,7 +414,9 @@
   <h3>On a phone</h3>
   <p>On a phone or a small tablet, the page shows one part at a time: pick it with the tabs at the bottom (Pattern,
   Song, Instruments, Extras). The play buttons stay at the top. A phone shows each cell short (its note and
-  instrument): the line under the pattern says the rest. Send to micro:bit works in Chrome on Android; an iPhone
+  instrument): the line under the pattern says the rest. To write notes, tap a cell, then use the <b>note pad</b>
+  under the pattern: tap a key of its piano to put that note in (and hear it); − and + change the octave and the
+  instrument the note gets; === stops the track, Clear takes a note out, and the arrows move up and down. Send to micro:bit works in Chrome on Android; an iPhone
   can't send to a micro:bit, so use <b>Share…</b> to move the song to a computer. On an iPhone, the silent switch
   mutes the page too.</p>
 

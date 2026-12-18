@@ -694,6 +694,14 @@ version."
   option 2": the Lights setting stays, starting at 30 (strip.py's own `LEDS = 30` too). And "let's tidy up the
   input boxes": the Lights box showed 400 while using 30; now it shows the number used. All 7 number boxes
   checked headless with 400, -4, abc and 7.6: each shows what it uses.
+- **The tracker on a phone: the note pad (18 Dec).** Kuro: "let's just do the onscreen note pad and update the
+  cursor - select/copy blocks can go later in like stage 4". Under the pattern on a small screen: a little piano
+  (7 white keys, the 5 black ones above, in a 14-column grid), octave − / +, instrument − / + with its name, ===,
+  Clear, ↑ / ↓. The keyboard and the pad share the same code (typeNote, typeStop, clearField, setOctave, split out
+  of the key handler), so they can't drift apart. The cursor line on a small screen says "tap a key on the note
+  pad", and changes back when the window grows. Checked headless (muted): C E G, octave +, C, === went into rows
+  0-4 as the keyboard would put them; Clear, ↑, Inst + and undo; no pad on a laptop; the tour, the strip test and
+  the number boxes still pass. Select / copy by touch: PLAN step 3. The phone work comes off the plan.
 - **Next after the phone: tests (18 Dec, planned).** Kuro: "after we sort the tracker on phone, I think it's time we
   added tests to this project - both web tracker and player are now pretty useful, so let's protect them with
   tests". In PLAN.md (step 2): one command for every check, page tests in the repo, the player's own tests,

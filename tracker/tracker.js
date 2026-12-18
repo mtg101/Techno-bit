@@ -287,6 +287,7 @@ function markCursor() {
     if (!row) return;
     const span = row.querySelectorAll(".c")[view.track].querySelector('[data-f="' + view.field + '"]');
     span.classList.add("cur");
+    renderPad();
     // Keep the cursor's row in view, with a few rows around it.
     const top = row.offsetTop - grid.offsetTop, h = row.offsetHeight;
     if (top - 3 * h < grid.scrollTop) grid.scrollTop = Math.max(0, top - 3 * h);
@@ -295,6 +296,7 @@ function markCursor() {
 }
 
 function renderInstruments() {
+    renderPad();   // the pad shows the instrument picked
     const ul = $("instruments");
     ul.innerHTML = "";
     for (const n of instNumbers()) {
@@ -574,6 +576,18 @@ function explainEffect(fx) {
     }
 }
 
+// A small screen (a phone, or a tablet held upright): the tabs and the note pad show.
+function onPhone() {
+    return matchMedia("(max-width: 900px)").matches;
+}
+
+// The note pad's labels: the octave, and the instrument a tapped note gets.
+function renderPad() {
+    $("padoct").textContent = view.octave;
+    const inst = song.instruments[view.inst];
+    $("padinst").textContent = inst ? two(view.inst) + " " + inst.name : "none";
+}
+
 function describeCursor() {
     const s = $("status");
     s.className = "";
@@ -587,11 +601,13 @@ function describeCursor() {
     const where = "Pattern " + two(patNum()) + ", row " + view.row + ", track " + (view.track + 1) + ": ";
     let text;
     if (view.field === 0) {
-        text = cell[0] === 0 ? "note: play one with the keyboard (Z S X D C... and Q 2 W 3 E...), 1 for === (stop)" :
+        text = cell[0] === 0 ? (onPhone() ? "note: tap a key on the note pad below, or === to stop the track" :
+                                "note: play one with the keyboard (Z S X D C... and Q 2 W 3 E...), 1 for === (stop)") :
             cell[0] === Song.STOP ? "=== stop: this track goes silent" :
             "note " + Song.noteName(cell[0]).replace("-", "") + " (C-4 is middle C)";
     } else if (view.field === 1) {
-        text = !cell[1] ? "instrument: .. means the track's last one; type two digits to choose" :
+        text = !cell[1] ? (onPhone() ? "instrument: .. means the track's last one; pick one with Inst − / + on the pad, then tap a note" :
+                           "instrument: .. means the track's last one; type two digits to choose") :
             song.instruments[cell[1]] ? "instrument " + two(cell[1]) + ": " + song.instruments[cell[1]].name :
             "instrument " + two(cell[1]) + " isn't in the song: add it, or change this";
     } else if (view.field === 2) {
@@ -790,6 +806,42 @@ function editCell(fn) {
     }, {editor: false});
 }
 
+// Typing into the cursor's cell, the same from the keyboard and from the phone's note pad:
+// a note (its code) with the instrument picked, === (stop), or the note cleared.
+function typeNote(code) {
+    if (code < 1 || code > 96) return;
+    view.field = 0;
+    const inst = song.instruments[view.inst] ? view.inst : 0;
+    editCell(c => { c[0] = code; if (inst) c[1] = inst; });
+    const playWith = inst || (pattern()[view.row][view.track] || [])[1];
+    if (song.instruments[playWith]) previewInstrument(song.instruments[playWith], code);
+    advance(view.step);
+}
+
+function typeStop() {
+    view.field = 0;
+    editCell(c => { c[0] = Song.STOP; c[1] = 0; });
+    advance(view.step);
+}
+
+function clearField() {
+    editCell(c => {
+        if (view.field === 0) { c[0] = 0; c[1] = 0; }
+        if (view.field === 1) c[1] = 0;
+        if (view.field === 2) c[2] = null;
+        if (view.field === 3) c[3] = null;
+    });
+    advance(view.step);
+}
+
+function setOctave(o) {
+    view.octave = Math.max(0, Math.min(7, o));
+    $("octave").value = view.octave;
+    renderTryKeys();
+    renderPad();
+    scheduleSave();
+}
+
 function advance(rows) {
     const n = pattern().length;
     view.row = ((view.row + rows) % n + n) % n;
@@ -898,15 +950,7 @@ function gridKey(e) {
     if (k === "PageDown") return move(() => { view.row = Math.min(p.length - 1, view.row + 16); });
     if (k === "Home") return move(() => { view.row = 0; });
     if (k === "End") return move(() => { view.row = p.length - 1; });
-    if (k === "Delete") {
-        editCell(c => {
-            if (view.field === 0) { c[0] = 0; c[1] = 0; }
-            if (view.field === 1) c[1] = 0;
-            if (view.field === 2) c[2] = null;
-            if (view.field === 3) c[3] = null;
-        });
-        return advance(view.step);
-    }
+    if (k === "Delete") return clearField();
     if (k === "Insert") {
         change(() => {
             for (let r = p.length - 1; r > view.row; r--) p[r][view.track] = p[r - 1][view.track];
@@ -924,19 +968,8 @@ function gridKey(e) {
         return;
     }
     if (view.field === 0) {
-        if (e.code === "Digit1" || e.code === "Backquote") {
-            editCell(c => { c[0] = Song.STOP; c[1] = 0; });
-            return advance(view.step);
-        }
-        if (e.code in NOTE_KEYS) {
-            const code = view.octave * 12 + NOTE_KEYS[e.code] + 1;
-            if (code < 1 || code > 96) return;
-            const inst = song.instruments[view.inst] ? view.inst : 0;
-            editCell(c => { c[0] = code; if (inst) c[1] = inst; });
-            const playWith = inst || (pattern()[view.row][view.track] || [])[1];
-            if (song.instruments[playWith]) previewInstrument(song.instruments[playWith], code);
-            return advance(view.step);
-        }
+        if (e.code === "Digit1" || e.code === "Backquote") return typeStop();
+        if (e.code in NOTE_KEYS) return typeNote(view.octave * 12 + NOTE_KEYS[e.code] + 1);
         return false;
     }
     if (view.field === 1 && /^[0-9]$/.test(k)) {
@@ -982,10 +1015,7 @@ document.addEventListener("keydown", e => {
     }
     if (/^F[1-7]$/.test(e.key)) {
         e.preventDefault();
-        view.octave = Number(e.key[1]);
-        $("octave").value = view.octave;
-        renderTryKeys();
-        scheduleSave();
+        setOctave(Number(e.key[1]));
         status("Octave " + view.octave);
         return;
     }
@@ -1680,7 +1710,7 @@ function setUp() {
     $("by").onchange = e => change(() => { song.by = e.target.value.trim(); });
     $("bpm").onchange = e => change(() => { song.bpm = Math.max(32, Math.min(255, Math.round(Number(e.target.value)) || 125)); });
     $("speed").onchange = e => change(() => { song.speed = Math.max(1, Math.min(31, Math.round(Number(e.target.value)) || 6)); });
-    $("octave").onchange = e => { view.octave = Number(e.target.value); renderTryKeys(); scheduleSave(); };
+    $("octave").onchange = e => setOctave(Number(e.target.value));
     $("step").onchange = e => { view.step = Number(e.target.value); scheduleSave(); };
 
     $("new").onclick = () => {
@@ -1769,6 +1799,27 @@ function setUp() {
         }
         status("Saved main.py: the player. Put it on the micro:bit with song.bin.");
     };
+    // The phone's note pad (under the pattern on a small screen): each button says what it does in data-pad.
+    $("pad").addEventListener("click", e => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const what = b.dataset.pad, n = pattern().length, insts = instNumbers();
+        if (/^\d+$/.test(what)) typeNote(view.octave * 12 + Number(what) + 1);
+        else if (what === "stop") typeStop();
+        else if (what === "clear") clearField();
+        else if (what === "up") advance(-1);
+        else if (what === "down") advance(1);
+        else if (what === "oct-") setOctave(view.octave - 1);
+        else if (what === "oct+") setOctave(view.octave + 1);
+        else if ((what === "inst-" || what === "inst+") && insts.length) {
+            const at = insts.indexOf(view.inst), step = what === "inst+" ? 1 : -1;
+            view.inst = insts[((at < 0 ? 0 : at + step) % insts.length + insts.length) % insts.length];
+            renderInstruments();
+            renderEditor();
+        }
+    });
+    // The screen turning (or a window resized) between small and big: the cursor line's words change with it.
+    matchMedia("(max-width: 900px)").addEventListener("change", describeCursor);
     // On a phone or a small tablet: one panel at a time, picked with the tabs at the bottom (style.css shows the
     // panel named by body's data-tab).
     document.querySelectorAll("#tabs button").forEach(b => {

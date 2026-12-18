@@ -11,16 +11,7 @@ Last updated: 17 December 2026.
 
 ### Next
 
-1. [ ] **The tracker on a phone.** Kuro (18 Dec): "not all students have access to a big tablet or laptop, so we
-   should try and make it functional as an editor and player at least". First pass done and it works on a phone (see
-   NOTES). Still to do:
-   - [ ] **An on-screen note pad** (the second pass): with a cell picked, a pad at the bottom: 12 note buttons in
-     piano order, octave − / +, instrument − / +, stop (===), clear, and up / down; a tapped note goes in and
-     plays, as the keyboard's do. Then a phone can write songs, not just read and play them.
-   - [ ] The cursor line still says "play one with the keyboard (Z S X D C...)": on a phone, say "the note pad".
-   - [ ] Later, maybe: selecting and copying blocks by touch.
-
-2. [ ] **Tests that protect the tracker and the player** (after the phone work). Kuro (18 Dec): "I think it's
+1. [ ] **Tests that protect the tracker and the player.** Kuro (18 Dec): "I think it's
    time we added tests to this project - both web tracker and player are now pretty useful, so let's protect them
    with tests". What we have: the checks in `single/tools/` (`check_tracker.py`, `check_import.py`,
    `check_oled.py`, `check_strip.py`, `make_editor_copy.py --check`), run by hand; and headless page tests that
@@ -37,13 +28,16 @@ Last updated: 17 December 2026.
      GitHub's machines), so a change that breaks something shows a red cross on GitHub.
    - [ ] Docs: how to run them, in `single/README.md` and `tracker/README.md`; CLAUDE.md's checks.
 
-3. [ ] **The LED strip: what's left.** It works on the board, every effect (17-18 Dec: `strip.py`, the tracker's
+2. [ ] **The LED strip: what's left.** It works on the board, every effect (17-18 Dec: `strip.py`, the tracker's
    setting and pretend strip, `check_strip.py`, the docs; one extra at a time: the OLED or the strip). Still to do:
    - [ ] The note rainbow follows the first track playing a note, so a song with drums on track 1 is all red
      (Neon Grid): pick the track it follows, as the beat flash does?
    - [ ] A wiring picture for `single/README.md`, like the speaker's.
    - [ ] Later, to think about: picking each instrument's colour by hand in the tracker (a colour beside each
      instrument, kept in the song: the song format would need it). For now they're made from its number.
+
+3. [ ] **Later: the tracker on a phone, selecting and copying blocks by touch.** Kuro (18 Dec): "select/copy blocks
+   can go later in like stage 4". (A phone can read, play and write songs now: tabs, short cells, the note pad.)
 
 4. [ ] **Later: play together: a song for 2 or more boards, kept in step by radio.** Kuro (13 Dec): "we could borrow
    from the band idea - radio controlled multiple devices playing - but because each device has 4 tracks just

@@ -679,7 +679,25 @@ version."
   "white cleared, only first 4 lit - works". On the way the board showed **504** and ignored reset: a 5xx code is
   the micro:bit's own "copying a program over USB failed" (504: timed out), not our program; flashing again
   cleared it, and Korobeiniki then played a few minutes with no error. (Claude was reading the USB serial port
-  while it happened: don't poke the port during a test.)
+  while it happened: don't poke the port during a test.) Later found: a USB listener Claude had started was still
+  running (unseen) through the reboot and the next flashes: most likely the cause of the 504.
+- **LED strip: all the lights, up to 30 (18 Dec).** Kuro: "given we can light all 30 from the 3v mcrobit... Let's
+  just all available LEDs. Easiest is the note rainbow: just keep the river flowing down all available LEDs. Level
+  meter will need to scale to hw many LEDs are available ... Tracks... I guess split into 4 sections? ... fun
+  integer maths when you've got a number like 30". The rainbow and the meter already went by `LEDS` (the meter's
+  split by tenths: 30 = 18 green, 6 yellow, 6 red); the track lights now split the strip in 4: light i for track
+  `i * 4 // LEDS` (8 lights: 2 each; 30: 8, 7, 8, 7). Up to 30 in the tracker (the pretend strip wraps).
+  `check_strip.py` now checks 30, 10, 8 and 3 lights: same. Board (Canon, speaker off, once round, 30 lights;
+  57.6 s expected): tracks 57.7 s, rainbow 57.7 s, meter 57.5 s; free memory 23-24.5 KB.
+  Then Kuro: "the device should autodetect how many leds are available". It can't: a strip only listens (colours
+  go in, nothing comes back), so the board can't tell 8 lights from 30 or none. Kuro: "tracker sets it is fine -
+  option 2": the Lights setting stays, starting at 30 (strip.py's own `LEDS = 30` too). And "let's tidy up the
+  input boxes": the Lights box showed 400 while using 30; now it shows the number used. All 7 number boxes
+  checked headless with 400, -4, abc and 7.6: each shows what it uses.
+- **LED strip: the clips matter (18 Dec).** Kuro, with new 3-pin JST-to-wire leads: "only red was showing again -
+  but I realised i'd pulled the cros clips off the board a bit, touching but now a big contact - making them clip
+  on better fixed it". So the red-only strip (17 Dec) was the clips: a poor contact loses voltage, red needs the
+  least. In the docs: clip firmly onto the rings.
 - **Next: an LED strip (17 Dec, planned).** Kuro: "having the oled for the tracker is great - but it needs a
   breadboard and breadouts - led strips only need croc clips - sowhat are a couple of fx we could have on our
   tracker that uses them - single strip, max 10 leds, can choose single effect (and can still separately choose

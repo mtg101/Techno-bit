@@ -4,7 +4,7 @@
 // under the pretend screen lights exactly as a strip on the micro:bit would. (tools/check_strip.py, in single/,
 // checks the two make the same colours.)
 //
-//   const strip = Strip.make(effect, leds)    effect: meter, rainbow or tracks; leds: how many (1-10)
+//   const strip = Strip.make(effect, leds)    effect: meter, rainbow or tracks; leds: how many (1-30)
 //   strip.meter(notes, levels)               each voice's note code and how loud (0-1), every 30 ms
 //   strip.rainbow(codes)                     a new row: its 4 note codes (0: none)
 //   strip.tracks(notes, insts, levels)       each voice's note code, instrument and how loud, every 30 ms
@@ -70,14 +70,16 @@ const Strip = (function () {
         };
 
         strip.tracks = function (notes, insts, levels) {
-            for (let v = 0; v < 4 && v < leds; v++) {
+            const lit = [];
+            for (let v = 0; v < 4; v++) {
                 let k = 0;
                 if (notes[v] && insts[v]) {
                     k = Math.min(4, Math.trunc(levels[v] * 4));
                     if (k === 0 && levels[v] > 0) k = 1;
                 }
-                strip.colours[v] = SHADES[k][(((insts[v] - 1) % 8) + 8) % 8];
+                lit.push(SHADES[k][(((insts[v] - 1) % 8) + 8) % 8]);
             }
+            for (let i = 0; i < leds; i++) strip.colours[i] = lit[Math.floor(i * 4 / leds)];   // the strip in 4 parts
         };
 
         return strip;

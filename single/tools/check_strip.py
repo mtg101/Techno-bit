@@ -6,7 +6,7 @@ changing strip.py, change strip.js the same way, run tools/make_editor_copy.py, 
 player/ and songs/ it checks:
     1. what the player shares, every frame: player.js gives each voice the same instrument as the player's
        voice_inst (the notes and loudness are checked by check_oled.py);
-    2. the colours: strip.js lights the same colours as strip.py, for each effect, on a strip of 10 LEDs and of 8:
+    2. the colours: strip.js lights the same colours as strip.py, for each effect, on strips of 30, 10, 8 and 3:
        the rainbow at every row of the song, the meter and the track lights every 8 frames (about 33 ms);
     3. the board's copies: each shortened copy lights the same as the full strip.py (both run as on the board,
        step by step, through the same few moments of the song).
@@ -31,7 +31,7 @@ import make_editor_copy  # noqa: E402 (the effects' names)
 
 SINGLE, TRACKER = check_tracker.SINGLE, check_tracker.TRACKER
 EVERY = 8              # frames between looks at the song (the meter, the track lights)
-STRIP_LENGTHS = (10, 8)
+STRIP_LENGTHS = (30, 10, 8, 3)
 
 STRIP_JS = """
 const [songJs, playerJs, stripJs, songPy, movesJson, out] = process.argv.slice(1);
@@ -87,9 +87,9 @@ class PretendStrip:
 
 def load_strip(source, leds, clock):
     """strip.py (or a copy of it) as a module, with LEDS set, a pretend neopixel and a pretend clock."""
-    for line in ("LEDS = 10", "LEDS=10"):
+    for line in ("LEDS = 30", "LEDS=30"):
         if line in source:
-            source = source.replace(line, line.replace("10", str(leds)), 1)
+            source = source.replace(line, line.replace("30", str(leds)), 1)
             break
     else:
         raise AssertionError("strip.py's LEDS line has changed")

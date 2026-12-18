@@ -1,27 +1,27 @@
 # Techno:bit single: an LED strip for the player (optional)
 #
 # Put this file on the micro:bit beside main.py and song.bin, with a strip of NeoPixel LEDs (WS2812 or SK6812,
-# up to 10 of them are used) on croc clips: its data wire on pin 1, its GND on GND, and its power on 3V. Without
+# up to 30 of them are used) on croc clips: its data wire on pin 1, its GND on GND, and its power on 3V. Without
 # this file, or without a strip, the song plays just the same.
 #
-# Strips are made for 5 volts, but a WS2812B strip shows every colour on the micro:bit's 3V when it's kept dim
-# (BRIGHT, below). Some strips don't: an M5Stack SK6812 strip only lit red on 3V; those want 4.5 V (a 3xAA
-# battery box, its minus clipped to the micro:bit's GND too).
+# Strips are made for 5 volts, but our WS2812B and SK6812 strips show every colour on the micro:bit's 3V when
+# they're kept dim (BRIGHT, below): all 30 lights of one, lit white. If a strip shows only red, check the clips:
+# a poor contact loses some of the voltage, and red needs the least.
 #
 # The EFFECT, one of:
 #   meter     the strip fills with how loud the song is: green, then yellow, then red at the top, with a peak
 #             light that falls back slowly
 #   rainbow   each new note lights the first LED in its note's colour (C red, round the rainbow to B), and the
 #             colours slide along the strip: the tune leaves a trail
-#   tracks    the first 4 LEDs, one for each track, lit while it plays a note, in its instrument's colour, as
-#             bright as it's playing
+#   tracks    the strip in 4 parts, one for each track, lit while it plays a note, in its instrument's colour,
+#             as bright as it's playing
 # Only the effect picked goes on the board, to save space: lines between "# [meter]" and "# [end]" are only for
 # the meter, and so on. tools/make_editor_copy.py cuts out the rest, sets the EFFECT line, and shortens what's
 # left, for the tracker page to put on a board.
 #
 # Like the screen (oled.py), the strip only gets the time the sound leaves: main.py's loop calls step() between
-# sound frames. Sending colours to 10 LEDs stops everything for about 0.9 ms (a sound frame lasts 4 ms), so it's
-# only sent when something has changed, at most every EVERY ms.
+# sound frames. Sending colours stops everything (about 0.9 ms for 10 LEDs, more for more; a sound frame lasts
+# 4 ms), so it's only sent when something has changed, at most every EVERY ms.
 
 from microbit import pin1
 import neopixel
@@ -29,7 +29,7 @@ import time
 
 EFFECT = "meter"     # what the strip shows: meter, rainbow or tracks (see above)
 
-LEDS = 10            # how many LEDs the strip has, up to 10 (a longer strip: the rest stay dark). The tracker sets it
+LEDS = 30            # how many LEDs the strip has, up to 30 (a longer strip: the rest stay dark). The tracker sets it
 BLANK = 60           # lights made dark at the start: any strip up to this long starts clean (see Strip below)
 EVERY = 30           # ms between looks at the song (the meter and the track lights)
 BRIGHT = 32          # the brightest any colour gets (0-255): dim. On the micro:bit's 3V, a brighter strip draws
@@ -52,7 +52,7 @@ def colour(red, green, blue):
 # garbage (see oled.py). Changing an LED is then just pointing it at a colour already made.
 # [meter]
 # Each LED, lit: green for the bottom 6 tenths of the strip, yellow up to 8 tenths, red at the top (10 LEDs: 6, 2
-# and 2; 8 LEDs: 4, 2 and 2).
+# and 2; 8 LEDs: 4, 2 and 2; 30 LEDs: 18, 6 and 6).
 GREEN = colour(0, 255, 0)
 YELLOW = colour(255, 180, 0)
 RED = colour(255, 0, 0)
@@ -71,6 +71,9 @@ INSTRUMENT_COLOURS = [(255, 0, 0), (0, 60, 255), (0, 255, 0), (255, 200, 0), (16
                       (255, 90, 0), (255, 40, 160)]
 SHADES = [[DARK] * 8] + [[colour(r * k // 4, g * k // 4, b * k // 4) for (r, g, b) in INSTRUMENT_COLOURS]
                          for k in range(1, 5)]
+# Which track each LED shows: the strip in 4 parts, LED i for track i * 4 // LEDS (whole-number division: rounded
+# down). 8 LEDs: 2 each (0 0 1 1 2 2 3 3); 30 LEDs: 8, 7, 8 and 7, as 4 doesn't go into 30 exactly.
+PART = [i * 4 // LEDS for i in range(LEDS)]
 # [end]
 
 
@@ -105,6 +108,9 @@ class Strip:
         # [end]
         # [rainbow]
         self.row_seen = -1             # now[3] when the rows were last looked at
+        # [end]
+        # [tracks]
+        self.lit = [DARK] * 4          # each track's colour this time
         # [end]
         self.send()                    # all dark to start with
 
@@ -157,17 +163,19 @@ class Strip:
 
     # [tracks]
     def tracks(self):
-        # The first 4 LEDs: each track's, in its instrument's colour, 1 to 4 quarters bright with how loud it is
-        # (any sound at all: at least a quarter). Dark when it has no note. (A strip of under 4 LEDs: the first
-        # tracks only.)
-        for v in range(min(4, LEDS)):
+        # Each track's colour: its instrument's, 1 to 4 quarters bright with how loud it is (any sound at all: at
+        # least a quarter); dark when it has no note. Then each LED takes the colour of its track (PART).
+        lit = self.lit
+        for v in range(4):
             k = 0
             if self.voice_note[v] and self.voice_inst[v]:
                 level = self.voice_level[v]
                 k = min(4, int(level * 4))
                 if k == 0 and level > 0:
                     k = 1
-            self.wanted[v] = SHADES[k][(self.voice_inst[v] - 1) % 8]
+            lit[v] = SHADES[k][(self.voice_inst[v] - 1) % 8]
+        for i in range(LEDS):
+            self.wanted[i] = lit[PART[i]]
     # [end]
 
     def step(self):

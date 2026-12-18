@@ -136,7 +136,7 @@ A strip of coloured lights can light up with the song. Unlike the screen, it nee
 clips. It's an extra too, and **one extra at a time**: the screen or the strip, not both (both at once can be too
 much for the board).
 
-**The strip:** a **WS2812B** strip (sometimes called NeoPixels), up to 10 lights. Clip onto the strip's input
+**The strip:** a **WS2812B** strip (sometimes called NeoPixels), up to 30 lights. Clip onto the strip's input
 end: the end the little arrows on the strip point away from. Go by the labels on the strip: the wires' colours
 differ from strip to strip (ours are below).
 
@@ -148,7 +148,8 @@ differ from strip to strip (ours are below).
 
 Pin 0 is the speaker's, so the strip uses pin 1. The micro:bit's 3V can't drive the lights bright: the voltage
 drops and blue goes first. So the player keeps them dim (32 of 255), where a WS2812B strip shows every colour.
-If a strip lights only red, check the crocodile clips first: a clip that grips badly on 3V or GND loses some of
+**Clip on firmly**, right round the micro:bit's rings: a clip that only just touches is the commonest problem.
+If a strip lights only red, or only some of its lights, check the crocodile clips first: a clip that grips badly on 3V or GND loses some of
 the voltage, and red needs the least (about 2V; green and blue about 3V), so it's the colour left. Our M5Stack
 SK6812 strip (made for 5V) lit only red one day and every colour the next, re-clipped.
 
@@ -158,19 +159,20 @@ SK6812 strip (made for 5V) lit only red one day and every colour the next, re-cl
   falls slowly.
 - **Note rainbow:** each new note lights the first light in its note's colour (C red, round the rainbow to B
   pink), and the colours run along the strip. It follows the first track playing a note on each row.
-- **Track lights:** the first 4 lights, one for each track, light up in the colour of the instrument it's playing
+- **Track lights:** the strip in 4 parts, one for each track (light *i* for track *i* × 4 ÷ the number of lights,
+  rounded down: 8 lights make 2 each, 30 make 8, 7, 8 and 7), lit in the colour of the instrument it's playing
   (instrument 1 red, 2 blue, 3 green, 4 yellow, 5 purple, 6 cyan, 7 orange, 8 pink; then round again), brighter
   as it's louder.
 
 **Putting it on:** in the [tracker](../tracker/), pick the effect under **LED strip** (left) and how many lights
-your strip has (up to 10; on a longer strip the rest stay dark: the player darkens the first 60 as it starts). **Send to micro:bit** and **Download .hex** then put the strip's program, `strip.py`, on the
+your strip has (it starts at 30, the most; there's no way for the board to find out: a strip only listens; on a longer strip the rest stay dark: the player darkens the first 60 as it starts). **Send to micro:bit** and **Download .hex** then put the strip's program, `strip.py`, on the
 board with the song; **Save player** saves it beside `main.py`. Only the effect picked goes on (about 1.1-1.2 KB).
 The page's pretend strip shows what the board's will.
 
 **How it works:** [player/strip.py](player/strip.py) is the strip's program, fully explained. Like the screen,
 `main.py`'s loop calls its `step()` in the time the sound leaves: the meter and the track lights look at the song
 every 30 ms, the rainbow on each new row, and the lights are sent only when they change (10 lights take about
-1 ms to send). A board test found the song kept its time with the strip and the screen together (one play of
+1 ms to send; on 30 lights a board test found each effect kept the song's time). A board test found the song kept its time with the strip and the screen together (one play of
 Canon), but a longer one (Korobeiniki, two or three times round) began to stutter: so it's one at a time, until we
 find out why. `tools/make_editor_copy.py` makes a shortened copy for
 each effect (`tracker/board_strip.js`), and `tools/check_strip.py` checks the tracker's pretend strip lights

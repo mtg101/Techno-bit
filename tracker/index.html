@@ -82,7 +82,7 @@
 
     <h2>LED strip</h2>
     <p class="hint">An extra for a micro:bit with a strip of lights on pin 1 (see Help): how it lights up as the song plays. One extra at a time: the OLED screen or the strip.</p>
-    <label title="How the strip lights up: a level meter (how loud the song is, green to red), a note rainbow (each new note a colour, running along the strip) or track lights (the first 4 lights, one for each track, in its instrument's colour, bright as it's loud). Off: nothing extra goes on the micro:bit">Shows
+    <label title="How the strip lights up: a level meter (how loud the song is, green to red), a note rainbow (each new note a colour, running along the strip) or track lights (the strip in 4 parts, one for each track, in its instrument's colour, bright as it's loud). Off: nothing extra goes on the micro:bit">Shows
       <select id="stripfx">
         <option value="">off</option>
         <option value="meter">level meter</option>
@@ -91,7 +91,7 @@
       </select>
     </label>
     <div id="stripon">
-      <label title="How many lights your strip has (up to 10)">Lights <input id="stripleds" type="number" min="1" max="10" value="8"></label>
+      <label title="How many lights your strip has (up to 30)">Lights <input id="stripleds" type="number" min="1" max="30" value="30"></label>
       <div id="strip" title="The strip as the micro:bit would light it, as the song plays (brighter here: the real one is kept dim)"></div>
     </div>
   </section>
@@ -374,11 +374,11 @@
   use, so it's off unless you pick it. The pretend screen shows what the real one will.</p>
 
   <h3>An LED strip</h3>
-  <p>A strip of up to 10 lights (WS2812B, sometimes called NeoPixels) needs only three crocodile clips: the strip's
+  <p>A strip of up to 30 lights (WS2812B, sometimes called NeoPixels) needs only three crocodile clips: the strip's
   + (red) to 3V, GND (white) to GND, and its data in (DIN, green) to pin 1. Clip onto the end the arrows on the strip
-  point away from. Under <b>LED strip</b> (left), pick how it lights up: a <b>level meter</b> (green, yellow, red as
+  point away from, and clip on firmly: a loose clip makes the strip show only red. Under <b>LED strip</b> (left), pick how it lights up: a <b>level meter</b> (green, yellow, red as
   the song gets louder), a <b>note rainbow</b> (each new note's colour runs along the strip: C red, round the
-  rainbow to B pink) or <b>track lights</b> (the first 4 lights, one for each track, in the colour of the instrument
+  rainbow to B pink) or <b>track lights</b> (the strip in 4 parts, one for each track, in the colour of the instrument
   it's playing, brighter as it's louder). Set how many lights your strip has (on a longer strip, the rest stay dark). It's one extra at a time: the OLED
   screen or the strip. The lights are kept dim: the micro:bit's 3V can't power them bright (blue goes first).</p>
 </dialog>

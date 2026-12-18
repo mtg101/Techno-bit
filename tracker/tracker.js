@@ -1222,13 +1222,13 @@ function paintOled(screen) {
 }
 
 // --- The LED strip (optional) ---
-// A strip of up to 10 lights on pin 1 can light up with the song: single/player/strip.py does it, with one effect
+// A strip of up to 30 lights on pin 1 can light up with the song: single/player/strip.py does it, with one effect
 // (a level meter, a note rainbow or track lights). Only the effect picked goes on the board: board_strip.js has a
 // shortened strip.py for each, and the number of lights is set in its LEDS line. The pretend strip here is lit by
 // strip.js, a copy of strip.py's colours (single/tools/check_strip.py checks they match). One extra at a time: picking
 // the strip turns the OLED screen off, and the other way round (both at once can be too much for the board).
 
-const strip = {fx: "", leds: 8};
+const strip = {fx: "", leds: 30};
 
 function loadStrip() {
     try {
@@ -1244,7 +1244,8 @@ function loadStrip() {
 
 function saveStrip() {
     strip.fx = $("stripfx").value;
-    strip.leds = Math.max(1, Math.min(10, Math.round(Number($("stripleds").value)) || 8));
+    strip.leds = Math.max(1, Math.min(30, Math.round(Number($("stripleds").value)) || 30));
+    $("stripleds").value = String(strip.leds);   // show the number used (400 -> 30, -4 -> 1)
     $("stripon").hidden = !strip.fx;
     if (strip.fx && oled.fx) {   // one extra at a time: the strip, so the screen goes off
         $("oledfx").value = "";
@@ -1258,7 +1259,7 @@ function saveStrip() {
 // The board's strip.py for the effect picked, with the number of lights set: null when it's off.
 function stripFile() {
     if (!strip.fx) return null;
-    return BOARD_STRIP[strip.fx].replace("LEDS=10", "LEDS=" + strip.leds);
+    return BOARD_STRIP[strip.fx].replace("LEDS=30", "LEDS=" + strip.leds);
 }
 
 function makeStrip() {

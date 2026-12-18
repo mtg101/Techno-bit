@@ -711,6 +711,9 @@ version."
   `tests/README.md`: how to run them, what each checks, `--update`, what they can't check; linked from the
   README (a Tests section), single/README (its "The tests" are the phase-1 board experiments) and
   tracker/README.
+  The first run on GitHub (pushed 18 Dec, 21:08): 9 of 10 passed; "page" failed because Chrome took over 10 s
+  to start on the fresh machine (browser.js waited 10 s for it); "tour", started later, passed. browser.js now
+  waits up to a minute and says if Chrome quit instead.
 - **Tests, step 5: the page (18 Dec).** `tests/page_tests.js` (Node.js, nothing to install) drives the tracker
   page in a hidden, muted Chrome (`tests/browser.js`: `--headless=new --mute-audio`, its own empty profile, over
   Chrome's debugging port). 11 tests: loads (no errors, the Examples menu, the meter fits); every example plays;

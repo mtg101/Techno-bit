@@ -42,10 +42,18 @@ class Browser {
                        "--autoplay-policy=no-user-gesture-required", "--no-first-run", "--disable-gpu", "about:blank"];
         if (process.platform === "linux") flags.unshift("--no-sandbox");   // GitHub's machines need it
         b.chrome = spawn(findChrome(), flags, {stdio: "ignore"});
-        // Chrome picks a free port and writes it in the profile: wait for it.
+        // Chrome picks a free port and writes it in the profile: wait for it (up to a minute: the first Chrome on a
+        // fresh GitHub machine took over 10 s).
+        let quit = null;
+        b.chrome.on("exit", code => { quit = code; });
         const portFile = path.join(b.profile, "DevToolsActivePort");
-        for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await sleep(100);
-        const port = fs.readFileSync(portFile, "utf8").split("\n")[0];
+        let port = "";
+        for (let i = 0; i < 600 && !port; i++) {
+            if (quit !== null) throw new Error("Chrome quit as it started (exit code " + quit + ")");
+            try { port = fs.readFileSync(portFile, "utf8").split("\n")[0].trim(); } catch (e) { /* not there yet */ }
+            if (!port) await sleep(100);
+        }
+        if (!port) throw new Error("Chrome didn't start in a minute");
         let page;
         for (let i = 0; i < 50 && !page; i++) {
             try { page = (await (await fetch("http://127.0.0.1:" + port + "/json")).json()).find(t => t.type === "page"); }

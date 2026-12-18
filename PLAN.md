@@ -11,22 +11,40 @@ Last updated: 17 December 2026.
 
 ### Next
 
-1. [ ] **Tests that protect the tracker and the player.** Kuro (18 Dec): "I think it's
-   time we added tests to this project - both web tracker and player are now pretty useful, so let's protect them
-   with tests". What we have: the checks in `single/tools/` (`check_tracker.py`, `check_import.py`,
-   `check_oled.py`, `check_strip.py`, `make_editor_copy.py --check`), run by hand; and headless page tests that
-   so far only lived in Claude's scratch folder (never in the repo). The idea, to plan in detail first:
-   - [ ] **One command runs everything** (e.g. `python tools/run_tests.py` from `single/`): every check above,
-     a pass or fail for each, and what failed.
-   - [ ] **Page tests in the repo:** the page driven in headless Chrome (muted): it loads with no errors; each
-     example plays; editing (notes, undo / redo, the number boxes); save and open give back the same song;
-     Share's link gives back the same song; Download .hex holds the right files (and the extras when on); the
-     OLED and strip settings; the phone layout's tabs.
-   - [ ] **The player's own tests:** the pretend-board runs (every song, sample for sample against a saved run),
-     reading bad song.bin files, the effects one by one.
-   - [ ] **Run them on every push** with GitHub Actions (free for a public repo: Python, Node.js and Chrome on
-     GitHub's machines), so a change that breaks something shows a red cross on GitHub.
-   - [ ] Docs: how to run them, in `single/README.md` and `tracker/README.md`; CLAUDE.md's checks.
+1. [ ] **Tests that protect the tracker and the player.** Kuro (18 Dec): "I think it's time we added tests to
+   this project - both web tracker and player are now pretty useful, so let's protect them with tests". Planned
+   with Kuro (18 Dec). What we have: four checks in `single/tools/` (`check_tracker.py` 20 s, `check_oled.py` 23 s,
+   `check_strip.py` 12 s, `check_import.py` 1 s) and `make_editor_copy.py --check`, run by hand. They compare the
+   page's JavaScript with the Python: if both change the same way (the player's sound changed by accident), nothing
+   notices. The page tests so far only lived in Claude's scratch folder. The plan, in order (hand over after each
+   step for Kuro to check):
+
+   - [ ] **1. A `tests/` folder and one command:** `python tests/run_tests.py` runs everything and says PASS or
+     FAIL for each, what went wrong, and a summary at the end (2-3 minutes in all; `--quick` skips the slow ones).
+   - [ ] **2. The checks we have,** called by the runner, kept as they are.
+   - [ ] **3. Every song:** the examples (`single/player/song.py`, the 11 in `single/songs/`), the imports (the
+     band's 6 `.xm`; the 4 CityXen `.mod` in `tracker/mods/`, not tested at all yet; `check_import.py`'s hand-made
+     test files). For each: it **compiles**, in Python and in the page's JavaScript, to the same bytes; **it fits**
+     (the meter says "fits" for files and memory); its **sound is saved**: a fingerprint of every sample the player
+     makes, kept in a file, so a sound that changes when it shouldn't fails and names the song. When we change the
+     sound on purpose, `run_tests.py --update` saves the new fingerprints (the diff shows which songs changed).
+   - [ ] **4. Compiler tests:** deliberately broken songs (a bad note, a missing instrument, a pattern too long...)
+     each give the right error on the right line: students see those messages.
+   - [ ] **5. Page tests** in headless Chrome (muted, nothing to install): it loads with no errors; every example
+     plays; typing notes, undo / redo, the number boxes; save then open, and Share's link, give back the same
+     song; the .hex holds the right files (and the extras when on); the OLED and strip settings, one at a time;
+     the phone tabs and the note pad; "Show me" runs to the end. A screenshot saved on a failure.
+   - [ ] **6. The band, kept safe while parked:** `check_tune` finds no problems in any tune; `xm_to_program`
+     still makes each program byte for byte; the pretend micro:bit run matches.
+   - [ ] **7. On every push: GitHub Actions** runs the same command on GitHub's machines (free for a public repo;
+     Python, Node.js and Chrome are there): a ✓ or ✗ beside each commit, a badge on the README, failure
+     screenshots to download.
+   - [ ] **8. The rules, in CLAUDE.md:** run the tests before handing over; a new feature comes with a test; a bug
+     fix comes with a test that would have caught it. Docs: how to run them (`single/README.md`,
+     `tracker/README.md`).
+
+   **What tests can't cover:** the real board (timing, the sound out loud, the OLED screen and the strip) still
+   needs Kuro and a micro:bit; so does Send to micro:bit over USB.
 
 2. [ ] **The LED strip: what's left.** It works on the board, every effect (17-18 Dec: `strip.py`, the tracker's
    setting and pretend strip, `check_strip.py`, the docs; one extra at a time: the OLED or the strip). Still to do:

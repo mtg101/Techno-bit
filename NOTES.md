@@ -694,6 +694,12 @@ version."
   option 2": the Lights setting stays, starting at 30 (strip.py's own `LEDS = 30` too). And "let's tidy up the
   input boxes": the Lights box showed 400 while using 30; now it shows the number used. All 7 number boxes
   checked headless with 400, -4, abc and 7.6: each shows what it uses.
+- **Tests: the plan (18 Dec).** Claude's outline: a `tests/` folder and one command, the checks we have, every
+  song's sound saved as a fingerprint, compiler error tests, page tests in headless Chrome, the band's tools,
+  GitHub Actions on every push, rules in CLAUDE.md. Kuro: "all the song compiles - the examples plus imports?":
+  yes: the examples, the band's .xm, the 4 CityXen .mod in tracker/mods (not tested at all so far), the import
+  check's test files; each compiled (Python and JavaScript, the same bytes), checked it fits, and its sound
+  saved. Kuro: "yes write it into the plan". In PLAN.md, step 1.
 - **The tracker on a phone: the note pad (18 Dec).** Kuro: "let's just do the onscreen note pad and update the
   cursor - select/copy blocks can go later in like stage 4". Under the pattern on a small screen: a little piano
   (7 white keys, the 5 black ones above, in a 14-column grid), octave − / +, instrument − / + with its name, ===,

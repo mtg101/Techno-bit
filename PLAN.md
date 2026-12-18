@@ -19,15 +19,7 @@ Last updated: 17 December 2026.
    notices. The page tests so far only lived in Claude's scratch folder. The plan, in order (hand over after each
    step for Kuro to check):
 
-   - [ ] **1. A `tests/` folder and one command:** `python tests/run_tests.py` runs everything and says PASS or
-     FAIL for each, what went wrong, and a summary at the end (2-3 minutes in all; `--quick` skips the slow ones).
-   - [ ] **2. The checks we have,** called by the runner, kept as they are.
-   - [ ] **3. Every song:** the examples (`single/player/song.py`, the 11 in `single/songs/`), the imports (the
-     band's 6 `.xm`; the 4 CityXen `.mod` in `tracker/mods/`, not tested at all yet; `check_import.py`'s hand-made
-     test files). For each: it **compiles**, in Python and in the page's JavaScript, to the same bytes; **it fits**
-     (the meter says "fits" for files and memory); its **sound is saved**: a fingerprint of every sample the player
-     makes, kept in a file, so a sound that changes when it shouldn't fails and names the song. When we change the
-     sound on purpose, `run_tests.py --update` saves the new fingerprints (the diff shows which songs changed).
+   Steps 1-3 done (18 Dec: `tests/run_tests.py`, the 5 checks we had, every song's sound saved; see NOTES).
    - [ ] **4. Compiler tests:** deliberately broken songs (a bad note, a missing instrument, a pattern too long...)
      each give the right error on the right line: students see those messages.
    - [ ] **5. Page tests** in headless Chrome (muted, nothing to install): it loads with no errors; every example

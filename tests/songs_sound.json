@@ -1,0 +1,146 @@
+{
+ "import of band/mods/canon.xm": {
+  "fits": true,
+  "samples": 3200000,
+  "song.bin bytes": 5121,
+  "sound": "0cf2771ec974ed32418eed1896e77be6"
+ },
+ "import of band/mods/korobeiniki.xm": {
+  "fits": true,
+  "samples": 3200000,
+  "song.bin bytes": 5290,
+  "sound": "5ce1059040547b65bad3b062cfe64f31"
+ },
+ "import of band/mods/major_general.xm": {
+  "fits": true,
+  "samples": 1649984,
+  "song.bin bytes": 6121,
+  "sound": "fc50d044818b70fd30668376369517a9"
+ },
+ "import of band/mods/manic_miner.xm": {
+  "fits": true,
+  "samples": 1400000,
+  "song.bin bytes": 3208,
+  "sound": "83e97c39cb4890a611c78428d498841a"
+ },
+ "import of band/mods/midnight_diner.xm": {
+  "fits": true,
+  "samples": 1400000,
+  "song.bin bytes": 4419,
+  "sound": "0251aa11c2a4c3ca03d486be0c785a93"
+ },
+ "import of band/mods/ode_to_joy.xm": {
+  "fits": true,
+  "samples": 3200000,
+  "song.bin bytes": 5126,
+  "sound": "69e9192db10a54b2268104803c5a685e"
+ },
+ "import of check_import's test.mod": {
+  "fits": true,
+  "samples": 180000,
+  "song.bin bytes": 581,
+  "sound": "f022859f4483626e82714101f8f0b25a"
+ },
+ "import of check_import's test.xm": {
+  "fits": true,
+  "samples": 17856,
+  "song.bin bytes": 190,
+  "sound": "8e9c9249ecf181fb3507ea7ea8523c5d"
+ },
+ "import of tracker/mods/aardvark_anomaly.mod": {
+  "fits": true,
+  "samples": 292960,
+  "song.bin bytes": 1559,
+  "sound": "a8a0453267a1b1c467434d6218135744"
+ },
+ "import of tracker/mods/covid19-sux.mod": {
+  "fits": true,
+  "samples": 527328,
+  "song.bin bytes": 2578,
+  "sound": "9eb490d82f0d210c56d06a497e461239"
+ },
+ "import of tracker/mods/deadline_returns.mod": {
+  "fits": true,
+  "samples": 468736,
+  "song.bin bytes": 1228,
+  "sound": "f23028f0548356a28a551229578ff223"
+ },
+ "import of tracker/mods/helmetguy3.mod": {
+  "fits": true,
+  "samples": 1257312,
+  "song.bin bytes": 4108,
+  "sound": "fcd49fa464bde6f119ba832aec0523a3"
+ },
+ "single/player/song.py": {
+  "fits": true,
+  "samples": 100000,
+  "song.bin bytes": 587,
+  "sound": "41e006167ddde1efa4b20eb847783916"
+ },
+ "single/songs/canon.py": {
+  "fits": true,
+  "samples": 449984,
+  "song.bin bytes": 3553,
+  "sound": "d3a09df6de5c6e0ce26710c847031642"
+ },
+ "single/songs/carol_of_the_bells.py": {
+  "fits": true,
+  "samples": 316384,
+  "song.bin bytes": 2478,
+  "sound": "fa6ee21b5cea9cbb9c7d8d53254028c1"
+ },
+ "single/songs/deck_the_halls.py": {
+  "fits": true,
+  "samples": 482112,
+  "song.bin bytes": 3970,
+  "sound": "3f855e1b412b2b8dd8f0b316925939e4"
+ },
+ "single/songs/jingle_bells.py": {
+  "fits": true,
+  "samples": 421856,
+  "song.bin bytes": 4608,
+  "sound": "3690af02c539e2a0def5470afd5ebcbc"
+ },
+ "single/songs/korobeiniki.py": {
+  "fits": true,
+  "samples": 449984,
+  "song.bin bytes": 4503,
+  "sound": "e8289bfe1d577d7ed16ac5c9c58a36ed"
+ },
+ "single/songs/maoz_tzur.py": {
+  "fits": true,
+  "samples": 624992,
+  "song.bin bytes": 5067,
+  "sound": "aa6abcb07934e2c1e2723c59cb1a5788"
+ },
+ "single/songs/neon_grid.py": {
+  "fits": true,
+  "samples": 509984,
+  "song.bin bytes": 3951,
+  "sound": "766d1e4904d8611ff0ed04e7c097fa6a"
+ },
+ "single/songs/pixel_quest.py": {
+  "fits": true,
+  "samples": 349984,
+  "song.bin bytes": 2796,
+  "sound": "5c8b941cc8aa60619cce31703e2802e4"
+ },
+ "single/songs/skaters_waltz.py": {
+  "fits": true,
+  "samples": 281248,
+  "song.bin bytes": 3247,
+  "sound": "7b8da3047505446eec5bbe21043efe1e"
+ },
+ "single/songs/starfield.py": {
+  "fits": true,
+  "samples": 535712,
+  "song.bin bytes": 3372,
+  "sound": "e24955c69fcaaef58427059a44e03f73"
+ },
+ "single/songs/we_wish_you.py": {
+  "fits": true,
+  "samples": 337472,
+  "song.bin bytes": 2654,
+  "sound": "493eb309e6cddd12f3b7873fb120db3c"
+ }
+}

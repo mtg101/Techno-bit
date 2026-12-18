@@ -694,6 +694,25 @@ version."
   option 2": the Lights setting stays, starting at 30 (strip.py's own `LEDS = 30` too). And "let's tidy up the
   input boxes": the Lights box showed 400 while using 30; now it shows the number used. All 7 number boxes
   checked headless with 400, -4, abc and 7.6: each shows what it uses.
+- **Tests, step 3: every song (18 Dec).** `tests/check_songs.py` (in run_tests as "songs", 24 s): the 12
+  examples and 12 imports (the band's 6 .xm; the 4 CityXen .mod in tracker/mods, never tested before; check_import's
+  test.mod and test.xm), each imported as the importer does by itself (the busiest 4 channels, its guesses, plain
+  squares). For each: compile_song.py and song.js make the same song.bin; it fits (files and memory counted as the
+  tracker's meter does, its numbers read from tracker.js; the examples must fit; all 24 do); the player run on the
+  PC once round, a SHA-256 of every sample saved in `tests/songs_sound.json` with the bytes, samples and fits.
+  The noise is seeded, so the same every run. A sound changed on purpose: `python tests/run_tests.py --update`
+  (passed on to the tests in tests/), and the JSON's diff shows which songs changed. Checked by breaking things:
+  a saved fingerprint changed (canon reported); song.js packing the speed wrong (every song: "song.js makes a
+  different song.bin"); the player 1 quieter (`LOUDEST` 30: all 24 "sound has changed"); an example with bpm 999
+  (the compiler's own message, with its line). The band imports run 3,200,000 samples: 64 patterns x 32 rows x
+  0.2 s, their real length. All 6 tests pass in 79 s.
+- **Tests, steps 1-2: one command (18 Dec).** `tests/run_tests.py`: a list of tests (name, folder, command, slow
+  or not, what it checks); runs each, prints PASS / FAIL and the time, and for a failure the end of what the test
+  printed; a summary; exit code 1 if anything failed (for GitHub Actions later). `--quick` skips the slow ones; a
+  word picks tests by name. The 5 checks we had are its first tests: all pass in 58 s (`--quick`: 2 s). Checked: a
+  test made to fail shows FAIL with its output and exit code 1; a word matching nothing lists the tests. (A first
+  try overwrote the "running" line with `\r`, which prints twice where the output isn't a terminal, as on GitHub:
+  now one line per test.)
 - **Tests: the plan (18 Dec).** Claude's outline: a `tests/` folder and one command, the checks we have, every
   song's sound saved as a fingerprint, compiler error tests, page tests in headless Chrome, the band's tools,
   GitHub Actions on every push, rules in CLAUDE.md. Kuro: "all the song compiles - the examples plus imports?":

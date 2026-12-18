@@ -71,6 +71,10 @@ tracker/                   the tracker web page for writing single-board songs (
                              and examples.js are made by make_editor_copy.py; lib/ = the micro:bit
                              Foundation's libraries (WebUSB send, files into MicroPython's hex), qrcode.js (MIT) and MicroPython
                              v2.1.2's hex, for Send to micro:bit and Download .hex (how to rebuild: tracker/README.md)
+tests/                     the tests: run_tests.py runs them all (`python tests/run_tests.py`, `--quick` skips the
+                             slow ones): the checks in single/tools/, and check_songs.py (every example and import:
+                             compiles the same in Python and JavaScript, fits, sounds as saved in songs_sound.json;
+                             after changing a sound on purpose: `python tests/run_tests.py --update`)
 CLAUDE.md, PLAN.md, NOTES.md   for working on the project with Claude: these instructions, what's next, and our
                            running notes (the history)
 _to_delete/                (not part of the project; in .gitignore) things Claude has moved out, for Kuro to

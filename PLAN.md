@@ -20,7 +20,24 @@ Last updated: 17 December 2026.
    - [ ] The cursor line still says "play one with the keyboard (Z S X D C...)": on a phone, say "the note pad".
    - [ ] Later, maybe: selecting and copying blocks by touch.
 
-2. [ ] **The LED strip: what's left.** It works on the board, every effect (17-18 Dec: `strip.py`, the tracker's
+2. [ ] **Tests that protect the tracker and the player** (after the phone work). Kuro (18 Dec): "I think it's
+   time we added tests to this project - both web tracker and player are now pretty useful, so let's protect them
+   with tests". What we have: the checks in `single/tools/` (`check_tracker.py`, `check_import.py`,
+   `check_oled.py`, `check_strip.py`, `make_editor_copy.py --check`), run by hand; and headless page tests that
+   so far only lived in Claude's scratch folder (never in the repo). The idea, to plan in detail first:
+   - [ ] **One command runs everything** (e.g. `python tools/run_tests.py` from `single/`): every check above,
+     a pass or fail for each, and what failed.
+   - [ ] **Page tests in the repo:** the page driven in headless Chrome (muted): it loads with no errors; each
+     example plays; editing (notes, undo / redo, the number boxes); save and open give back the same song;
+     Share's link gives back the same song; Download .hex holds the right files (and the extras when on); the
+     OLED and strip settings; the phone layout's tabs.
+   - [ ] **The player's own tests:** the pretend-board runs (every song, sample for sample against a saved run),
+     reading bad song.bin files, the effects one by one.
+   - [ ] **Run them on every push** with GitHub Actions (free for a public repo: Python, Node.js and Chrome on
+     GitHub's machines), so a change that breaks something shows a red cross on GitHub.
+   - [ ] Docs: how to run them, in `single/README.md` and `tracker/README.md`; CLAUDE.md's checks.
+
+3. [ ] **The LED strip: what's left.** It works on the board, every effect (17-18 Dec: `strip.py`, the tracker's
    setting and pretend strip, `check_strip.py`, the docs; one extra at a time: the OLED or the strip). Still to do:
    - [ ] The note rainbow follows the first track playing a note, so a song with drums on track 1 is all red
      (Neon Grid): pick the track it follows, as the beat flash does?
@@ -28,7 +45,7 @@ Last updated: 17 December 2026.
    - [ ] Later, to think about: picking each instrument's colour by hand in the tracker (a colour beside each
      instrument, kept in the song: the song format would need it). For now they're made from its number.
 
-3. [ ] **Later: play together: a song for 2 or more boards, kept in step by radio.** Kuro (13 Dec): "we could borrow
+4. [ ] **Later: play together: a song for 2 or more boards, kept in step by radio.** Kuro (13 Dec): "we could borrow
    from the band idea - radio controlled multiple devices playing - but because each device has 4 tracks just
    doing it with a friend works with 2 of them, more is just a bonus".
 

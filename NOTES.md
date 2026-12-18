@@ -694,6 +694,10 @@ version."
   option 2": the Lights setting stays, starting at 30 (strip.py's own `LEDS = 30` too). And "let's tidy up the
   input boxes": the Lights box showed 400 while using 30; now it shows the number used. All 7 number boxes
   checked headless with 400, -4, abc and 7.6: each shows what it uses.
+- **Next after the phone: tests (18 Dec, planned).** Kuro: "after we sort the tracker on phone, I think it's time we
+  added tests to this project - both web tracker and player are now pretty useful, so let's protect them with
+  tests". In PLAN.md (step 2): one command for every check, page tests in the repo, the player's own tests,
+  GitHub Actions on every push, docs.
 - **Plan updates (18 Dec).** Kuro: "it works on the phone. don't need the chenging patterm from pattern tab, on
   song tab is fine"; "rainbow works fine now, we tested the strips, oled and led can't be on at same tme now". Off
   the plan: trying the phone layout on a real phone (done), changing pattern from the Pattern tab (the Song tab's

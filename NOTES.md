@@ -694,6 +694,11 @@ version."
   option 2": the Lights setting stays, starting at 30 (strip.py's own `LEDS = 30` too). And "let's tidy up the
   input boxes": the Lights box showed 400 while using 30; now it shows the number used. All 7 number boxes
   checked headless with 400, -4, abc and 7.6: each shows what it uses.
+- **Plan updates (18 Dec).** Kuro: "it works on the phone. don't need the chenging patterm from pattern tab, on
+  song tab is fine"; "rainbow works fine now, we tested the strips, oled and led can't be on at same tme now". Off
+  the plan: trying the phone layout on a real phone (done), changing pattern from the Pattern tab (the Song tab's
+  order list is fine), the rainbow flicker, the M5Stack strip check, and the stutter with the OLED and the strip
+  together (they can't both be on now: the tracker takes one extra at a time).
 - **The tracker on a phone: the first pass (18 Dec).** Kuro: "the web tracker on a phone screen - it's too wide and
   the actual tracks don't show ... not all students have access to a big tablet or laptop, so we should try and
   make it functional as an editor and player at least - ideas?". Headless at 390x844: the page was 581 wide and

@@ -12,29 +12,16 @@ Last updated: 17 December 2026.
 ### Next
 
 1. [ ] **The tracker on a phone.** Kuro (18 Dec): "not all students have access to a big tablet or laptop, so we
-   should try and make it functional as an editor and player at least". First pass done (tabs, short cells: see
+   should try and make it functional as an editor and player at least". First pass done and it works on a phone (see
    NOTES). Still to do:
-   - [ ] Kuro tries it on a real phone.
    - [ ] **An on-screen note pad** (the second pass): with a cell picked, a pad at the bottom: 12 note buttons in
      piano order, octave − / +, instrument − / +, stop (===), clear, and up / down; a tapped note goes in and
      plays, as the keyboard's do. Then a phone can write songs, not just read and play them.
    - [ ] The cursor line still says "play one with the keyboard (Z S X D C...)": on a phone, say "the note pad".
-   - [ ] Later, maybe: changing pattern from the Pattern tab (now it's the Song tab's order list); selecting and
-     copying blocks by touch.
+   - [ ] Later, maybe: selecting and copying blocks by touch.
 
-2. [ ] **The LED strip: what's left.** It works (17 Dec: `strip.py`, the tracker's setting and pretend strip,
-   `check_strip.py`, the docs). Still to do:
-   - [ ] **The note rainbow flickers on the board** (Kuro, 17 Dec, Deck the Halls: "rainbow is a blick
-     flickery"; the meter and the track lights are fine). To look at: it moves on every row, so fast songs shift
-     it many times a second; perhaps move it only on a new note of the track it follows, or fade the colours along.
-   - [ ] **The M5Stack SK6812 strip at 3V, to be sure** (18 Dec: it shows every colour now, after only red on
-     17 Dec; most likely a poor crocodile-clip contact then: see NOTES). Next time it plays a song, watch for red
-     only again; if it comes back, re-clip, or try the USB 5V lead (ordered 17 Dec: strip + to USB 5V, strip GND to
-     USB GND **and** the micro:bit's GND, data on pin 1; never the 5V to the micro:bit's 3V).
-   - [ ] **The stutter with the OLED and the strip together** (Kuro, 17 Dec: "we'll have to come back and look at
-     the stuttering"): the sound stuttered and slowed after 2-3 plays of Korobeiniki with the OLED bars and the
-     track lights; the lights kept time. Measure on the board (free memory and how late the sound gets, over a few
-     plays): both together, then the strip alone. Until then, one extra at a time.
+2. [ ] **The LED strip: what's left.** It works on the board, every effect (17-18 Dec: `strip.py`, the tracker's
+   setting and pretend strip, `check_strip.py`, the docs; one extra at a time: the OLED or the strip). Still to do:
    - [ ] The note rainbow follows the first track playing a note, so a song with drums on track 1 is all red
      (Neon Grid): pick the track it follows, as the beat flash does?
    - [ ] A wiring picture for `single/README.md`, like the speaker's.

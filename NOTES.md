@@ -694,6 +694,29 @@ version."
   option 2": the Lights setting stays, starting at 30 (strip.py's own `LEDS = 30` too). And "let's tidy up the
   input boxes": the Lights box showed 400 while using 30; now it shows the number used. All 7 number boxes
   checked headless with 400, -4, abc and 7.6: each shows what it uses.
+- **The tracker on a phone: the first pass (18 Dec).** Kuro: "the web tracker on a phone screen - it's too wide and
+  the actual tracks don't show ... not all students have access to a big tablet or laptop, so we should try and
+  make it functional as an editor and player at least - ideas?". Headless at 390x844: the page was 581 wide and
+  the pattern's column 0 wide (the two side panels took it all). Offered: tabs, short cells, a note pad, play
+  buttons in reach; phone limits (WebUSB on Android Chrome only; an iPhone's silent switch mutes the page). Kuro:
+  "yep good plan start it". Done, in style.css only for narrow screens (laptops unchanged, checked at 1400): up to
+  900 px wide, one panel at a time with tabs at the bottom (Pattern, Song, Instruments, Extras; body's data-tab),
+  the play buttons, stop, undo and redo always at the top, the header, title and Send on the Song tab; up to 560
+  px, short cells (note and instrument: the spaces between a cell's parts are now spans, hidden with their part;
+  the cursor finds its part by data-f, not position) and the track names as just numbers; inputs at 16px (an
+  iPhone zooms in on smaller). Checked headless (muted) at 390x844 and 768x1024, every tab; the strip test and
+  the "Show me" tour still pass. Next: the note pad (PLAN). Kuro, in a small desktop window: "works ... only
+  issue on default tracks screen you can't see what song is selected / playing - or which pattern/order". So a
+  line at the top of the Pattern tab (small screens only): "▶ playing · Korobeiniki · order 01 · pattern 01",
+  following the song as it plays. Checked headless: still, playing, stopped; hidden on a laptop.
+  Then Kuro: "only song says 'technobit' at the top, and onyly page with help, plus the play buttons jump around
+  for the song page compared to others - let's have a standard top section with technobit title and help, then
+  song controls, then sone name/pattern". Now every tab starts the same: the title and Help, the play buttons,
+  the song line; the files, title boxes and micro:bit buttons follow on the Song tab only. The top bars were
+  regrouped (#toprow: header + #files; #playrow: #transport + #boardbar), so on a small screen the wrappers step
+  aside (`display: contents`) and CSS `order` puts the parts in that order; a laptop looks the same as before
+  (checked at 1400). (A first try named the wrappers' class "bar", which the grid already uses for a bar's
+  first row: renamed "topbar".)
 - **LED strip: the clips matter (18 Dec).** Kuro, with new 3-pin JST-to-wire leads: "only red was showing again -
   but I realised i'd pulled the cros clips off the board a bit, touching but now a big contact - making them clip
   on better fixed it". So the red-only strip (17 Dec) was the clips: a poor contact loses voltage, red needs the

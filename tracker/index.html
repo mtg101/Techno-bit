@@ -6,13 +6,15 @@
 <title>Techno:bit tracker</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-tab="pattern">
 
+<div id="toprow" class="topbar">
 <header>
   <h1>Techno:bit tracker</h1>
   <button id="helpbtn" class="helpbtn" title="How the tracker works: rows, tracks, patterns, notes, instruments and effects, with sounds to hear">? Help</button>
   <button id="tourbtn" class="helpbtn" title="A quick guide: watch a little song being made, key by key (your song comes back after)">▶ Show me</button>
-  <span class="gap"></span>
+</header>
+<div id="files">
   <button id="new" title="Start a new song">New</button>
   <button id="open" title="Open a song.py">Open…</button>
   <input id="file" type="file" accept=".py,.txt" hidden>
@@ -23,7 +25,8 @@
   <button id="savebin" title="Save the compiled song (song.bin): put it on the micro:bit with main.py">Save song.bin</button>
   <button id="saveplayer" title="Save the player (main.py) for the micro:bit: shortened to leave room for songs (to read it, see single/player/main.py)">Save player</button>
   <button id="share" title="Take the song home: a QR code for a phone's camera. The whole song is in the link: nothing is uploaded">Share…</button>
-</header>
+</div>
+</div>
 
 <div id="songinfo">
   <label title="The song's name: it names the files you save">Title <input id="title" size="28" placeholder="My song"></label>
@@ -32,6 +35,7 @@
   <label title="Ticks a row: envelopes and effects move once a tick. More ticks = slower rows">speed <input id="speed" type="number" min="1" max="31"></label>
 </div>
 
+<div id="playrow" class="topbar">
 <div id="transport">
   <button id="playsong" title="Play the whole song (Shift+Space: from the cursor)">▶ Song</button>
   <button id="playpattern" title="Play this pattern, round and round (Space)">▶ Pattern</button>
@@ -41,14 +45,19 @@
   <label title="Rows the cursor moves down after you type a note">Step <select id="step"></select></label>
   <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
   <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
-  <span class="gap"></span>
+</div>
+<div id="boardbar">
   <span id="meter"></span>
   <button id="send" class="board" title="Put the song on a micro:bit V2 plugged in by USB (Chrome or Edge): the first time, pick it in the box the browser shows">Send to micro:bit</button>
   <button id="savehex" class="board" title="Save the song as a .hex for a micro:bit V2 (any browser): copy it onto the MICROBIT drive">Download .hex</button>
 </div>
+</div>
+
+<div id="where" title="The song, the place in the order list, and the pattern there"></div>
 
 <main>
   <section id="left">
+    <div id="songparts">
     <h2>Order list</h2>
     <p class="hint">The patterns, in the order they play.</p>
     <ol id="order" start="0"></ol>
@@ -62,7 +71,9 @@
     </div>
     <label title="How long this pattern is: 64 rows is usual, 16 rows is one bar">Rows in this pattern <input id="rows" type="number" min="1" max="256"></label>
     <label title="Where the song goes back to after the end of the order list">Restart at <input id="restart" type="number" min="0" max="255"></label>
+    </div>
 
+    <div id="extras">
     <h2>OLED screen</h2>
     <p class="hint">An extra for a micro:bit with a little screen plugged in (see Help): what it shows as the song plays.</p>
     <label title="What the screen shows: the tracker view (the pattern scrolling), level bars (how loud each track is), notes (each track's note, drawn across like a heart monitor), waves (each track's wave shape) or scope (the sound going to the speaker). Off: nothing extra goes on the micro:bit. Each effect takes some of the micro:bit's files and memory (the meter at the top counts it)">Shows
@@ -93,6 +104,7 @@
     <div id="stripon">
       <label title="How many lights your strip has (up to 30)">Lights <input id="stripleds" type="number" min="1" max="30" value="30"></label>
       <div id="strip" title="The strip as the micro:bit would light it, as the song plays (brighter here: the real one is kept dim)"></div>
+    </div>
     </div>
   </section>
 
@@ -163,6 +175,13 @@
     <button id="tourback" title="Go back to the song you had">Back to my song</button>
   </div>
 </section>
+
+<nav id="tabs">
+  <button data-tab="pattern" class="on">Pattern</button>
+  <button data-tab="song">Song</button>
+  <button data-tab="inst">Instruments</button>
+  <button data-tab="extras">Extras</button>
+</nav>
 
 <footer>
   <div id="status"></div>
@@ -365,6 +384,13 @@
   and tap the link. The phone plays the song, and <b>Send this link to your computer</b> sends it on: open it on a
   computer and your song is in the tracker, ready to carry on. The whole song is inside the link, so nothing is
   uploaded: keep the link safe.</p>
+
+  <h3>On a phone</h3>
+  <p>On a phone or a small tablet, the page shows one part at a time: pick it with the tabs at the bottom (Pattern,
+  Song, Instruments, Extras). The play buttons stay at the top. A phone shows each cell short (its note and
+  instrument): the line under the pattern says the rest. Send to micro:bit works in Chrome on Android; an iPhone
+  can't send to a micro:bit, so use <b>Share…</b> to move the song to a computer. On an iPhone, the silent switch
+  mutes the page too.</p>
 
   <h3>An OLED screen</h3>
   <p>A micro:bit with a little screen plugged in (a 128x64 SSD1306: SCL to pin 19, SDA to pin 20) can show the song

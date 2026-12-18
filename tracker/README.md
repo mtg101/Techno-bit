@@ -21,6 +21,12 @@ first (1, 2... the others, in the menu's order).
 
 ## What's on the page
 
+On a phone, or a tablet held upright, the page shows one part at a time: tabs along the bottom pick **Pattern**,
+**Song** (the files, title, order list and Send), **Instruments** or **Extras** (the OLED screen and LED strip), and
+the play buttons stay at the top. On a phone the pattern shows short cells (the note and the instrument), so the
+4 tracks fit; the line below the pattern says everything in the cell at the cursor. For now a phone is for reading
+and playing songs; typing notes needs a keyboard (an on-screen note pad is planned).
+
 - **? Help** (top left): how trackers work, step by step (rows, tracks, cells, notes, patterns, instruments,
   effects), with buttons to hear notes, 4 tracks together, and each effect.
 - **The pattern** (the middle): 4 tracks. Each cell is a note, an instrument, a volume and an effect, like

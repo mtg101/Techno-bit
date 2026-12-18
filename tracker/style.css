@@ -31,7 +31,9 @@ body {
     flex-direction: column;
 }
 
-header, #songinfo, #transport {
+/* The bars along the top. On a laptop: the title and the file buttons in one row (#toprow), the song's title boxes,
+   then the play buttons and the micro:bit's in one row (#playrow). */
+.topbar, #songinfo {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -40,6 +42,8 @@ header, #songinfo, #transport {
     border-bottom: 1px solid var(--line);
     flex-wrap: wrap;
 }
+header, #files, #transport, #boardbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#files, #boardbar { margin-left: auto; }
 
 h1 { font-size: 17px; margin: 0 8px 0 0; }
 h2 { font-size: 14px; margin: 10px 0 4px; }
@@ -286,3 +290,54 @@ body.phonemode > :not(#phone) { display: none !important; }
 #phone .hint { font-size: 16px; }
 #phone button { font-size: 18px; padding: 10px 18px; margin: 8px 4px; }
 #phone button.big { display: block; width: 100%; font-size: 20px; padding: 16px; margin: 20px 0 8px; background: var(--cursor); }
+
+/* --- Small screens: a phone, or a tablet held upright ---
+   One panel at a time, picked with the tabs at the bottom (body's data-tab says which). The play buttons stay at
+   the top on every tab. Laptops never see this. */
+#tabs, #where { display: none; }
+@media (max-width: 900px) {
+    body { height: 100dvh; }   /* a phone's whole screen, between its own address bar and buttons */
+    #where { display: block; padding: 5px 10px; font-size: 13px; color: var(--dim); background: var(--panel);
+             border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #tabs { display: flex; background: var(--panel); border-top: 1px solid var(--line); }
+    #tabs button { flex: 1; border: none; border-radius: 0; padding: 10px 2px; background: none; color: var(--dim); }
+    #tabs button.on { color: var(--text); box-shadow: inset 0 3px 0 var(--cursor); }
+    main { grid-template-columns: 1fr; }
+    #left, #right, #centre { display: none; border: none; }
+    body[data-tab=pattern] #centre { display: flex; }
+    body[data-tab=song] #left, body[data-tab=extras] #left, body[data-tab=inst] #right { display: block; }
+    body[data-tab=song] #extras, body[data-tab=extras] #songparts { display: none; }
+    /* The same top on every tab: the title and Help, the play buttons, then where the song is. The rows'
+       wrappers step aside (display: contents) so their parts can be put in this order; the files, the song's
+       title boxes and the micro:bit's buttons come after, on the Song tab only. */
+    #toprow, #playrow { display: contents; }
+    header, #transport, #files, #boardbar { padding: 6px 10px; background: var(--panel);
+                                            border-bottom: 1px solid var(--line); margin: 0; }
+    header { order: 1; }
+    #transport { order: 2; }
+    #where { order: 3; }
+    #files { order: 4; }
+    #boardbar { order: 5; }
+    #songinfo { order: 6; }
+    main, #tour { order: 7; }
+    #tabs { order: 8; }
+    footer { order: 9; }
+    body:not([data-tab=song]) #files, body:not([data-tab=song]) #boardbar,
+    body:not([data-tab=song]) #songinfo, #transport label { display: none; }
+    #tourbtn, footer details { display: none; }
+    #order, #instruments { max-height: 40vh; }
+    input, select { font-size: 16px; }   /* smaller, and an iPhone zooms the whole page in when you tap one */
+    #transport button { padding: 6px 10px; }
+}
+/* A phone: short cells (the note and the instrument), so all 4 tracks fit. The cursor's status line below the
+   pattern still says everything in the cell. */
+@media (max-width: 560px) {
+    #grid .f2, #grid .f3, #grid .sp2, #grid .sp3 { display: none; }
+    #tracks, #grid { font-size: 14px; }
+    #tracks { padding-left: 2.4em; }
+    #tracks div { width: 6ch; margin-left: 1.5ch; }
+    #tracks .word { display: none; }
+    #tracks button { padding: 0 3px; }
+    .n { width: 2.4em; padding-right: 0.3em; }
+    .c { margin-left: 1.5ch; }
+}

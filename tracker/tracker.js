@@ -167,6 +167,14 @@ function renderOrder() {
     });
     const on = ol.querySelector(".on");
     if (on) on.scrollIntoView({block: "nearest"});
+    showWhere();
+}
+
+// The line above the pattern on a phone (where the side panels don't show): the song, and where we are in it.
+function showWhere() {
+    const playing = play ? (play.mode === "pattern" ? "▶ looping pattern · " : "▶ playing · ") : "";
+    $("where").textContent = playing + (song.title || "My song") + " · order " + two(view.pos) + " · pattern " +
+        two(song.order[view.pos]);
 }
 
 // Which tracks are silent: with any track on solo, only the solo tracks play; otherwise the muted ones are silent.
@@ -182,7 +190,7 @@ function renderTracks() {
     for (let v = 0; v < 4; v++) {
         const t = document.createElement("div");
         const name = document.createElement("span");
-        name.textContent = "Track " + (v + 1);
+        name.innerHTML = '<span class="word">Track </span>' + (v + 1);   // just the number on a phone
         name.title = "Track " + (v + 1) + ": plays one sound at a time. The 4 tracks play together";
         if (silent[v]) name.className = "silent";
         const m = document.createElement("button");
@@ -222,7 +230,7 @@ function renderGrid() {
                 if (t[0] === ".") cls += " empty";
                 if (f === 1 && cell && cell[1] && !song.instruments[cell[1]]) cls += " bad";
                 html.push('<span class="' + cls + '" data-r="' + r + '" data-v="' + v + '" data-f="' + f + '">' + t + "</span>");
-                if (f < 3) html.push(" ");
+                if (f < 3) html.push('<span class="sp' + (f + 1) + '"> </span>');   // a space (hidden with its field in short cells)
             });
             html.push("</span>");
         }
@@ -277,7 +285,7 @@ function markCursor() {
     if (old) old.classList.remove("cur");
     const row = grid.children[view.row];
     if (!row) return;
-    const span = row.querySelectorAll(".c")[view.track].children[view.field];
+    const span = row.querySelectorAll(".c")[view.track].querySelector('[data-f="' + view.field + '"]');
     span.classList.add("cur");
     // Keep the cursor's row in view, with a few rows around it.
     const top = row.offsetTop - grid.offsetTop, h = row.offsetHeight;
@@ -637,6 +645,7 @@ function startPlayback(mode) {
             lights: makeStrip(), lightsAt: 0};
     playFrom(null);
     if (play) requestAnimationFrame(followPlay);
+    showWhere();
 }
 
 // Make the sound (with the tracks muted or on solo as they are now) and start it. `from(when)` says how many samples
@@ -731,6 +740,7 @@ function stopPlayback() {
     const old = $("grid").querySelector(".r.playing");
     if (old) old.classList.remove("playing");
     document.querySelectorAll("#order li.playing").forEach(li => li.classList.remove("playing"));
+    showWhere();
 }
 
 function previewInstrument(inst, code) {
@@ -1759,6 +1769,15 @@ function setUp() {
         }
         status("Saved main.py: the player. Put it on the micro:bit with song.bin.");
     };
+    // On a phone or a small tablet: one panel at a time, picked with the tabs at the bottom (style.css shows the
+    // panel named by body's data-tab).
+    document.querySelectorAll("#tabs button").forEach(b => {
+        b.onclick = () => {
+            document.body.dataset.tab = b.dataset.tab;
+            document.querySelectorAll("#tabs button").forEach(o => o.classList.toggle("on", o === b));
+            if (b.dataset.tab === "pattern") markCursor();
+        };
+    });
     $("oledfx").onchange = saveOled;
     $("oledflash").onchange = saveOled;
     $("oledtrack").onchange = saveOled;

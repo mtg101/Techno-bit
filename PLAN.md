@@ -11,7 +11,18 @@ Last updated: 17 December 2026.
 
 ### Next
 
-1. [ ] **The LED strip: what's left.** It works (17 Dec: `strip.py`, the tracker's setting and pretend strip,
+1. [ ] **The tracker on a phone.** Kuro (18 Dec): "not all students have access to a big tablet or laptop, so we
+   should try and make it functional as an editor and player at least". First pass done (tabs, short cells: see
+   NOTES). Still to do:
+   - [ ] Kuro tries it on a real phone.
+   - [ ] **An on-screen note pad** (the second pass): with a cell picked, a pad at the bottom: 12 note buttons in
+     piano order, octave − / +, instrument − / +, stop (===), clear, and up / down; a tapped note goes in and
+     plays, as the keyboard's do. Then a phone can write songs, not just read and play them.
+   - [ ] The cursor line still says "play one with the keyboard (Z S X D C...)": on a phone, say "the note pad".
+   - [ ] Later, maybe: changing pattern from the Pattern tab (now it's the Song tab's order list); selecting and
+     copying blocks by touch.
+
+2. [ ] **The LED strip: what's left.** It works (17 Dec: `strip.py`, the tracker's setting and pretend strip,
    `check_strip.py`, the docs). Still to do:
    - [ ] **The note rainbow flickers on the board** (Kuro, 17 Dec, Deck the Halls: "rainbow is a blick
      flickery"; the meter and the track lights are fine). To look at: it moves on every row, so fast songs shift
@@ -30,7 +41,7 @@ Last updated: 17 December 2026.
    - [ ] Later, to think about: picking each instrument's colour by hand in the tracker (a colour beside each
      instrument, kept in the song: the song format would need it). For now they're made from its number.
 
-2. [ ] **Later: play together: a song for 2 or more boards, kept in step by radio.** Kuro (13 Dec): "we could borrow
+3. [ ] **Later: play together: a song for 2 or more boards, kept in step by radio.** Kuro (13 Dec): "we could borrow
    from the band idea - radio controlled multiple devices playing - but because each device has 4 tracks just
    doing it with a friend works with 2 of them, more is just a bonus".
 

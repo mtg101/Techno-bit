@@ -694,6 +694,50 @@ version."
   option 2": the Lights setting stays, starting at 30 (strip.py's own `LEDS = 30` too). And "let's tidy up the
   input boxes": the Lights box showed 400 while using 30; now it shows the number used. All 7 number boxes
   checked headless with 400, -4, abc and 7.6: each shows what it uses.
+- **Tests, steps 6-8: the band, GitHub, the rules (18 Dec).** Kuro: "let's finish the rest of the tests now".
+  Step 6: `tests/check_band.py` (in run_tests as "band", quick, 5 s): each of the 6 tunes through the band's own
+  tools: check_tune finds no problems; xm_to_program (from korobeiniki.py, or manic_miner.py for the noise) makes
+  the live program again, the same apart from line endings; mock_microbit matches. Checked: one note changed in
+  canon.py: caught twice (the program differs, the pretend run's pattern differs); put back. Step 7:
+  `.github/workflows/tests.yml`: on every push to main and every pull request, Ubuntu with Python 3 and Node 22
+  (Chrome is already there), `python tests/run_tests.py`; a failure keeps `tests/failures/` as a download;
+  read-only permissions. A badge on the README. GitHub checks files out as git stores them (LF), while this PC
+  has 10 files with CRLF (the band programs, main.py, player.js...), so before pushing every test was run in an
+  all-LF clone (with today's changes): 9 of 10 passed; check_band failed only because Python on Windows writes
+  CRLF, so it now compares line endings aside. Step 8: CLAUDE.md's rules: run the tests before handing over; a
+  feature comes with a test, a bug fix with a test that would have caught it, and a new test is checked by
+  breaking the thing on purpose; a failing test is never made to pass by changing what it expects unless the
+  change is on purpose (said so; a sound: `--update` after Kuro has heard it); check GitHub's run after a push.
+  `tests/README.md`: how to run them, what each checks, `--update`, what they can't check; linked from the
+  README (a Tests section), single/README (its "The tests" are the phase-1 board experiments) and
+  tracker/README.
+- **Tests, step 5: the page (18 Dec).** `tests/page_tests.js` (Node.js, nothing to install) drives the tracker
+  page in a hidden, muted Chrome (`tests/browser.js`: `--headless=new --mute-audio`, its own empty profile, over
+  Chrome's debugging port). 11 tests: loads (no errors, the Examples menu, the meter fits); every example plays;
+  keys (notes, ===, an instrument, moving, Delete, undo, redo); the number boxes (too big, too small, 0, nonsense);
+  Save song.py then Open… it, and song.bin is the song compiled; the song kept after a reload; Share's link opens
+  the same song, a cut-short link says so and keeps yours; Download .hex holds main.py and song.bin, and oled.py
+  or strip.py only when picked (read back out of the hex); the OLED and strip one at a time, the meter counts
+  each, the pretend ones light; the phone (tabs, the same top on each, 4 tracks fit, the note pad); and "Show me"
+  to the end (2 minutes) with your song back after. A failure saves a screenshot in `tests/failures/` (in
+  .gitignore). In run_tests as "page" (24 s) and "tour" (124 s), both slow. **It found a real bug:** typing 0 in
+  a number box gave the usual value (speed 6, rows 64, bpm 125), not the lowest (`Math.round(n) || 6` treats 0
+  as "nothing typed"). Fixed: one function, `numberIn`, for all 7 boxes: empty or nonsense gets the usual value,
+  any number (0 too) is kept in range. Checked: a break put into the page for each test (the Examples menu one
+  short, play doing nothing, redo not redoing, the 0 bug back, Open… changing only the bpm, the song not kept,
+  Share changing the bpm, the hex without strip.py, the meter not counting strip.py, the pad's Clear doing
+  nothing): each caught by its test. The meter one was missed at first: the test only checked the OLED's file;
+  now it checks the strip's too. All 9 in run_tests pass (220 s).
+- **Tests, step 4: the compilers' messages (18 Dec).** `tests/check_song_errors.py` (in run_tests as "song
+  errors", quick): a small good song and 27 mistakes, each one change to it (a bad first line, a version from the
+  future, bpm and speed out of range, instruments with no name, written twice, a wave that doesn't exist, duty on
+  a noise, envelopes with two | or nothing after it, no order list, a pattern played but not written, restart past
+  the end, rows past the end or out of order, a cell missing a part, a bad note, instrument, volume or effect, an
+  unknown word). Each: compile_song.py's message as expected, naming the line; song.js's exactly the same (only
+  "too new for this tracker", where Python says "compiler": the page is a tracker). Written by first printing
+  what each compiler says (`--show`) and reading every message: all were clear. One case was wrong, not the
+  compiler: `wave square` with no number is allowed (duty 50), so the case is now two numbers. Checked: one
+  message changed in song.js only is caught.
 - **Tests, step 3: every song (18 Dec).** `tests/check_songs.py` (in run_tests as "songs", 24 s): the 12
   examples and 12 imports (the band's 6 .xm; the 4 CityXen .mod in tracker/mods, never tested before; check_import's
   test.mod and test.xm), each imported as the importer does by itself (the busiest 4 channels, its guesses, plain

@@ -471,6 +471,14 @@ function renderMeter() {
     }
 }
 
+// What a number box means: its number, kept from low to high (0 too: 0 in a box from 1 means 1). Empty, or not a
+// number at all: the usual one.
+function numberIn(text, low, high, usual) {
+    const n = Math.round(Number(text));
+    if (String(text).trim() === "" || !Number.isFinite(n)) return usual;
+    return Math.max(low, Math.min(high, n));
+}
+
 function escapeHtml(s) {
     return s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 }
@@ -1284,7 +1292,7 @@ function loadStrip() {
 
 function saveStrip() {
     strip.fx = $("stripfx").value;
-    strip.leds = Math.max(1, Math.min(30, Math.round(Number($("stripleds").value)) || 30));
+    strip.leds = numberIn($("stripleds").value, 1, 30, 30);
     $("stripleds").value = String(strip.leds);   // show the number used (400 -> 30, -4 -> 1)
     $("stripon").hidden = !strip.fx;
     if (strip.fx && oled.fx) {   // one extra at a time: the strip, so the screen goes off
@@ -1708,8 +1716,8 @@ function setUp() {
 
     $("title").onchange = e => change(() => { song.title = e.target.value.trim(); });
     $("by").onchange = e => change(() => { song.by = e.target.value.trim(); });
-    $("bpm").onchange = e => change(() => { song.bpm = Math.max(32, Math.min(255, Math.round(Number(e.target.value)) || 125)); });
-    $("speed").onchange = e => change(() => { song.speed = Math.max(1, Math.min(31, Math.round(Number(e.target.value)) || 6)); });
+    $("bpm").onchange = e => change(() => { song.bpm = numberIn(e.target.value, 32, 255, 125); });
+    $("speed").onchange = e => change(() => { song.speed = numberIn(e.target.value, 1, 31, 6); });
     $("octave").onchange = e => setOctave(Number(e.target.value));
     $("step").onchange = e => { view.step = Number(e.target.value); scheduleSave(); };
 
@@ -1892,7 +1900,7 @@ function setUp() {
     $("patnew").onclick = () => insertPattern(emptyPattern(pattern().length));
     $("patcopy").onclick = () => insertPattern(clone(pattern()));
     $("rows").onchange = e => {
-        const n = Math.max(1, Math.min(256, Math.round(Number(e.target.value)) || 64));
+        const n = numberIn(e.target.value, 1, 256, 64);
         change(() => {
             const p = pattern();
             while (p.length > n) p.pop();
@@ -1900,7 +1908,7 @@ function setUp() {
         });
     };
     $("restart").onchange = e => change(() => {
-        song.restart = Math.max(0, Math.min(song.order.length - 1, Math.round(Number(e.target.value)) || 0));
+        song.restart = numberIn(e.target.value, 0, song.order.length - 1, 0);
     });
 
     // The instruments
@@ -1922,10 +1930,10 @@ function setUp() {
         if (w !== 0) inst().duty = null;
     });
     $("dutyval").onchange = e => change(() => {
-        inst().wave = [0, Math.max(1, Math.min(99, Math.round(Number(e.target.value)) || 50))];
+        inst().wave = [0, numberIn(e.target.value, 1, 99, 50)];
     });
     $("points").onchange = e => change(() => {
-        const n = Math.max(2, Math.min(32, Math.round(Number(e.target.value)) || 16));
+        const n = numberIn(e.target.value, 2, 32, 16);
         const old = inst().wave.slice(1);
         inst().wave = [Song.DRAWN].concat(Array.from({length: n}, (_, i) => old[Math.floor(i * old.length / n)]));
     });

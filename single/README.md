@@ -253,6 +253,7 @@ python tools/compile_song.py songs/korobeiniki.py song.bin
 
 ## The tests
 
+These are the board experiments from phase 1 (the checks that run on a PC are in [tests/](../tests/README.md)).
 Each test taught us something, so they're kept in order:
 
 | Test | What it tries | What we found |

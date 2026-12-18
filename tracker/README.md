@@ -152,6 +152,9 @@ Plain HTML and JavaScript; the only libraries are the micro:bit Educational Foun
 | [lib/qrcode.js](lib/qrcode.js) | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 by Kazuhiko Arase (MIT): draws the QR codes for **Share…** |
 | [lib/LICENSES.txt](lib/LICENSES.txt) | Their licences (MIT, and BSD for nrf-intel-hex inside the bundle) |
 
+The page is tested in a hidden Chrome with the sound off, and its copies of the Python are checked against it:
+see [tests/](../tests/README.md).
+
 ### The libraries
 
 `lib/microbit_lib.js` is made from [lib/microbit_lib_entry.js](lib/microbit_lib_entry.js) with Node.js, in an

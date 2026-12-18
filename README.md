@@ -1,5 +1,7 @@
 # Techno:bit
 
+[![Tests](https://github.com/mtg101/Techno-bit/actions/workflows/tests.yml/badge.svg)](https://github.com/mtg101/Techno-bit/actions/workflows/tests.yml)
+
 Techno and chiptune on [BBC micro:bits](https://microbit.org/), for our coding club. Tracker music, like back in
 the Amiga days, played by tiny computers.
 
@@ -13,6 +15,11 @@ There are two versions:
 ## Demo (the band)
 
 https://github.com/user-attachments/assets/debd2a19-0f8b-4f12-831e-922c98faf1f4
+
+## Tests
+
+[tests/](tests/README.md): programs that check the player, the tracker page, every song and the band still work
+(`python tests/run_tests.py`). GitHub runs them after every push: the badge at the top says how the last run went.
 
 ## Behind the scenes
 

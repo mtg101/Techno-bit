@@ -32,6 +32,8 @@ TESTS = [
     # name, folder, command, slow, about
     ("songs", "tests", ["python", "check_songs.py"], True,
      "every song (examples and imports) compiles the same in Python and JavaScript, fits, sounds as saved"),
+    ("song errors", "tests", ["python", "check_song_errors.py"], False,
+     "27 songs with a mistake: compile_song.py and song.js give the right message, on the right line"),
     ("editor copy", "single", ["python", "tools/make_editor_copy.py", "--check"], False,
      "player/editor/, song.bin and the tracker's board copies are up to date"),
     ("import", "single", ["python", "tools/check_import.py"], False,
@@ -42,6 +44,12 @@ TESTS = [
      "the tracker's pretend OLED screen draws what oled.py draws"),
     ("strip", "single", ["python", "tools/check_strip.py"], True,
      "the tracker's pretend LED strip lights what strip.py lights"),
+    ("band", "tests", ["python", "check_band.py"], False,
+     "the band's 6 tunes: check_tune finds no problems, xm_to_program makes each program byte for byte, the pretend micro:bit matches"),
+    ("page", "tests", ["node", "page_tests.js", "--skip", "tour"], True,
+     "the tracker page in a hidden, muted Chrome: keys, boxes, save, share, .hex, extras, phone"),
+    ("tour", "tests", ["node", "page_tests.js", "tour"], True,
+     "the tracker page's Show me runs to the end and gives your song back"),
 ]
 
 TIME_LIMIT = 600   # seconds: a test that takes longer than this has hung, and fails
@@ -52,7 +60,7 @@ def run(name, folder, command, about):
     """Run one test. Returns (passed, seconds, what it printed)."""
     if command[0] == "python":
         command = [sys.executable] + command[1:]   # the same Python as this script
-    if folder == "tests" and "--update" in sys.argv:
+    if folder == "tests" and command[1].endswith(".py") and "--update" in sys.argv:
         command = command + ["--update"]           # our own tests save what they compare against
     start = time.time()
     try:

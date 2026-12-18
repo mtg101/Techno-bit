@@ -1,0 +1,36 @@
+# Techno:bit's tests, on GitHub's machines, on every push to main and every pull request: the same command as on
+# a laptop (python tests/run_tests.py). GitHub shows a tick or a cross beside each commit, and the README's badge
+# says how the last run on main went. Free for a public repo. Python, Node.js and Chrome are already on the
+# machine (Ubuntu); the steps below only pick their versions.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:          # a "Run workflow" button on GitHub's Actions tab, to run them by hand
+
+permissions:
+  contents: read              # the tests only read the project
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run every test
+        run: python tests/run_tests.py
+      - name: Keep the screenshots of any page test that failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-page-tests
+          path: tests/failures/
+          if-no-files-found: ignore

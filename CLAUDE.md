@@ -71,10 +71,16 @@ tracker/                   the tracker web page for writing single-board songs (
                              and examples.js are made by make_editor_copy.py; lib/ = the micro:bit
                              Foundation's libraries (WebUSB send, files into MicroPython's hex), qrcode.js (MIT) and MicroPython
                              v2.1.2's hex, for Send to micro:bit and Download .hex (how to rebuild: tracker/README.md)
-tests/                     the tests: run_tests.py runs them all (`python tests/run_tests.py`, `--quick` skips the
-                             slow ones): the checks in single/tools/, and check_songs.py (every example and import:
+tests/                     the tests (README.md says what each checks): run_tests.py runs them all
+                             (`python tests/run_tests.py`, `--quick` skips the slow ones): the checks in
+                             single/tools/, and check_songs.py (every example and import:
                              compiles the same in Python and JavaScript, fits, sounds as saved in songs_sound.json;
-                             after changing a sound on purpose: `python tests/run_tests.py --update`)
+                             after changing a sound on purpose: `python tests/run_tests.py --update`), and
+                             check_song_errors.py (27 songs with a mistake: both compilers give the right message),
+                             and page_tests.js (the tracker page in a hidden, muted Chrome, driven by browser.js;
+                             `node tests/page_tests.js keys` runs one; a failure saves tests/failures/<name>.png),
+                             and check_band.py (the band's 6 tunes through check_tune, xm_to_program, mock_microbit)
+.github/workflows/tests.yml  GitHub Actions: run_tests.py on every push to main (the README's badge)
 CLAUDE.md, PLAN.md, NOTES.md   for working on the project with Claude: these instructions, what's next, and our
                            running notes (the history)
 _to_delete/                (not part of the project; in .gitignore) things Claude has moved out, for Kuro to
@@ -95,9 +101,19 @@ The path on Kuro's PC is `C:\Code\microbit\Techno;bit` (note the semicolon). Git
 - **Explain as you go.** Kuro wants to understand every change well enough to explain it to students: say what
   you're about to do, do it in small steps, and say what changed. For big or risky changes (the tracker code, all
   the tunes at once, the radio), say the plan first.
-- **Check before handing over** (see "Checks" below): run the tools, check every link in the docs still works.
+- **Check before handing over:** run `python tests/run_tests.py` (all of it, or `--quick` for a small change
+  that can't touch the sound or the page) and say how it went; check every link in the docs still works. For
+  band tunes, also "Checks" below.
+- **Tests come with the work:** a new feature comes with a test that checks it (a page feature: a test in
+  `tests/page_tests.js`; a song-format or player change: a song or a case in check_songs / check_song_errors). A
+  bug fix comes with a test that would have caught it: run it before the fix (it fails), then after (it passes).
+  When a test is added, check it catches a break: break the thing on purpose, see it fail, put it back.
+- **A failing test is never made to pass by changing what it expects**, unless the change is on purpose: then
+  say so (a sound changed on purpose: `--update`, after Kuro has heard it).
+- **GitHub runs the tests on every push** (`.github/workflows/tests.yml`). After a push, check the run
+  (`gh run list --limit 1`); if it fails, tell Kuro what failed and fix it.
 - **Keep `NOTES.md` and `PLAN.md` up to date** as you go. NOTES: what was decided, Kuro's words (quoted), what
-  was checked; keep its Summary current. PLAN: only what's still to do (no Done list): take a step off once it's done (its record goes in NOTES), add new ones. The student-facing docs (README.md, band/README.md, band/docs/, band/tools/README.md, single/README.md) must always match
+  was checked; keep its Summary current. PLAN: only what's still to do (no Done list): take a step off once it's done (its record goes in NOTES), add new ones. The student-facing docs (README.md, band/README.md, band/docs/, band/tools/README.md, single/README.md, tracker/README.md, tests/README.md) must always match
   what's in the project.
 - Line endings: the repo has CRLF files that git shows as modified when only line endings differ. That's
   harmless; check with `git diff --ignore-cr-at-eol`.

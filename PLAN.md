@@ -3,7 +3,7 @@
 What's still to do, in order: only plans, nothing finished. When a step is done, take it off here and note it in
 `NOTES.md`, which is the history of what we did, decided and why.
 
-Last updated: 17 December 2026.
+Last updated: 18 December 2026.
 
 ---
 
@@ -11,32 +11,11 @@ Last updated: 17 December 2026.
 
 ### Next
 
-1. [ ] **Tests that protect the tracker and the player.** Kuro (18 Dec): "I think it's time we added tests to
-   this project - both web tracker and player are now pretty useful, so let's protect them with tests". Planned
-   with Kuro (18 Dec). What we have: four checks in `single/tools/` (`check_tracker.py` 20 s, `check_oled.py` 23 s,
-   `check_strip.py` 12 s, `check_import.py` 1 s) and `make_editor_copy.py --check`, run by hand. They compare the
-   page's JavaScript with the Python: if both change the same way (the player's sound changed by accident), nothing
-   notices. The page tests so far only lived in Claude's scratch folder. The plan, in order (hand over after each
-   step for Kuro to check):
-
-   Steps 1-3 done (18 Dec: `tests/run_tests.py`, the 5 checks we had, every song's sound saved; see NOTES).
-   - [ ] **4. Compiler tests:** deliberately broken songs (a bad note, a missing instrument, a pattern too long...)
-     each give the right error on the right line: students see those messages.
-   - [ ] **5. Page tests** in headless Chrome (muted, nothing to install): it loads with no errors; every example
-     plays; typing notes, undo / redo, the number boxes; save then open, and Share's link, give back the same
-     song; the .hex holds the right files (and the extras when on); the OLED and strip settings, one at a time;
-     the phone tabs and the note pad; "Show me" runs to the end. A screenshot saved on a failure.
-   - [ ] **6. The band, kept safe while parked:** `check_tune` finds no problems in any tune; `xm_to_program`
-     still makes each program byte for byte; the pretend micro:bit run matches.
-   - [ ] **7. On every push: GitHub Actions** runs the same command on GitHub's machines (free for a public repo;
-     Python, Node.js and Chrome are there): a ✓ or ✗ beside each commit, a badge on the README, failure
-     screenshots to download.
-   - [ ] **8. The rules, in CLAUDE.md:** run the tests before handing over; a new feature comes with a test; a bug
-     fix comes with a test that would have caught it. Docs: how to run them (`single/README.md`,
-     `tracker/README.md`).
-
-   **What tests can't cover:** the real board (timing, the sound out loud, the OLED screen and the strip) still
-   needs Kuro and a micro:bit; so does Send to micro:bit over USB.
+1. [ ] **Tests: the first run on GitHub.** All 8 steps are done (18 Dec, see NOTES): `python tests/run_tests.py`
+   runs 10 tests, and `.github/workflows/tests.yml` runs them on GitHub. Left: after the next push, the first
+   run on GitHub's machine passes (the README's badge goes green). It has only been run on Kuro's PC so far
+   (in an all-LF copy too, as GitHub checks it out). Real-board things stay by hand: timing, the sound out loud,
+   the OLED screen, the strip, Send to micro:bit.
 
 2. [ ] **The LED strip: what's left.** It works on the board, every effect (17-18 Dec: `strip.py`, the tracker's
    setting and pretend strip, `check_strip.py`, the docs; one extra at a time: the OLED or the strip). Still to do:

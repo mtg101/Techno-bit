@@ -82,6 +82,24 @@ You need a 3.5 mm aux cable (a plug at both ends) and two croc clip leads.
 If it doesn't work: no sound usually means the speaker isn't on AUX or the GND clip has slipped. A loud buzz means
 GND isn't connected. The built-in speaker keeps playing too.
 
+## Headphones
+
+Wired headphones clip on the same way as a speaker's aux cable: **GND** to the plug's **sleeve**, **pin 0** to its
+**tip**. They're good for a noisy room (our club's crocodile clips and headphones worked well).
+
+![Pin 0 clipped to the headphones' plug's tip, GND to its sleeve; a 4-part headset plug has GND on its 2nd ring](docs/headphones_wiring.svg)
+
+1. **Hold the headphones away from your ears** at first: there's no volume knob, and the micro:bit drives them
+   straight from pin 0.
+2. Clip **GND** to the **sleeve**, then **pin 0** to the **tip**, and keep the two clips apart.
+3. Play a song. **B** stops it.
+
+- **Only the left ear?** The tip is the left ear and the ring the right. Let the red clip's jaws grip the tip and
+  the ring together, and both ears play.
+- **Headphones with a microphone** (a phone headset) have a plug in **4 parts**: tip (left), ring (right), a
+  second ring (ground), sleeve (microphone). On those, clip **GND to the second ring**, not the sleeve. Count the
+  black bands: 3 bands means 4 parts.
+
 ## An OLED screen (optional)
 
 A little screen can show the song as it plays. It's an extra: without it, the song plays just the same.
@@ -145,6 +163,8 @@ differ from strip to strip (ours are below).
 | + or 5V (red) | 3V |
 | GND (white) | GND |
 | DIN, data in (green) | pin 1 |
+
+![3V clipped to the strip's +, GND to its GND, pin 1 to its DIN, at the strip's input end](docs/strip_wiring.svg)
 
 Pin 0 is the speaker's, so the strip uses pin 1. The micro:bit's 3V can't drive the lights bright: the voltage
 drops and blue goes first. So the player keeps them dim (32 of 255), where a WS2812B strip shows every colour.

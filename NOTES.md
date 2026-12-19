@@ -812,6 +812,19 @@ version."
   OLED screen and LED strip settings, now two .extra boxes) under the grid in the Beat maker, side by side, and
   back into the left column in the Tracker; the Beat maker has the page's full width again. On a phone they're
   under the grid too, so the Beat maker hides the Extras tab. In the beat maker and phone tests.
+- **The Beat maker: done (19 Dec).** Kuro tried it: "i'm happy with it and it works like makecode nicely - we
+  can remove from plan now". Off the plan (the LED strip's leftovers are step 1 now).
+  Also dropped: selecting and copying blocks by touch on a phone. Kuro: "later tracker on phone selecting
+  copying etc - don't need that remove it".
+  And the LED strip: "rainbow is fine as is, don't need to pick colours, do need wiring pics": the rainbow
+  choosing a track and picking instrument colours by hand are off the plan; the wiring picture stays.
+- **The LED strip: a wiring picture, and the strip done (19 Dec).** `single/docs/strip_wiring.svg`, drawn like the
+  speaker's: 3V to +, GND to GND, pin 1 to DIN at the strip's input end (the arrows point away from it), our
+  wires' colours, "go by the labels". In `single/README.md` under the strip's table. The LED strip is off the plan.
+- **Headphones (19 Dec).** Kuro: "we shold also show how to hook up wired headphones - very similar to a speaker
+  but worth explaining". A "Headphones" section in `single/README.md` and `single/docs/headphones_wiring.svg`:
+  GND to the sleeve, pin 0 to the tip (left ear; grip tip and ring for both), hold them away from your ears first
+  (no volume knob), and a 4-part headset plug has GND on its 2nd ring (the sleeve is the microphone).
 - **The coding club, and a Beat maker planned (19 Dec).** Kuro used the tracker at the club (the CCC project):
   "showing the demo songs worked great (very quiet in a class of kids, but crocodile clips and headphones sorted
   that and was a cool hardware demo). However nobody got how to make their own tunes, not even the assistants

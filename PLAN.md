@@ -11,23 +11,7 @@ Last updated: 19 December 2026.
 
 ### Next
 
-1. [ ] **The Beat maker: try it.** Built (19 Dec, see NOTES): the tracker's second mode, a MakeCode-style grid
-   (16 beats x 8 notes, a tab per track, 4 scales), `tracker/beats.js`; a first visit opens it with First beats.
-   Still to do:
-   - [ ] Kuro tries it (and listens to First beats): does it feel like MakeCode's? Then at the club.
-
-2. [ ] **The LED strip: what's left.** It works on the board, every effect (17-18 Dec: `strip.py`, the tracker's
-   setting and pretend strip, `check_strip.py`, the docs; one extra at a time: the OLED or the strip). Still to do:
-   - [ ] The note rainbow follows the first track playing a note, so a song with drums on track 1 is all red
-     (Neon Grid): pick the track it follows, as the beat flash does?
-   - [ ] A wiring picture for `single/README.md`, like the speaker's.
-   - [ ] Later, to think about: picking each instrument's colour by hand in the tracker (a colour beside each
-     instrument, kept in the song: the song format would need it). For now they're made from its number.
-
-3. [ ] **Later: the tracker on a phone, selecting and copying blocks by touch.** Kuro (18 Dec): "select/copy blocks
-   can go later in like stage 4". (A phone can read, play and write songs now: tabs, short cells, the note pad.)
-
-4. [ ] **Later: play together: a song for 2 or more boards, kept in step by radio.** Kuro (13 Dec): "we could borrow
+1. [ ] **Later: play together: a song for 2 or more boards, kept in step by radio.** Kuro (13 Dec): "we could borrow
    from the band idea - radio controlled multiple devices playing - but because each device has 4 tracks just
    doing it with a friend works with 2 of them, more is just a bonus".
 

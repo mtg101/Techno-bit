@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 416" width="760" height="416" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Clipping an LED strip on to a micro:bit: 3V to the strip's +, GND to its GND, pin 1 to its DIN</title>
+  <rect width="760" height="416" fill="#ffffff"/>
+  <text x="20" y="26" font-size="17" font-weight="bold" fill="#222">An LED strip: three croc clips</text>
+
+  <!-- the micro:bit -->
+  <rect x="20" y="40" width="260" height="220" rx="14" fill="#2b2b2b"/>
+  <text x="150" y="62" font-size="12" fill="#ddd" text-anchor="middle">micro:bit V2 (front)</text>
+  <circle cx="58" cy="120" r="14" fill="#555" stroke="#888"/>
+  <text x="58" y="125" font-size="13" fill="#fff" text-anchor="middle">A</text>
+  <circle cx="242" cy="120" r="14" fill="#555" stroke="#888"/>
+  <text x="242" y="125" font-size="13" fill="#fff" text-anchor="middle">B</text>
+  <g fill="#e04040">
+    <circle cx="118" cy="82" r="4"/><circle cx="134" cy="82" r="4"/><circle cx="150" cy="82" r="4"/><circle cx="166" cy="82" r="4"/><circle cx="182" cy="82" r="4"/>
+    <circle cx="118" cy="98" r="4"/><circle cx="134" cy="98" r="4"/><circle cx="150" cy="98" r="4"/><circle cx="166" cy="98" r="4"/><circle cx="182" cy="98" r="4"/>
+    <circle cx="118" cy="114" r="4"/><circle cx="134" cy="114" r="4"/><circle cx="150" cy="114" r="4"/><circle cx="166" cy="114" r="4"/><circle cx="182" cy="114" r="4"/>
+    <circle cx="118" cy="130" r="4"/><circle cx="134" cy="130" r="4"/><circle cx="150" cy="130" r="4"/><circle cx="166" cy="130" r="4"/><circle cx="182" cy="130" r="4"/>
+    <circle cx="118" cy="146" r="4"/><circle cx="134" cy="146" r="4"/><circle cx="150" cy="146" r="4"/><circle cx="166" cy="146" r="4"/><circle cx="182" cy="146" r="4"/>
+  </g>
+  <!-- the five big pads along the bottom edge -->
+  <g fill="#d4af37" stroke="#9c7f1f">
+    <rect x="32" y="206" width="40" height="50" rx="4"/>
+    <rect x="82" y="206" width="40" height="50" rx="4"/>
+    <rect x="132" y="206" width="40" height="50" rx="4"/>
+    <rect x="182" y="206" width="40" height="50" rx="4"/>
+    <rect x="228" y="206" width="44" height="50" rx="4"/>
+  </g>
+  <g fill="#ffffff" stroke="#9c7f1f">
+    <circle cx="52" cy="224" r="6"/><circle cx="102" cy="224" r="6"/><circle cx="152" cy="224" r="6"/><circle cx="202" cy="224" r="6"/><circle cx="250" cy="224" r="6"/>
+  </g>
+  <g font-size="12" font-weight="bold" fill="#3a2e00" text-anchor="middle">
+    <text x="52" y="247">0</text><text x="102" y="247">1</text><text x="152" y="247">2</text><text x="202" y="247">3V</text><text x="250" y="247">GND</text>
+  </g>
+
+  <!-- the strip: its input end on the left, the arrows point away from it -->
+  <rect x="430" y="96" width="320" height="44" fill="#f4f4f4" stroke="#bbb"/>
+  <g stroke="#999">
+    <rect x="462" y="108" width="20" height="20" fill="#ff5050"/>
+    <rect x="522" y="108" width="20" height="20" fill="#ffb030"/>
+    <rect x="582" y="108" width="20" height="20" fill="#60d060"/>
+    <rect x="642" y="108" width="20" height="20" fill="#40a0ff"/>
+    <rect x="702" y="108" width="20" height="20" fill="#c060ff"/>
+  </g>
+  <g fill="#666">
+    <path d="M498 113 L 506 118 L 498 123 Z"/><path d="M558 113 L 566 118 L 558 123 Z"/>
+    <path d="M618 113 L 626 118 L 618 123 Z"/><path d="M678 113 L 686 118 L 678 123 Z"/>
+  </g>
+  <text x="610" y="86" font-size="12" fill="#333" text-anchor="middle">WS2812B strip (up to 30 lights) …</text>
+  <text x="748" y="158" font-size="12" fill="#333" text-anchor="end">the arrows point away from the input end</text>
+  <text x="430" y="86" font-size="12" font-weight="bold" fill="#333">input end ↓</text>
+
+  <!-- the strip's three wires, from its input end, their ends stripped -->
+  <path d="M440 140 C 440 220, 330 200, 330 278" fill="none" stroke="#bbbbbb" stroke-width="5"/>
+  <path d="M452 140 C 452 240, 370 230, 370 308" fill="none" stroke="#d62828" stroke-width="5"/>
+  <path d="M464 140 C 464 260, 410 260, 410 338" fill="none" stroke="#2a9d3a" stroke-width="5"/>
+  <g stroke="#b06a20" stroke-width="3">
+    <line x1="330" y1="278" x2="330" y2="292"/><line x1="370" y1="308" x2="370" y2="322"/><line x1="410" y1="338" x2="410" y2="352"/>
+  </g>
+  <g font-size="12" fill="#333">
+    <text x="478" y="222">the strip's wires (ours):</text>
+    <text x="478" y="240" fill="#777">GND (white)</text>
+    <text x="478" y="258" fill="#d62828">+ or 5V (red)</text>
+    <text x="478" y="276" fill="#2a9d3a">DIN, data in (green)</text>
+    <text x="478" y="300" fill="#555">Go by the labels on the strip:</text>
+    <text x="478" y="316" fill="#555">wire colours differ from strip to strip.</text>
+  </g>
+
+  <!-- croc clip lead 1: GND to the strip's GND (black) -->
+  <path d="M250 262 L 250 300 L 330 300 L 330 296" fill="none" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="243" y="252" width="14" height="14" rx="3" fill="#222"/>
+  <rect x="323" y="286" width="14" height="14" rx="3" fill="#222"/>
+  <text x="256" y="318" font-size="13" fill="#222">GND → GND</text>
+
+  <!-- croc clip lead 2: 3V to the strip's + (red) -->
+  <path d="M202 262 L 202 330 L 370 330 L 370 326" fill="none" stroke="#d62828" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="195" y="252" width="14" height="14" rx="3" fill="#d62828"/>
+  <rect x="363" y="316" width="14" height="14" rx="3" fill="#d62828"/>
+  <text x="208" y="348" font-size="13" fill="#d62828">3V → + (power)</text>
+
+  <!-- croc clip lead 3: pin 1 to the strip's DIN (green) -->
+  <path d="M102 262 L 102 360 L 410 360 L 410 356" fill="none" stroke="#2a9d3a" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="95" y="252" width="14" height="14" rx="3" fill="#2a9d3a"/>
+  <rect x="403" y="346" width="14" height="14" rx="3" fill="#2a9d3a"/>
+  <text x="120" y="378" font-size="13" fill="#2a9d3a">pin 1 → DIN (the data)</text>
+
+  <text x="20" y="402" font-size="12" fill="#555">Pin 0 stays free for a speaker; pin 2 stays free. Clip on firmly, right round the micro:bit's rings.</text>
+</svg>

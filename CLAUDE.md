@@ -38,6 +38,8 @@ single/                    the single-board version (one board, MicroPython; the
   test_6_four_voices.py
   docs/song_format.md        the song format (version 2)
   docs/speaker_wiring.svg    a clip-on speaker on pin 0 (diagram for README's "A louder speaker")
+  docs/headphones_wiring.svg  wired headphones on pin 0 (diagram for README's "Headphones")
+  docs/strip_wiring.svg      an LED strip on 3V, GND and pin 1 (diagram for README's "An LED strip")
   player/                    the player (main.py, fully explained), a song (song.py, text: the master copy),
                              song.bin (the song compiled: what the player reads), and oled.py (optional: an
                              OLED screen showing the song; marked "# [tracker]" ... "# [end]" so only the effects

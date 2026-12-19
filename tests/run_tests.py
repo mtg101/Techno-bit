@@ -47,7 +47,7 @@ TESTS = [
     ("band", "tests", ["python", "check_band.py"], False,
      "the band's 6 tunes: check_tune finds no problems, xm_to_program makes each program byte for byte, the pretend micro:bit matches"),
     ("page", "tests", ["node", "page_tests.js", "--skip", "tour"], True,
-     "the tracker page in a hidden, muted Chrome: keys, boxes, save, share, .hex, extras, phone"),
+     "the tracker page in a hidden, muted Chrome: keys, boxes, save, share, .hex, extras, phone, Beat maker"),
     ("tour", "tests", ["node", "page_tests.js", "tour"], True,
      "the tracker page's Show me runs to the end and gives your song back"),
 ]

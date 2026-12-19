@@ -56,6 +56,21 @@ function pattern() { return song.patterns[patNum()]; }
 function instNumbers() { return Object.keys(song.instruments).map(Number).sort((a, b) => a - b); }
 function patNumbers() { return Object.keys(song.patterns).map(Number).sort((a, b) => a - b); }
 
+// A pattern number not used yet (after the last, if there's room), or null when all 256 are used.
+function newNumber() {
+    const used = patNumbers();
+    for (let n = used[used.length - 1] + 1; n <= 255; n++) if (!song.patterns[n]) return n;
+    for (let n = 0; n <= 255; n++) if (!song.patterns[n]) return n;
+    return null;
+}
+
+// Put a new pattern (its rows) after the one we're on, in the order list, and go to it.
+function insertPattern(rows) {
+    const n = newNumber();
+    if (n === null) return status("A song can have patterns 00 to 255: they're all used.", true);
+    change(() => { song.patterns[n] = rows; song.order.splice(view.pos + 1, 0, n); view.pos++; view.row = 0; });
+}
+
 function clampView() {
     view.pos = Math.max(0, Math.min(view.pos, song.order.length - 1));
     view.row = Math.max(0, Math.min(view.row, pattern().length - 1));
@@ -122,8 +137,9 @@ function load() {
             return;
         }
     } catch (e) { /* nothing saved, or something unreadable: start with the first example */ }
-    // The first visit: Korobeiniki, ready to play (New starts an empty song).
-    const first = EXAMPLES.find(ex => ex.file === "korobeiniki.py") || EXAMPLES[0];
+    // The first visit: Korobeiniki, ready to play, or in the Beat maker a song made with it (New starts an empty song).
+    const firstFile = firstMode() === "beats" ? "first_beats.py" : "korobeiniki.py";
+    const first = EXAMPLES.find(ex => ex.file === firstFile) || EXAMPLES[0];
     song = first ? Song.readText(first.text, first.file) : newSong();
 }
 
@@ -152,6 +168,7 @@ function renderAll(options) {
     renderGrid();
     renderInstruments();
     if (options.editor !== false) renderEditor();
+    renderBeats();
 }
 
 function renderOrder() {
@@ -197,12 +214,12 @@ function renderTracks() {
         m.textContent = "M";
         m.className = mute[v] ? "muted" : "";
         m.title = "Mute: silence this track. Click again to hear it";
-        m.onclick = () => { mute[v] = !mute[v]; renderTracks(); remix(); };
+        m.onclick = () => { mute[v] = !mute[v]; renderTracks(); markLanes(); remix(); };
         const s = document.createElement("button");
         s.textContent = "S";
         s.className = solo[v] ? "solo" : "";
         s.title = "Solo: hear only this track (and any other on solo). Click again to hear them all";
-        s.onclick = () => { solo[v] = !solo[v]; renderTracks(); remix(); };
+        s.onclick = () => { solo[v] = !solo[v]; renderTracks(); markLanes(); remix(); };
         const buttons = document.createElement("span");
         buttons.append(m, s);
         t.append(name, buttons);
@@ -599,6 +616,7 @@ function renderPad() {
 function describeCursor() {
     const s = $("status");
     s.className = "";
+    if (beats.mode === "beats") { s.textContent = ""; return; }   // no cursor in the Beat maker
     const b = selBox();
     if (b) {
         s.textContent = "Selected " + describeBox(b) + ": Ctrl+C copy · Ctrl+X cut · Delete clear · " +
@@ -753,6 +771,7 @@ function markPlaying(row) {
     document.querySelectorAll("#order li").forEach((li, pos) => {
         li.classList.toggle("playing", play.mode !== "pattern" && pos === row.position);
     });
+    markBeat(showing ? row.row : -1, play.mode === "pattern" ? -1 : row.position);
 }
 
 function stopPlayback() {
@@ -764,6 +783,7 @@ function stopPlayback() {
     const old = $("grid").querySelector(".r.playing");
     if (old) old.classList.remove("playing");
     document.querySelectorAll("#order li.playing").forEach(li => li.classList.remove("playing"));
+    markBeat(-1);
     showWhere();
 }
 
@@ -1003,7 +1023,7 @@ function gridKey(e) {
 }
 
 document.addEventListener("keydown", e => {
-    if ($("help").open || $("importbox").open) return;   // a box is open: its own keys (Esc closes it)
+    if ($("help").open || $("importbox").open || $("beatswarn").open) return;   // a box is open: its own keys (Esc closes it)
     const t = e.target;
     if (t.matches("input, select, textarea")) {
         if (e.key === "Escape" || (e.key === "Enter" && t.tagName === "INPUT")) { t.blur(); $("grid").focus(); }
@@ -1110,6 +1130,7 @@ async function openLink() {
     stopPlayback();
     change(() => { song = s; view.pos = 0; view.row = 0; view.inst = instNumbers()[0] || 1; });
     status("Opened " + (s.title || "the song") + " from the link. Undo brings back the song you had.");
+    warnIfTracker();
     if (window.matchMedia("(hover: none) and (pointer: coarse)").matches && !phoneDismissed) {
         showPhone(s);   // a phone or tablet: just the song, and the link to send on (it stays in the address)
     } else {
@@ -1666,6 +1687,7 @@ function doImport() {
     }
     showImportStep("impdone");
     status("Imported " + importing.name + ": press ▶ Song to hear it.");
+    $("importbox").addEventListener("close", warnIfTracker, {once: true});   // after you've read the import's report
 }
 
 function fileName() {
@@ -1758,7 +1780,15 @@ function setUp() {
     $("impclose").onclick = () => $("importbox").close();
     $("importbox").addEventListener("close", () => { if (previewSrc) try { previewSrc.stop(); } catch (e) { /* done */ } });
     $("impok").onclick = () => $("importbox").close();
-    EXAMPLES.forEach((ex, i) => $("examples").add(new Option(ex.title, i)));
+    // The examples in two groups: songs made of whole beats (they open in the Beat maker), and Tracker songs.
+    const groups = [["Beat maker songs", []], ["Tracker songs", []]];
+    EXAMPLES.forEach((ex, i) => groups[beatsMisfit(Song.readText(ex.text, ex.file)) ? 1 : 0][1].push(new Option(ex.title, i)));
+    groups.forEach(([label, options]) => {
+        const g = document.createElement("optgroup");
+        g.label = label;
+        options.forEach(o => g.appendChild(o));
+        $("examples").appendChild(g);
+    });
     $("examples").onchange = e => {
         const ex = EXAMPLES[e.target.value];
         e.target.value = "";
@@ -1766,6 +1796,7 @@ function setUp() {
         stopPlayback();
         change(() => { song = Song.readText(ex.text, ex.file); view.pos = 0; view.row = 0; view.inst = instNumbers()[0] || 1; });
         status("Opened " + ex.title + ". Undo brings back the song you had.");
+        warnIfTracker();
         $("grid").focus();
     };
     $("file").onchange = e => {
@@ -1776,6 +1807,7 @@ function setUp() {
                 const s = Song.readText(text, file.name);
                 change(() => { song = s; view.pos = 0; view.row = 0; view.inst = instNumbers()[0] || 1; });
                 status("Opened " + file.name + ".");
+                warnIfTracker();
             } catch (err) {
                 status("Couldn't open it: " + err.message, true);
             }
@@ -1867,12 +1899,6 @@ function setUp() {
     $("redo").onclick = redo;
 
     // The order list
-    const newNumber = () => {
-        const used = patNumbers();
-        for (let n = used[used.length - 1] + 1; n <= 255; n++) if (!song.patterns[n]) return n;
-        for (let n = 0; n <= 255; n++) if (!song.patterns[n]) return n;
-        return null;
-    };
     $("orderadd").onclick = () => change(() => { song.order.splice(view.pos + 1, 0, patNum()); view.pos++; });
     $("orderdel").onclick = () => {
         if (song.order.length < 2) return status("The order list needs at least one pattern.", true);
@@ -1891,11 +1917,6 @@ function setUp() {
         const n = newNumber();
         if (n === null) return status("A song can have patterns 00 to 255: they're all used.", true);
         change(() => { song.patterns[n] = emptyPattern(pattern().length); song.order[view.pos] = n; });
-    };
-    const insertPattern = rows => {
-        const n = newNumber();
-        if (n === null) return status("A song can have patterns 00 to 255: they're all used.", true);
-        change(() => { song.patterns[n] = rows; song.order.splice(view.pos + 1, 0, n); view.pos++; view.row = 0; });
     };
     $("patnew").onclick = () => insertPattern(emptyPattern(pattern().length));
     $("patcopy").onclick = () => insertPattern(clone(pattern()));
@@ -1987,6 +2008,7 @@ function setUp() {
     }
     $("sets").onchange = renderSets;
     $("setall").onclick = () => addInstruments(setInstruments(SETS[$("sets").value]));
+    setUpBeats();
 }
 
 load();
@@ -2007,6 +2029,7 @@ $("octave").value = view.octave;
 $("step").value = view.step;
 loadOled();
 loadStrip();
+setMode(firstMode());
 renderAll();
 renderSets();
 renderMeter();

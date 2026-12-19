@@ -694,6 +694,77 @@ version."
   option 2": the Lights setting stays, starting at 30 (strip.py's own `LEDS = 30` too). And "let's tidy up the
   input boxes": the Lights box showed 400 while using 30; now it shows the number used. All 7 number boxes
   checked headless with 400, -4, abc and 7.6: each shows what it uses.
+- **The Beat maker, built (19 Dec).** Kuro: "start the beat maker". `tracker/beats.js` (loaded before tracker.js,
+  which calls it in a few places: renderAll, the playing row, Stop, setUp). A switch at the top, Tracker | Beat
+  maker (body's data-mode); kept in the browser; `?mode=beats` / `?mode=tracker`; a first visit opens the Beat
+  maker, with a new example, `single/songs/first_beats.py` (made with the Beat maker's own code in headless
+  Chrome: 2 patterns, C pentatonic, melody, bass, harmony, drums). The grid only reads and writes the real
+  pattern: a track becomes 16 beats (each beat row 0, 4, 8...; one note a beat; === on an empty beat after a
+  note, also wrapping round from the last beat, so a note lasts a beat, as in MakeCode; drums get none). A
+  track it can't show (notes between beats, volumes or effects, notes off the scale, two instruments, drums it
+  doesn't have, a pattern that isn't 4-64 rows in whole beats) is greyed out with why, and never changed.
+  Instruments: a track's notes keep the instrument it uses most; otherwise the ready-made sound by name (lead,
+  bass, piano for Harmony, the basic kit's drums), added to the song the first time it's needed. A new scale
+  moves every note to the same row of the new scale (the same tune in minor, say), one undo. On opening a
+  pattern whose notes don't fit the scale picked, it picks one they fit. Tabs in the tracks' order (Melody,
+  Bass, Harmony, Drums: track 1, 2, 3, 4), so the Tracker's columns match. Colours: MakeCode's row colours
+  (#b4009e at the bottom ... #a80000 at the top), the other tune tracks as dots in their tab's colour (none on
+  Drums), a gap between bars, the playing column lit. On a phone it's the Pattern tab (the tabs stay: the Song
+  tab has Send). "Show me" switches to the Tracker. Help and tracker/README have a Beat maker section.
+  Tests: "beat maker" in page_tests.js (a first visit, notes, ===, a second note on a beat, undo, bass an octave
+  down, dots, drums added and one a beat, a new scale, a locked track left alone, + 16 more beats, the playing
+  column, the switch kept, ?mode=beats) and the phone test (the grid fits, Song tab has Send). Checked: 8 breaks
+  put into beats.js (no ===, the scale not moving, between-beat notes not locking, no playing column, the mode
+  not kept, a first visit in the Tracker, the bass not lower, sounds not added): all caught. All 10 in
+  run_tests pass (First beats' sound saved with --update: the only change in songs_sound.json). The examples:
+  most show greyed tracks in the Beat maker (they're not whole beats), as expected.
+  Kuro tried it: "in beat mode you can't see what pattern you're editing or what patterns there are or the
+  order". Added "The song:" above the grid: a button for each place in the order list (`00 01 00`), the one on
+  the grid lit, the same pattern elsewhere outlined (changing it changes those too), the one playing ringed; a
+  click goes there. In the beat maker test (lit, click, Copy these beats, the same pattern marked).
+  (His kept song opened greyed: "Melody has notes between the beats": right, it isn't whole beats.)
+  Kuro: "in both beat and tracker mode we need to be able to isolate a single track (or mute individual ones)
+  eg in beat mode i just want to hear the drums while i work on them". The Tracker had M and S above each track;
+  the Beat maker's tabs now have them too, the same settings (mute on one shows on the other), even while
+  playing; a silent track's tab is crossed out. In the beat maker test. And: "later we need to do something
+  about the beat maker when the tracker is more complicated... maybe just a popup warning?": in PLAN.
+  Kuro: "on the drum beats tab you only see drums, but the others have little dots for other parts - why?" A dot
+  sits on a row, and a drum row isn't a note (nor a note row a drum), so they'd mislead. Claude suggested a
+  "who's playing" strip; Kuro: "let's try it". Under each beat's number, a mark for each other track in its
+  tab's colour, lit when it has a note in that beat (read from the pattern itself, so greyed-out tracks count
+  too), on every tab. In the beat maker test.
+  Kuro: "we need some more beat examples - and let's separate them in the examples list beats vs tracker - and
+  add a warning if you load a tracker one in beats mode, or flip to beat mode for a song that's too complicated
+  ..., or it just loads the page in beats mode and the song is complicated". Three new songs by Claude, written
+  as grid cells and made with the Beat maker's own code (headless Chrome, writeLane, read back the same): Robot
+  Dance (C major, bpm 150, C C F G chords, claps, a fill), Night Drive (A minor pentatonic, bpm 120), Sad Robot
+  (A minor, bpm 100, Am F C G, a harmony); checked: no two notes a semitone apart on a beat. Their sounds saved
+  (--update: only the 4 Beat maker songs added). The Examples menu in two groups, "Beat maker songs" and
+  "Tracker songs", sorted by the page itself: beatsMisfit(song) = null when every pattern the song plays fits the
+  grid in some scale. The warning: a box "A Tracker song" (what the Beat maker shows, why this one doesn't fit:
+  e.g. "Pattern 00: Bass has volumes or effects") with "Open it in the Tracker" and "Stay in the Beat maker";
+  shown in the Beat maker after an example, Open..., an import (when its box closes), a Share link, switching to
+  it, and opening the page in it; never while "Show me" runs. Test "beats warning" (the groups, each case, both
+  buttons); 5 breaks put in: all caught. Also: the Examples menu kept narrow (its groups' indents made it wider
+  and wrapped the top row), and switching to the Beat maker clears the Tracker's cursor line.
+  Kuro: "the new beat examples are too complicated for beats (and it doesn't trigger the warning)". A bug: the
+  grid only re-picked the scale when the pattern number changed, so a song opened on pattern 00 over another's
+  pattern 00 stayed in the old scale (Robot Dance, Night Drive and Sad Robot all showed greyed out in C
+  pentatonic), while the warning's check (any scale) said it fits. Test first (beats warning: each Beat maker
+  song opens in its own scale, nothing greyed): failed; then fixed (the scale is checked at every drawing):
+  passes.
+  Kuro: "in beat mode there's no way to manage the order". Under "The song:", a row acting on the lit place:
+  Play again and Remove (the Tracker's Repeat and Remove, the same code), ◀ Move and Move ▶ (swap with the
+  place before / after; off at the ends), and + 16 more beats and Copy these beats moved up beside them. In the
+  beat maker test (checked: Move broken on purpose is caught).
+  Kuro: "but there's no way to add a specific pattern - i edited down the song to just pattern 2 and now i can't
+  add pattern 1 - also having the pattern chooser down below separated from the song isn't right". A menu "+ Add
+  after this…" in that row: 16 new beats, a copy of these beats, or any pattern the song has (marked "not in the
+  song" when it's been removed), put in after the lit place; it replaces the two buttons. The ◀ Pattern ▶ row
+  under the grid is gone (the song strip does it). In the beat maker test (pattern 02 removed, then added back).
+  Kuro: "need a comment like the tracker mode has to explain the song is a list of patterns". Under the song
+  strip: "The patterns, in the order they play (16 beats each). Click one to show it on the grid. A pattern can
+  play more than once (outlined): changing it changes it every time it plays."
 - **The coding club, and a Beat maker planned (19 Dec).** Kuro used the tracker at the club (the CCC project):
   "showing the demo songs worked great (very quiet in a class of kids, but crocodile clips and headphones sorted
   that and was a cool hardware demo). However nobody got how to make their own tunes, not even the assistants

@@ -95,6 +95,12 @@
   "song.bin bytes": 3970,
   "sound": "3f855e1b412b2b8dd8f0b316925939e4"
  },
+ "single/songs/first_beats.py": {
+  "fits": true,
+  "samples": 100000,
+  "song.bin bytes": 937,
+  "sound": "5a2828f26ca8135422da40ab3b121a78"
+ },
  "single/songs/jingle_bells.py": {
   "fits": true,
   "samples": 421856,
@@ -119,11 +125,29 @@
   "song.bin bytes": 3951,
   "sound": "766d1e4904d8611ff0ed04e7c097fa6a"
  },
+ "single/songs/night_drive.py": {
+  "fits": true,
+  "samples": 249984,
+  "song.bin bytes": 840,
+  "sound": "c005b72015816ed84c50609097b12cd7"
+ },
  "single/songs/pixel_quest.py": {
   "fits": true,
   "samples": 349984,
   "song.bin bytes": 2796,
   "sound": "5c8b941cc8aa60619cce31703e2802e4"
+ },
+ "single/songs/robot_dance.py": {
+  "fits": true,
+  "samples": 200000,
+  "song.bin bytes": 1295,
+  "sound": "a997b88411658528916c07d6a53c7c3f"
+ },
+ "single/songs/sad_robot.py": {
+  "fits": true,
+  "samples": 300000,
+  "song.bin bytes": 1199,
+  "sound": "6d330b38525a204b4272ac6485fd3409"
  },
  "single/songs/skaters_waltz.py": {
   "fits": true,

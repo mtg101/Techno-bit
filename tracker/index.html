@@ -11,6 +11,9 @@
 <div id="toprow" class="topbar">
 <header>
   <h1>Techno:bit tracker</h1>
+  <span id="modes" title="Two ways to write the same song: the full tracker, or a grid of beats like MakeCode's melody editor">
+    <button data-mode="tracker">Tracker</button><button data-mode="beats">Beat maker</button>
+  </span>
   <button id="helpbtn" class="helpbtn" title="How the tracker works: rows, tracks, patterns, notes, instruments and effects, with sounds to hear">? Help</button>
   <button id="tourbtn" class="helpbtn" title="A quick guide: watch a little song being made, key by key (your song comes back after)">▶ Show me</button>
 </header>
@@ -39,10 +42,10 @@
 <div id="transport">
   <button id="playsong" title="Play the whole song (Shift+Space: from the cursor)">▶ Song</button>
   <button id="playpattern" title="Play this pattern, round and round (Space)">▶ Pattern</button>
-  <button id="playhere" title="Play the song from the cursor (Shift+Space)">▶ From cursor</button>
+  <button id="playhere" class="trackeronly" title="Play the song from the cursor (Shift+Space)">▶ From cursor</button>
   <button id="stop" title="Stop (Space)">■ Stop</button>
-  <label title="The octave the keyboard plays (F1-F7)">Octave <select id="octave"></select></label>
-  <label title="Rows the cursor moves down after you type a note">Step <select id="step"></select></label>
+  <label class="trackeronly" title="The octave the keyboard plays (F1-F7)">Octave <select id="octave"></select></label>
+  <label class="trackeronly" title="Rows the cursor moves down after you type a note">Step <select id="step"></select></label>
   <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
   <button id="redo" title="Redo (Ctrl+Y)">Redo</button>
 </div>
@@ -109,6 +112,27 @@
   </section>
 
   <section id="centre">
+    <div id="beats">
+      <div class="beattop" title="The song: the patterns in the order they play. Click one to change it">
+        <span>The song:</span>
+        <span id="beatorder"></span>
+      </div>
+      <p class="hint">The patterns, in the order they play (16 beats each). Click one to show it on the grid. A pattern
+        can play more than once (outlined): changing it changes it every time it plays.</p>
+      <div class="beattop" title="Change the song's order: these act on the lit pattern">
+        <button id="beatrepeat" title="Play this pattern again, straight after">Play again</button>
+        <button id="beatremove" title="Take this place out of the song (the pattern is kept if it plays elsewhere)">Remove</button>
+        <button id="beatleft" title="Move it one place earlier in the song">◀ Move</button>
+        <button id="beatright" title="Move it one place later in the song">Move ▶</button>
+        <select id="beatadd" title="Put a pattern in the song, straight after the lit one: 16 new empty beats, a copy of these to change a little, or any pattern the song has (one you removed, too)"></select>
+      </div>
+      <div class="beattop">
+        <div id="beatlanes" title="A grid for each track: they all play together"></div>
+        <label title="The 8 notes of the grid. Pentatonic: no two notes clash, whatever you click. Changing it moves your notes to the same rows of the new scale">Scale <select id="beatscale"></select></label>
+      </div>
+      <div id="beatgrid" title="Click a square: that note on that beat"></div>
+      <p id="beatnote" class="hint"></p>
+    </div>
     <div id="tracks"></div>
     <div id="grid" tabindex="0"></div>
     <div id="pad" title="The note pad: tap a key to put that note in the cursor's cell (and hear it)">
@@ -322,6 +346,17 @@
   <button id="phonetracker">Open the tracker here anyway</button>
 </section>
 
+<dialog id="beatswarn">
+  <h2>A Tracker song</h2>
+  <p>The Beat maker shows a song as whole beats: one note a beat on each track, from its scale. This song has
+  more than that, so parts of it are greyed out in the Beat maker, and it won't change them.</p>
+  <p class="hint" id="beatswhy"></p>
+  <div class="buttons">
+    <button id="beatstotracker" title="See and change all of it">Open it in the Tracker</button>
+    <button id="beatsstay" title="Change what the grid can show">Stay in the Beat maker</button>
+  </div>
+</dialog>
+
 <dialog id="help">
   <div class="helphead">
     <h2>How the tracker works</h2>
@@ -330,6 +365,14 @@
 
   <p>New here? Close this and press <b>▶ Show me</b> (top left): it makes a little song in front of you, key by
   key, then gives you your own song back.</p>
+
+  <h3>The Beat maker</h3>
+  <p>The quick way in (the switch at the top: <b>Tracker</b> or <b>Beat maker</b>). A grid for each track, like
+  MakeCode's melody editor: 16 beats across, 8 notes up. Click a square to put that note on that beat; click it
+  again to take it off. One note a beat on each track, but the 4 tracks play together, so one beat can have 4
+  notes (the dots are the other tracks'). <b>Scale</b> picks the 8 notes: in a pentatonic scale no two notes
+  clash, whatever you click. It's the same song as in the Tracker: switch to see your beats as rows, 4 rows a
+  beat. A track the grid can't show (notes between beats, effects) is greyed out: change it in the Tracker.</p>
 
   <h3>What's a tracker?</h3>
   <p>A tracker writes music as a list that runs down the screen, like the paper roll in a music box. Each line is
@@ -450,6 +493,7 @@
 <script src="share.js"></script>
 <script src="import.js"></script>
 <script src="lib/microbit_lib.js"></script>
+<script src="beats.js"></script>
 <script src="tracker.js"></script>
 <script src="tour.js"></script>
 </body>

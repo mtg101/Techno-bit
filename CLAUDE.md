@@ -56,11 +56,15 @@ single/                    the single-board version (one board, MicroPython; the
   songs/                     whole songs, each with its .bin, old-school tracks: korobeiniki and canon (arranged from
                              the band's notes), neon_grid, pixel_quest, starfield (new tunes), and six winter songs
                              (jingle_bells, deck_the_halls, we_wish_you, carol_of_the_bells, maoz_tzur,
-                             skaters_waltz; the 3/4 ones have 48-row patterns); the tracker's
+                             skaters_waltz; the 3/4 ones have 48-row patterns), and four made in the Beat
+                             maker (first_beats: what a first visit opens; robot_dance, night_drive, sad_robot:
+                             made by a script driving the Beat maker's own code); the tracker's
                              Examples menu (tracker/examples.js, made by make_editor_copy.py: run it after changing them)
 tracker/                   the tracker web page for writing single-board songs (index.html: open it in a browser):
                              song.js = compile_song.py in JavaScript, player.js = main.py's sound in JavaScript,
-                             sets.js = sets of instruments, tracker.js = the page, import.js = .mod/.xm import,
+                             sets.js = sets of instruments, tracker.js = the page, beats.js = the Beat maker (a
+                             MakeCode-style grid of beats, the page's other mode; a first visit opens it),
+                             import.js = .mod/.xm import,
                              tour.js = "Show me" (a guide that drives the page), share.js = Share (the whole
                              song packed into a link, #1..., shown as a QR code: nothing uploaded), oled.js = oled.py's drawing in
                              JavaScript (the pretend screen), strip.js = strip.py's colours in JavaScript (the

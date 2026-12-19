@@ -25,10 +25,13 @@ function check(ok, what) {
     if (!ok) throw new Error(what);
 }
 
-// A fresh page: open it, clear what it keeps in the browser, open it again.
+// A fresh page: open it, clear what it keeps in the browser, open it again. In the Tracker, unless options.mode
+// says "beats" (the Beat maker) or "first" (as a first visit opens it: the Beat maker).
 async function fresh(b, options) {
+    options = options || {};
     await b.open(PAGE, options);
-    await b.run("localStorage.clear()");
+    await b.run("localStorage.clear()" + (options.mode === "first" ? "" :
+                `; localStorage.setItem("technobit-mode", "${options.mode || "tracker"}")`));
     await b.open(PAGE, options);
     b.errors.length = 0;
 }
@@ -224,6 +227,164 @@ const TESTS = [
         check(cells === "[49,1,null,null] [53,1,null,null] [68,1,null,null] [97,0,null,null]", "the note pad put in: " + cells);
         await pad("up"); await pad("clear");
         check(await b.run("return pattern()[3][1]") === null, "Clear didn't clear");
+        // The Beat maker on a phone: the grid on the Pattern tab, fitting; the Song tab still has Send to micro:bit.
+        await b.run("document.querySelector('#modes [data-mode=beats]').click()");
+        check(await b.run("return $('beats').checkVisibility() && !$('grid').checkVisibility() && !$('pad').checkVisibility()"),
+              "the Beat maker doesn't replace the pattern");
+        check(await b.run("return document.documentElement.scrollWidth") <= 390 &&
+              await b.run("return $('beatgrid').scrollWidth <= $('beatgrid').clientWidth"), "the Beat maker's grid doesn't fit");
+        await b.run("document.querySelector('#tabs [data-tab=song]').click()");
+        const seen = id => b.run(`return $('${id}').checkVisibility()`);   // on the screen, its panel too
+        check(await seen("send") && !(await seen("beats")), "the Song tab, in the Beat maker");
+    }],
+
+    ["beat maker", "the Beat maker: a first visit opens it; clicks write notes, drums and === in the real pattern; " +
+     "a track it can't show is left alone; a new scale moves the notes; the switch is kept", async b => {
+        await fresh(b, {mode: "first"});
+        check(await b.run("return beats.mode") === "beats", "a first visit doesn't open the Beat maker");
+        check(await b.run("return song.title") === "First beats", "a first visit doesn't open First beats");
+        check(await b.run("return $('beatgrid').querySelectorAll('.bc.on').length") === 11,
+              "First beats' melody isn't on the grid");
+        // Who's playing, under each beat's number: on the Drums tab, beat 1 has the melody and the bass, beat 4 only
+        // the bass... (First beats' first pattern).
+        await b.run("$('beatlanes').querySelectorAll('.tab')[3].click()");
+        const who = beat => b.run(`return [...$('beatgrid').querySelector('.bn[data-b="${beat}"]').querySelectorAll('i')]` +
+                                  ".map(i => i.style.background ? i.title : '').join(',')");
+        check(await who(0) === "Melody,Bass," && await who(3) === ",,", "who's playing on the Drums tab: " + await who(0) + " / " + await who(3));
+        await b.run("$('beatlanes').querySelectorAll('.tab')[0].click()");
+        check(await who(0) === "Bass,,Drums", "who's playing on the Melody tab: " + await who(0));
+        // A new song: click notes on the Melody grid (row 0 = C4 in C pentatonic, beat 0 = row 0 of the pattern).
+        await b.run("$('new').click()");
+        const tap = (beat, row) => b.run(`$('beatgrid').querySelector('.bc[data-b="${beat}"][data-r="${row}"]').click()`);
+        const cell = (r, track) => b.run(`return JSON.stringify(pattern()[${r}][${track}])`);
+        await tap(0, 0); await tap(1, 2); await tap(3, 7);
+        const lead = await b.run("return instByName('lead')");
+        check(await cell(0, 0) === `[49,${lead},null,null]`, "beat 1, C4: " + await cell(0, 0));
+        check(await cell(4, 0) === `[53,${lead},null,null]`, "beat 2, E4: " + await cell(4, 0));
+        check(await cell(8, 0) === "[97,0,null,null]", "beat 3 (empty after a note) has no ===: " + await cell(8, 0));
+        check(await cell(12, 0) === `[65,${lead},null,null]`, "beat 4, E5: " + await cell(12, 0));
+        check(await cell(16, 0) === "[97,0,null,null]", "beat 5 has no ===: " + await cell(16, 0));
+        check(await cell(20, 0) === "null" && await cell(2, 0) === "null", "a cell that should be empty isn't");
+        await tap(1, 4);   // another note on beat 2: it takes the place of E4
+        check(await cell(4, 0) === `[58,${lead},null,null]`, "a second note on a beat: " + await cell(4, 0));
+        await tap(1, 4);   // clicked again: gone
+        check(await cell(4, 0) === "[97,0,null,null]", "clicking a note again didn't take it off: " + await cell(4, 0));
+        await b.key("KeyZ", {ctrl: true});
+        check(await cell(4, 0) === `[58,${lead},null,null]`, "Undo didn't bring the note back");
+        // Bass: an octave lower; the melody's notes show as dots.
+        await b.run("$('beatlanes').querySelectorAll('.tab')[1].click()");
+        await tap(0, 0);
+        check(await cell(0, 1) === `[37,${await b.run("return instByName('bass')")},null,null]`, "bass C3: " + await cell(0, 1));
+        check(await b.run("return $('beatgrid').querySelectorAll('.dot').length") === 3, "the melody's dots don't show on Bass");
+        // Drums: clap isn't in a new song: the first click adds it; one drum a beat.
+        await b.run("$('beatlanes').querySelectorAll('.tab')[3].click()");
+        check(await b.run("return instByName('clap')") === undefined, "a new song already has a clap");
+        await tap(2, 2);
+        const clap = await b.run("return instByName('clap')");
+        check(clap && await cell(8, 3) === `[49,${clap},null,null]`, "the clap: " + await cell(8, 3));
+        await tap(2, 6);
+        check(await cell(8, 3) === `[56,${await b.run("return instByName('tom')")},null,null]`, "the high tom (G-4): " + await cell(8, 3));
+        check(await cell(12, 3) === "null", "drums got a ===");
+        // A new scale: the notes move to the same rows (C4 -> A4, E5 -> D6 in A minor pentatonic).
+        await b.run("$('beatlanes').querySelectorAll('.tab')[0].click(); $('beatscale').value = 1; $('beatscale').dispatchEvent(new Event('change'))");
+        check(await cell(0, 0) === `[58,${lead},null,null]` && await cell(12, 0) === `[75,${lead},null,null]`,
+              "A minor pentatonic: " + await cell(0, 0) + " " + await cell(12, 0));
+        // A track with a note between the beats: shown as locked, and a click changes nothing.
+        await b.run("pattern()[2][0] = [61, " + lead + ", null, null]; renderAll()");
+        check(await b.run("return $('beatgrid').classList.contains('locked') && /between the beats/.test($('beatnote').textContent)"),
+              "a note between the beats doesn't lock the grid");
+        const before = await b.run("return JSON.stringify(pattern())");
+        await tap(5, 5);
+        check(await b.run("return JSON.stringify(pattern())") === before, "a click on a locked track changed it");
+        // + 16 more beats: a new empty 64-row pattern, next in the song.
+        const add = what => b.run(`$('beatadd').value = '${what}'; $('beatadd').dispatchEvent(new Event('change'))`);
+        await add("new");
+        check(await b.run("return view.pos === 1 && song.order.length === 2 && pattern().length === 64 && " +
+                          "pattern().every(r => r.every(c => c === null))"), "+ 16 more beats didn't add an empty pattern");
+        // The song strip: a button a place in the order list, this one lit; a click goes there; the same pattern
+        // elsewhere is marked.
+        const strip = () => b.run("return [...$('beatorder').children].map(e => e.textContent + (e.className ? ':' + e.className : '')).join(' ')");
+        check(await strip() === "00 01:on", "the song strip: " + await strip());
+        await b.run("$('beatorder').children[0].click()");
+        check(await b.run("return view.pos") === 0 && await strip() === "00:on 01", "clicking the song strip: " + await strip());
+        await add("copy");
+        await b.run("$('beatorder').children[1].click(); song.order.push(song.order[0]); renderAll()");
+        check(await strip() === "00 02:on 01 00", "after Copy these beats: " + await strip());
+        await b.run("$('beatorder').children[0].click()");
+        check(await strip() === "00:on 02 01 00:same", "the same pattern again isn't marked: " + await strip());
+        // Changing the order: Move, Play again, Remove (on the lit place).
+        await b.run("$('beatright').click()");
+        check(await strip() === "02 00:on 01 00:same", "Move ▶: " + await strip());
+        await b.run("$('beatleft').click()");
+        check(await strip() === "00:on 02 01 00:same", "◀ Move: " + await strip());
+        check(await b.run("return $('beatleft').disabled"), "◀ Move isn't off at the start");
+        await b.run("$('beatrepeat').click()");
+        check(await strip() === "00:same 00:on 02 01 00:same", "Play again: " + await strip());
+        await b.run("$('beatremove').click(); $('beatremove').click()");
+        check(await strip() === "00 01:on 00", "Remove: " + await strip());
+        // Pattern 02 isn't in the song now: Add can put it back (after the lit place), and says it's not in the song.
+        check(await b.run("return [...$('beatadd').options].map(o => o.textContent).includes('pattern 02 (not in the song)')"),
+              "Add doesn't offer pattern 02 as not in the song");
+        await add("2");
+        check(await strip() === "00 01 02:on 00", "Add pattern 02: " + await strip());
+        await b.run("$('beatorder').children[0].click()");
+        // Playing lights the beat's column.
+        await b.run("$('playpattern').click()");
+        await sleep(1000);
+        check(await b.run("return $('beatgrid').querySelectorAll('.bc.playing').length") === 8, "no column lit while playing");
+        await b.run("$('stop').click()");
+        // Mute and solo: the same as the Tracker's (the tracks the player leaves silent), shown in both modes.
+        await b.run("$('beatlanes').querySelectorAll('.s')[3].click()");
+        check(await b.run("return JSON.stringify(silentTracks())") === "[true,true,true,false]", "Drums' S didn't solo the drums");
+        check(await b.run("return $('tracks').querySelectorAll('button.solo').length") === 1, "the Tracker's S doesn't show the solo");
+        await b.run("$('beatlanes').querySelectorAll('.s')[3].click(); $('beatlanes').querySelectorAll('.m')[1].click()");
+        check(await b.run("return JSON.stringify(silentTracks())") === "[false,true,false,false]", "Bass's M didn't mute the bass");
+        await b.run("$('tracks').querySelectorAll('button')[2].click()");   // the Tracker's M on track 2: on again
+        check(await b.run("return !$('beatlanes').querySelectorAll('.m')[1].classList.contains('muted')"),
+              "the Tracker's M doesn't show in the Beat maker");
+        // The switch: Tracker, kept after a reload; ?mode=beats opens the Beat maker anyway.
+        await b.run("document.querySelector('#modes [data-mode=tracker]').click()");
+        check(await b.run("return getComputedStyle($('grid')).display !== 'none' && getComputedStyle($('beats')).display === 'none'"),
+              "Tracker doesn't show the pattern");
+        await b.open(PAGE);
+        check(await b.run("return beats.mode") === "tracker", "the Tracker wasn't kept after a reload");
+        await b.open(PAGE + "?mode=beats");
+        check(await b.run("return beats.mode") === "beats", "?mode=beats doesn't open the Beat maker");
+    }],
+
+    ["beats warning", "the Examples menu in two groups (Beat maker songs, Tracker songs); a song the Beat maker can't " +
+     "show all of says so: switching to it, picking an example, opening the page in it", async b => {
+        await fresh(b);   // the Tracker, with Korobeiniki
+        const groups = await b.run("return [...$('examples').querySelectorAll('optgroup')].map(g => g.label + ': ' + " +
+                                   "[...g.children].map(o => o.textContent).join(', '))");
+        check(groups.length === 2 && groups[0] === "Beat maker songs: First beats, Night Drive, Robot Dance, Sad Robot" &&
+              groups[1].startsWith("Tracker songs: Korobeiniki, Canon"), "the Examples menu: " + groups.join(" / "));
+        const warned = () => b.run("return $('beatswarn').open");
+        const pick = title => b.run(`const o = [...$('examples').options].find(o => o.textContent === ${JSON.stringify(title)});` +
+                                    "$('examples').value = o.value; $('examples').dispatchEvent(new Event('change'))");
+        check(!(await warned()), "a warning in the Tracker");
+        await b.run("document.querySelector('#modes [data-mode=beats]').click()");
+        check(await warned() && /^Pattern \d\d: /.test(await b.run("return $('beatswhy').textContent")),
+              "switching to the Beat maker with Korobeiniki gives no warning (or no why)");
+        await b.run("$('beatsstay').click()");
+        check(!(await warned()) && await b.run("return beats.mode") === "beats", "Stay in the Beat maker");
+        // Each Beat maker song: no warning, and on the grid in its own scale (no track greyed out).
+        for (const [title, scale] of [["Robot Dance", "C major"], ["Night Drive", "A minor pentatonic"],
+                                      ["Sad Robot", "A minor"], ["First beats", "C pentatonic"]]) {
+            await pick(title);
+            check(!(await warned()) && await b.run("return song.title") === title, title + " warns");
+            const shows = await b.run("return SCALES[beats.scale].name + (LANES.every(l => readLane(pattern(), l, SCALES[beats.scale]).ok) ? '' : ': greyed')");
+            check(shows === scale, title + " shows in " + shows);
+        }
+        await pick("Robot Dance");
+        await pick("Canon");
+        check(await warned(), "Canon in the Beat maker gives no warning");
+        await b.run("$('beatstotracker').click()");
+        check(!(await warned()) && await b.run("return beats.mode") === "tracker", "Open it in the Tracker");
+        await sleep(700);   // the page keeps Canon in the browser
+        await b.open(PAGE + "?mode=beats");
+        check(await warned(), "opening the page in the Beat maker with Canon kept gives no warning");
+        b.errors.length = 0;
     }],
 
     ["tour", "Show me runs to the end, and your song comes back after", async b => {

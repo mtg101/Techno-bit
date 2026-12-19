@@ -7,16 +7,41 @@ made from waves, not recordings, because that's what a micro:bit can play.
 
 **To use it:** open **[https://mtg101.github.io/Techno-bit/tracker/](https://mtg101.github.io/Techno-bit/tracker/)** in a browser (Chrome, Edge or Firefox). Nothing to
 install. Or open [index.html](index.html) from a copy of this project: it works straight from the disk. Your song
-is kept in the browser between visits, but save it as a file too. The first time you open the page (or if the song
-kept is still empty), it opens Korobeiniki, ready to play: press **▶ Song**. **New** starts an empty song.
+is kept in the browser between visits, but save it as a file too. **New** starts an empty song.
+
+**Two ways to write a song** (the switch at the top left): the **Tracker**, the full thing, and the **Beat
+maker**, a grid like MakeCode's melody editor. The first time you open the page it opens the Beat maker with
+a little song made in it, First beats: press **▶ Song**. After that the page opens the way you last used.
+In the Tracker a first visit opens Korobeiniki. A link can pick: `index.html?mode=beats` (for a QR code at a
+club) or `?mode=tracker`.
+
+**The Beat maker:** a grid for each track (**Melody**, **Bass**, **Harmony**, **Drums**): 16 beats across, 8
+notes up (8 drums on the Drums grid). Click a square to put that note on that beat, click it again to take it
+off: one note a beat on each track, like MakeCode, but the 4 tracks play together, so a beat can have 4 notes
+(the other tracks' notes show as dots; under each beat's number, a mark in each other track's colour shows it
+plays on that beat, drums too). **Scale** picks the 8 notes: C pentatonic (the start: C D E G A, no two
+notes a semitone apart, so whatever you click sounds fine together), A minor pentatonic, C major (MakeCode's own)
+and A minor; changing it moves your notes to the same rows of the new scale. Each track has a ready-made sound,
+added to the song's instruments the first time it's needed. **The song** (above the grid) shows the patterns in
+order, the one on the grid lit: click one to go there. Under it, **Play again**, **Remove**, **◀ Move** and
+**Move ▶** change the order (the Tracker's order list, the lit place), and **+ Add after this…** puts in 16 new
+beats, a copy of these, or any pattern the song has (one you removed, too). **M** and **S** by each tab mute
+a track or play it alone (solo), as in the Tracker: the same settings. It's the same song: switch to the Tracker to see what you made, as notes in
+rows (a beat is 4 rows; an empty beat after a note gets a `===`, so a note lasts a beat). A track with things
+the grid can't show (notes between the beats, effects, notes off the scale) is shown greyed out, to change in
+the Tracker. A song like that (a Tracker song from the Examples, a file opened, an import, a link, or the song you
+had when you switch) gets a box saying so, with a button to open it in the Tracker.
 
 **▶ Show me** (top left) is a quick guide: it makes a little song in front of you (a drum beat, then a tune),
 pressing the real keys, with each key shown big and what it clicks lit up. Pause, Next and Stop as you'd expect
 (Space pauses, Esc stops). At the end you keep its song or go back to yours; your song is safe all the way through.
 
-**Examples** (top of the page) opens a song to play and take apart: eleven tracks in old-school styles
-(Korobeiniki, Canon, Neon Grid, Pixel Quest, Starfield, and six winter songs: Jingle Bells, Deck the Halls, We
-Wish You a Merry Christmas, Carol of the Bells, Maoz Tzur, The Skaters' Waltz). They're the songs in [single/songs/](../single/songs/). A link can open one: `index.html?example=0` opens the
+**Examples** (top of the page) opens a song to play and take apart, in two groups. **Beat maker songs**, made
+of whole beats, for the Beat maker: First beats, Night Drive (A minor pentatonic), Robot Dance (C major) and Sad
+Robot (A minor). **Tracker songs**: eleven tracks in old-school styles (Korobeiniki, Canon, Neon Grid, Pixel
+Quest, Starfield, and six winter songs: Jingle Bells, Deck the Halls, We Wish You a Merry Christmas, Carol of the
+Bells, Maoz Tzur, The Skaters' Waltz). The page sorts them itself: a song is a Beat maker song if the grid can
+show every pattern it plays. They're the songs in [single/songs/](../single/songs/). A link can open one: `index.html?example=0` opens the
 first (1, 2... the others, in the menu's order).
 
 ## What's on the page
@@ -138,6 +163,7 @@ Plain HTML and JavaScript; the only libraries are the micro:bit Educational Foun
 | [player.js](player.js) | The player's sound: a copy of [main.py](../single/player/main.py)'s mixing, ticks and effects, checked against it sample for sample (and each track's level, for the pretend screen's bars) |
 | [sets.js](sets.js) | The sets of instruments, written in the song format |
 | [tracker.js](tracker.js) | The page: the grid, the keys, the panels, playing and saving |
+| [beats.js](beats.js) | The **Beat maker**: reads a pattern's tracks as beats, writes clicks back as notes, the scales |
 | [tour.js](tour.js) | **▶ Show me**, the quick guide: its steps (what it says, what it presses) are the list `STEPS` |
 | [share.js](share.js) | **Share…**: the song packed into a link, and back. Checked by [check_tracker.py](../single/tools/check_tracker.py) (every song comes back the same) |
 | [import.js](import.js) | Reads `.mod` and `.xm` files into our songs, for **Import…**. Checked by [check_import.py](../single/tools/check_import.py) |

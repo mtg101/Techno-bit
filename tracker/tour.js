@@ -222,6 +222,7 @@ const Tour = (() => {
     async function start() {
         if (running) return;
         stopPlayback();
+        setMode("tracker");              // the guide shows the full tracker
         running = true; paused = false; skip = false; stopped = false;
         saved = {song: JSON.stringify(song), undo: undoStack.slice(), redo: redoStack.slice(), view: clone(view)};
         window.tourBusy = true;          // while the guide runs, the page doesn't keep its song in place of yours

@@ -189,7 +189,7 @@ code { color: var(--note); }
 button.hear { padding: 0 6px; }
 button.helpbtn { border-color: var(--inst); color: var(--inst); }
 
-#help, #importbox, #sharebox {
+#help, #importbox, #sharebox, #beatswarn {
     background: var(--panel);
     color: var(--text);
     border: 1px solid var(--line);
@@ -200,7 +200,7 @@ button.helpbtn { border-color: var(--inst); color: var(--inst); }
     font-size: 14px;
     line-height: 1.45;
 }
-#help::backdrop, #importbox::backdrop, #sharebox::backdrop { background: rgba(0, 0, 0, 0.6); }
+#help::backdrop, #importbox::backdrop, #sharebox::backdrop, #beatswarn::backdrop { background: rgba(0, 0, 0, 0.6); }
 #help .helphead, #importbox .helphead, #sharebox .helphead {
     position: sticky;
     top: 0;
@@ -213,6 +213,9 @@ button.helpbtn { border-color: var(--inst); color: var(--inst); }
 }
 #help h2, #importbox h2, #sharebox h2 { margin: 0; font-size: 17px; }
 #importbox { max-width: 560px; }
+#beatswarn { max-width: 480px; padding: 16px 22px; }
+#beatswarn h2 { margin: 0 0 6px; font-size: 17px; }
+#beatswarn p { margin: 8px 0; }
 #importbox.wide { max-width: 820px; }
 #impinsttable { border-collapse: collapse; font-size: 13px; margin: 6px 0; width: 100%; }
 #impinsttable th { text-align: left; color: var(--dim); font-weight: normal; padding: 2px 6px; }
@@ -290,6 +293,50 @@ body.phonemode > :not(#phone) { display: none !important; }
 #phone .hint { font-size: 16px; }
 #phone button { font-size: 18px; padding: 10px 18px; margin: 8px 4px; }
 #phone button.big { display: block; width: 100%; font-size: 20px; padding: 16px; margin: 20px 0 8px; background: var(--cursor); }
+
+/* --- The Beat maker (body's data-mode="beats"): a grid of beats in place of the pattern, like MakeCode's melody
+   editor. On a laptop it has the page to itself; on a phone it's the Pattern tab. --- */
+#modes { display: inline-flex; }
+#examples { max-width: 11em; }   /* the menu's width is its longest song's, indented in its group */
+#modes button { border-radius: 4px 0 0 4px; }
+#modes button + button { border-radius: 0 4px 4px 0; margin-left: -1px; }
+#modes button.on { background: var(--cursor); color: white; }
+#beats { display: none; }
+body[data-mode=beats] #tracks, body[data-mode=beats] #grid, body[data-mode=beats] #pad,
+body[data-mode=beats] .trackeronly { display: none !important; }
+body[data-mode=beats] #beats { display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow-y: auto; }
+@media (min-width: 901px) {
+    body[data-mode=beats] #left, body[data-mode=beats] #right { display: none; }
+    body[data-mode=beats] main { grid-template-columns: 1fr; }
+}
+.beattop { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#beatlanes { display: flex; gap: 10px; flex-wrap: wrap; }
+#beatlanes .lane { display: inline-flex; gap: 2px; }
+#beatlanes .tab { border-bottom: 3px solid var(--lane); }
+#beatlanes .tab.on { background: var(--lane); color: black; }
+#beatlanes .tab.silent { text-decoration: line-through; }
+#beatlanes .m, #beatlanes .s { padding: 3px 5px; font-size: 12px; }
+#beatlanes .m.muted { background: var(--bad); color: black; }
+#beatlanes .s.solo { background: var(--vol); color: black; }
+#beatgrid { display: grid; gap: 3px; max-width: 760px; user-select: none; }
+#beatgrid .bl { color: var(--dim); font-size: 12px; align-self: center; text-align: right; padding-right: 4px;
+                white-space: nowrap; }
+#beatgrid .bn { color: var(--dim); font-size: 11px; text-align: center; }
+#beatgrid .bn.bar { color: var(--text); }
+#beatgrid .who { display: flex; gap: 2px; justify-content: center; margin: 3px 0 2px; }
+#beatgrid .who i { width: 28%; max-width: 11px; height: 6px; border-radius: 1px; background: #2c303b; }
+#beatgrid .bc { aspect-ratio: 1; background: #d9dce3; border-radius: 4px; cursor: pointer;
+                display: flex; align-items: center; justify-content: center; gap: 2px; }
+#beatgrid .bc .dot { width: 24%; aspect-ratio: 1; border-radius: 50%; opacity: 0.8; }
+#beatgrid .bc.playing { outline: 2px solid var(--fx); }
+#beatgrid .bc.playing:not(.on) { background: #f3e6c8; }
+#beatgrid.locked .bc { cursor: not-allowed; opacity: 0.55; }
+#beatnote.bad { color: var(--bad); }
+#beatorder { display: flex; flex-wrap: wrap; gap: 4px; }
+#beatorder button { font-family: Consolas, "Courier New", monospace; padding: 3px 8px; }
+#beatorder button.on { background: var(--cursor); color: white; }
+#beatorder button.same { outline: 1px dashed var(--inst); }
+#beatorder button.playing { box-shadow: 0 0 0 2px var(--fx); }
 
 /* --- Small screens: a phone, or a tablet held upright ---
    One panel at a time, picked with the tabs at the bottom (body's data-tab says which). The play buttons stay at

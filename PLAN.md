@@ -11,41 +11,12 @@ Last updated: 19 December 2026.
 
 ### Next
 
-1. [ ] **A Beat maker mode in the tracker: a grid like MakeCode's melody editor.** At the coding club (19 Dec)
-   the demo songs worked (headphones on croc clips for the noise of a class), but nobody could make a tune, not
-   even the assistants with "Show me", in about 5 minutes. They all know MakeCode's melody block (8 beats x 8
-   notes, one note a beat). Kuro: "they'd get it and be able to get a basic song written plus we could show how
-   we're not limited to a single note per beat". Agreed (19 Dec):
-   - [ ] **A mode on the tracker page** (not a page of its own): everything else stays shared (play, Send,
-     Download, Share, the examples).
-   - [ ] **16 beats x 8 rows, one note a beat per track, filling a whole 64-row pattern:** a beat is 4 rows;
-     a note lasts one beat, an empty beat after a note puts a `===`. Notes between beats need the full tracker:
-     a pattern that has some is shown but not changed ("edit this one in the full tracker").
-   - [ ] **Opened by a switch at the top, Tracker | Beat maker** (like MakeCode's Editor | Gallery), in the top
-     section every tab shares, so on a phone too. It opens the pattern you're on; switching back shows the same
-     pattern in the full tracker. A first visit opens in Beat maker; after that the page remembers the last
-     mode. A link for the club that always opens it: `.../tracker/?mode=beats` (for a QR code).
-   - [ ] **A tab per track: Melody, Harmony, Bass, Drums** (not "Chords": one note a beat can't be a chord; chords
-     are the tracks together, which is the point), the same grid on each; the other tracks shown faded behind,
-     so you see (and hear) several notes on one beat. Simpler first: notes and drums on the same kind of grid.
-   - [ ] **Colours:** the track you're editing coloured by row like MakeCode (purple at the bottom up to red at
-     the top); the other tracks small faded dots, one colour per track, matching its tab; a stronger line every
-     4th column (4 bars); the playing column lit.
-   - [ ] **Each track a ready-made sound** from a set of instruments: no picking in the first 5 minutes.
-   - [ ] **Scales to pick** (C pentatonic = C D E G A: no two notes a semitone apart, so nothing clashes; A minor
-     = C major's notes from A; A minor pentatonic = C pentatonic's notes from A). The 8 rows, bottom to top:
-
-     | Scale | Melody / Harmony | Bass (an octave lower) |
-     |---|---|---|
-     | C pentatonic (the default) | C4 D4 E4 G4 A4 C5 D5 E5 | C3 ... E4 |
-     | A minor pentatonic | A4 C5 D5 E5 G5 A5 C6 D6 | A3 ... D5 |
-     | C major (MakeCode's own rows) | C4 D4 E4 F4 G4 A4 B4 C5 | C3 ... C4 |
-     | A minor | A4 B4 C5 D5 E5 F5 G5 A5 | A3 ... A4 |
-
-     Drums, bottom to top: kick, snare, clap, hat, open hat, low tom, high tom, crash (the set's drums).
-   - [ ] It writes the real song: switch to the full tracker and see what you made; "add 16 more beats" adds the
-     next pattern. Play loops it with a moving column.
-   - [ ] Tests in page_tests.js; "Show me" or a hint for it; the docs (tracker/README).
+1. [ ] **The Beat maker: try it.** Built (19 Dec, see NOTES): the tracker's second mode, a MakeCode-style grid
+   (16 beats x 8 notes, a tab per track, 4 scales), `tracker/beats.js`; a first visit opens it with First beats.
+   Still to do:
+   - [ ] Kuro tries it (and listens to First beats): does it feel like MakeCode's? Then at the club.
+   - [ ] "Show me" for the Beat maker (the guide shows the Tracker now), or a first-visit hint, if the club needs
+     one.
 
 2. [ ] **The LED strip: what's left.** It works on the board, every effect (17-18 Dec: `strip.py`, the tracker's
    setting and pretend strip, `check_strip.py`, the docs; one extra at a time: the OLED or the strip). Still to do:

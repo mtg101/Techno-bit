@@ -694,6 +694,19 @@ version."
   option 2": the Lights setting stays, starting at 30 (strip.py's own `LEDS = 30` too). And "let's tidy up the
   input boxes": the Lights box showed 400 while using 30; now it shows the number used. All 7 number boxes
   checked headless with 400, -4, abc and 7.6: each shows what it uses.
+- **The coding club, and a Beat maker planned (19 Dec).** Kuro used the tracker at the club (the CCC project):
+  "showing the demo songs worked great (very quiet in a class of kids, but crocodile clips and headphones sorted
+  that and was a cool hardware demo). However nobody got how to make their own tunes, not even the assistants
+  using the 'show me' -- not in like 5mins of just playing". What they do get is MakeCode's melody editor (8
+  beats x 8 notes). Planned (PLAN step 1): a Beat maker mode, a grid per track with the others faded behind.
+  Kuro's choices: "16 but fill a whole 64-row track (if people want those sub-beat timings, they need the full
+  track)"; "lets offer different scales"; "simpler wins at least to start with" (drums on the same kind of
+  grid); "i like a mode too". Pentatonic explained: C major without F and B, the two notes a semitone from a
+  neighbour, so no two notes rub (the band's "no semitone rubs" rule); A minor is C major's notes from A.
+  Then the small things, Claude's suggestions, Kuro: "yes add them to the plan": a Tracker | Beat maker switch at
+  the top (first visit opens Beat maker, then remembered; `?mode=beats` for the club); tabs Melody, Harmony,
+  Bass, Drums; colours by row like MakeCode, other tracks as faded dots; the 8 rows of each of the 4 scales
+  (in PLAN).
 - **Tests, steps 6-8: the band, GitHub, the rules (18 Dec).** Kuro: "let's finish the rest of the tests now".
   Step 6: `tests/check_band.py` (in run_tests as "band", quick, 5 s): each of the 6 tunes through the band's own
   tools: check_tune finds no problems; xm_to_program (from korobeiniki.py, or manic_miner.py for the noise) makes
@@ -714,6 +727,7 @@ version."
   The first run on GitHub (pushed 18 Dec, 21:08): 9 of 10 passed; "page" failed because Chrome took over 10 s
   to start on the fresh machine (browser.js waited 10 s for it); "tour", started later, passed. browser.js now
   waits up to a minute and says if Chrome quit instead.
+  The second run (21:13, e41246b): all 10 passed on GitHub (213 s); the badge is green. Tests: off the plan.
 - **Tests, step 5: the page (18 Dec).** `tests/page_tests.js` (Node.js, nothing to install) drives the tracker
   page in a hidden, muted Chrome (`tests/browser.js`: `--headless=new --mute-audio`, its own empty profile, over
   Chrome's debugging port). 11 tests: loads (no errors, the Examples menu, the meter fits); every example plays;

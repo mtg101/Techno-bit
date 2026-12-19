@@ -1783,6 +1783,7 @@ function setUp() {
     // The examples in two groups: songs made of whole beats (they open in the Beat maker), and Tracker songs.
     const groups = [["Beat maker songs", []], ["Tracker songs", []]];
     EXAMPLES.forEach((ex, i) => groups[beatsMisfit(Song.readText(ex.text, ex.file)) ? 1 : 0][1].push(new Option(ex.title, i)));
+    groups[0][1].sort((a, b) => (EXAMPLES[b.value].file === "first_beats.py") - (EXAMPLES[a.value].file === "first_beats.py"));   // the first song first
     groups.forEach(([label, options]) => {
         const g = document.createElement("optgroup");
         g.label = label;
@@ -2011,6 +2012,19 @@ function setUp() {
     setUpBeats();
 }
 
+// A fresh start (for a club's shared laptops): index.html?fresh forgets everything this browser kept (the song,
+// the mode, octave and step, the OLED screen and LED strip) and opens as a first visit does; ?fresh&mode=tracker
+// opens the Tracker. Then "fresh" comes out of the address, so a reload keeps your work. Undo brings back the song
+// the browser had.
+const freshAsked = new URLSearchParams(location.search).has("fresh");
+let freshOld = null;
+if (freshAsked) {
+    try {
+        const kept = JSON.parse(localStorage.getItem(STORE));
+        if (kept && kept.song) freshOld = JSON.stringify(kept.song);
+        [STORE, MODE_STORE, OLED_STORE, STRIP_STORE].forEach(k => localStorage.removeItem(k));
+    } catch (e) { /* nothing kept, or the browser keeps nothing: fresh anyway */ }
+}
 load();
 setUp();
 // A link can open an example: index.html?example=0 opens the first in the menu. Undo brings back the song you had.
@@ -2034,4 +2048,11 @@ renderAll();
 renderSets();
 renderMeter();
 $("grid").focus();
+if (freshAsked) {
+    if (freshOld) undoStack.push(freshOld);
+    const params = new URLSearchParams(location.search);
+    params.delete("fresh");
+    history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : "") + location.hash);
+    status("A fresh start: everything as on a first visit." + (freshOld ? " Undo brings back the song this browser had." : ""));
+}
 openLink();

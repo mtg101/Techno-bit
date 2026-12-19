@@ -56,9 +56,10 @@ single/                    the single-board version (one board, MicroPython; the
   songs/                     whole songs, each with its .bin, old-school tracks: korobeiniki and canon (arranged from
                              the band's notes), neon_grid, pixel_quest, starfield (new tunes), and six winter songs
                              (jingle_bells, deck_the_halls, we_wish_you, carol_of_the_bells, maoz_tzur,
-                             skaters_waltz; the 3/4 ones have 48-row patterns), and four made in the Beat
-                             maker (first_beats: what a first visit opens; robot_dance, night_drive, sad_robot:
-                             made by a script driving the Beat maker's own code); the tracker's
+                             skaters_waltz; the 3/4 ones have 48-row patterns), and eight made in the Beat
+                             maker (first_beats: what a first visit opens; robot_dance, night_drive, sad_robot, and
+                             4 traditional: twinkle_twinkle, mary_had_a_little_lamb, london_bridge,
+                             au_clair_de_la_lune: made by a script driving the Beat maker's own code); the tracker's
                              Examples menu (tracker/examples.js, made by make_editor_copy.py: run it after changing them)
 tracker/                   the tracker web page for writing single-board songs (index.html: open it in a browser):
                              song.js = compile_song.py in JavaScript, player.js = main.py's sound in JavaScript,

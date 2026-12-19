@@ -62,6 +62,10 @@ function firstMode() {
 function setMode(mode) {
     beats.mode = mode;
     document.body.dataset.mode = mode;
+    // The extras (OLED screen, LED strip): under the grid in the Beat maker, in the left column in the Tracker.
+    if (mode === "beats") $("beats").appendChild($("extras"));
+    else $("left").appendChild($("extras"));
+    if (mode === "beats" && document.body.dataset.tab === "extras") document.querySelector("#tabs [data-tab=pattern]").click();
     document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
     try { localStorage.setItem(MODE_STORE, mode); } catch (e) { /* not kept: fine */ }
     if (mode === "beats") { renderBeats(); describeCursor(); warnIfTracker(); }
@@ -91,12 +95,17 @@ function readLane(p, lane, scale, s) {
     const problem = beatsProblem(p);
     if (problem) return {ok: false, why: problem, cells: []};
     const notes = lane.drums ? null : scaleNotes(lane, scale);
-    const cells = [];
+    const cells = [], gaps = [];
     let inst = null;
     const no = why => ({ok: false, why: lane.name + " " + why + ": change it in the Tracker.", cells: []});
     for (let r = 0; r < p.length; r++) {
         const cell = p[r][lane.track], onBeat = r % ROWS_A_BEAT === 0;
         if (Song.isEmptyCell(cell)) { if (onBeat) cells.push(null); continue; }
+        // The gap before a repeated note (see writeLane): a === on a beat's last row. Checked below.
+        if (!lane.drums && r % ROWS_A_BEAT === ROWS_A_BEAT - 1 && cell[0] === STOP && !cell[1] && plainCell(cell)) {
+            gaps.push(Math.floor(r / ROWS_A_BEAT));
+            continue;
+        }
         if (!onBeat) return no("has notes between the beats");
         if (!plainCell(cell)) return no("has volumes or effects");
         if (cell[0] === STOP && !lane.drums) { cells.push(null); continue; }
@@ -114,11 +123,14 @@ function readLane(p, lane, scale, s) {
         }
         cells.push(row);
     }
+    // A gap is the Beat maker's only where a note is followed by the same note.
+    if (gaps.some(b => cells[b] === null || cells[b] !== cells[(b + 1) % cells.length])) return no("has notes between the beats");
     return {ok: true, cells, inst};
 }
 
 // Write a track's beats into a pattern: each note on its beat's first row, and a === on an empty beat after a
-// note, so a note lasts one beat, as in MakeCode (drums stop by themselves).
+// note, so a note lasts one beat, as in MakeCode (drums stop by themselves). The same note on the next beat gets
+// a === on this beat's last row: a moment's quiet between them, or the two would run together into one long note.
 function writeLane(p, lane, scale, cells, inst) {
     const notes = lane.drums ? null : scaleNotes(lane, scale);
     const n = cells.length;
@@ -128,6 +140,7 @@ function writeLane(p, lane, scale, cells, inst) {
         if (row !== null) {
             p[r][lane.track] = lane.drums ? [Song.noteCode(DRUMS[row].note), instByName(DRUMS[row].sound), null, null]
                                           : [notes[row], inst, null, null];
+            if (!lane.drums && cells[(b + 1) % n] === row) p[r + ROWS_A_BEAT - 1][lane.track] = [STOP, 0, null, null];
         } else if (!lane.drums && cells[(b + n - 1) % n] !== null) {
             p[r][lane.track] = [STOP, 0, null, null];
         }

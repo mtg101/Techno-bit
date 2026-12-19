@@ -305,6 +305,11 @@ body.phonemode > :not(#phone) { display: none !important; }
 body[data-mode=beats] #tracks, body[data-mode=beats] #grid, body[data-mode=beats] #pad,
 body[data-mode=beats] .trackeronly { display: none !important; }
 body[data-mode=beats] #beats { display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow-y: auto; }
+/* The extras (the OLED screen, the LED strip) move under the grid (beats.js moves them), side by side; the
+   phone's Extras tab isn't needed then. */
+#beats #extras { display: flex; gap: 32px; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 4px; }
+#beats .extra { width: 260px; }
+body[data-mode=beats] #tabs [data-tab=extras] { display: none; }
 @media (min-width: 901px) {
     body[data-mode=beats] #left, body[data-mode=beats] #right { display: none; }
     body[data-mode=beats] main { grid-template-columns: 1fr; }

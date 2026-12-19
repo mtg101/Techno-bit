@@ -77,6 +77,12 @@
   "song.bin bytes": 587,
   "sound": "41e006167ddde1efa4b20eb847783916"
  },
+ "single/songs/au_clair_de_la_lune.py": {
+  "fits": true,
+  "samples": 136352,
+  "song.bin bytes": 888,
+  "sound": "087695fb0c089c78a53e7b9461a9c8d8"
+ },
  "single/songs/canon.py": {
   "fits": true,
   "samples": 449984,
@@ -113,11 +119,23 @@
   "song.bin bytes": 4503,
   "sound": "e8289bfe1d577d7ed16ac5c9c58a36ed"
  },
+ "single/songs/london_bridge.py": {
+  "fits": true,
+  "samples": 214272,
+  "song.bin bytes": 1684,
+  "sound": "225f42cc93f6a4038851e2f3b2511976"
+ },
  "single/songs/maoz_tzur.py": {
   "fits": true,
   "samples": 624992,
   "song.bin bytes": 5067,
   "sound": "aa6abcb07934e2c1e2723c59cb1a5788"
+ },
+ "single/songs/mary_had_a_little_lamb.py": {
+  "fits": true,
+  "samples": 230752,
+  "song.bin bytes": 1654,
+  "sound": "5011715d0939f7a84f6907c62f7d0525"
  },
  "single/songs/neon_grid.py": {
   "fits": true,
@@ -128,8 +146,8 @@
  "single/songs/night_drive.py": {
   "fits": true,
   "samples": 249984,
-  "song.bin bytes": 840,
-  "sound": "c005b72015816ed84c50609097b12cd7"
+  "song.bin bytes": 844,
+  "sound": "a79dcfc2370c588cd81b5e931ae074bb"
  },
  "single/songs/pixel_quest.py": {
   "fits": true,
@@ -140,8 +158,8 @@
  "single/songs/robot_dance.py": {
   "fits": true,
   "samples": 200000,
-  "song.bin bytes": 1295,
-  "sound": "a997b88411658528916c07d6a53c7c3f"
+  "song.bin bytes": 1296,
+  "sound": "98cfc863b90440a69bef6fe19721b539"
  },
  "single/songs/sad_robot.py": {
   "fits": true,
@@ -160,6 +178,12 @@
   "samples": 535712,
   "song.bin bytes": 3372,
   "sound": "e24955c69fcaaef58427059a44e03f73"
+ },
+ "single/songs/twinkle_twinkle.py": {
+  "fits": true,
+  "samples": 187488,
+  "song.bin bytes": 1304,
+  "sound": "dbf3bc61b515195ed55232989f5d6549"
  },
  "single/songs/we_wish_you.py": {
   "fits": true,

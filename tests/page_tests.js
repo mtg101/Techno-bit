@@ -233,6 +233,8 @@ const TESTS = [
               "the Beat maker doesn't replace the pattern");
         check(await b.run("return document.documentElement.scrollWidth") <= 390 &&
               await b.run("return $('beatgrid').scrollWidth <= $('beatgrid').clientWidth"), "the Beat maker's grid doesn't fit");
+        check(await b.run("return !document.querySelector('#tabs [data-tab=extras]').checkVisibility() && $('stripfx').checkVisibility()"),
+              "on a phone the Beat maker still has an Extras tab, or no strip setting under the grid");
         await b.run("document.querySelector('#tabs [data-tab=song]').click()");
         const seen = id => b.run(`return $('${id}').checkVisibility()`);   // on the screen, its panel too
         check(await seen("send") && !(await seen("beats")), "the Song tab, in the Beat maker");
@@ -271,6 +273,16 @@ const TESTS = [
         check(await cell(4, 0) === "[97,0,null,null]", "clicking a note again didn't take it off: " + await cell(4, 0));
         await b.key("KeyZ", {ctrl: true});
         check(await cell(4, 0) === `[58,${lead},null,null]`, "Undo didn't bring the note back");
+        // The same note twice in a row: a === on the first beat's last row, so they don't run together; the grid
+        // still reads it; taking the second away takes the gap away.
+        await tap(6, 3); await tap(7, 3);
+        check(await cell(24, 0) === `[56,${lead},null,null]` && await cell(27, 0) === "[97,0,null,null]" &&
+              await cell(28, 0) === `[56,${lead},null,null]` && await cell(31, 0) === "null",
+              "a repeated note's gap: " + [24, 27, 28, 31].map(r => r).join());
+        check(await b.run("return readLane(pattern(), LANES[0], SCALES[beats.scale]).ok"), "the grid can't read the gap");
+        await tap(7, 3);
+        check(await cell(27, 0) === "null", "the gap stayed after the repeat went");
+        await tap(6, 3);
         // Bass: an octave lower; the melody's notes show as dots.
         await b.run("$('beatlanes').querySelectorAll('.tab')[1].click()");
         await tap(0, 0);
@@ -342,10 +354,19 @@ const TESTS = [
         await b.run("$('tracks').querySelectorAll('button')[2].click()");   // the Tracker's M on track 2: on again
         check(await b.run("return !$('beatlanes').querySelectorAll('.m')[1].classList.contains('muted')"),
               "the Tracker's M doesn't show in the Beat maker");
+        // The extras (the OLED screen and the LED strip) are there in the Beat maker too, and light as it plays.
+        check(await b.run("return $('oledfx').checkVisibility() && $('stripfx').checkVisibility() && $('extras').parentElement.id === 'beats'"),
+              "the Beat maker doesn't show the OLED and strip settings under the grid");
+        await b.run("$('stripfx').value = 'meter'; $('stripfx').dispatchEvent(new Event('change')); $('playpattern').click()");
+        await sleep(1200);
+        check(await b.run("return [...$('strip').children].some(s => s.style.background)"), "the pretend strip didn't light in the Beat maker");
+        await b.run("$('stop').click(); $('stripfx').value = ''; $('stripfx').dispatchEvent(new Event('change'))");
         // The switch: Tracker, kept after a reload; ?mode=beats opens the Beat maker anyway.
         await b.run("document.querySelector('#modes [data-mode=tracker]').click()");
         check(await b.run("return getComputedStyle($('grid')).display !== 'none' && getComputedStyle($('beats')).display === 'none'"),
               "Tracker doesn't show the pattern");
+        check(await b.run("return $('extras').parentElement.id === 'left' && $('oledfx').checkVisibility()"),
+              "the Tracker doesn't have the OLED and strip settings back on the left");
         await b.open(PAGE);
         check(await b.run("return beats.mode") === "tracker", "the Tracker wasn't kept after a reload");
         await b.open(PAGE + "?mode=beats");
@@ -357,7 +378,8 @@ const TESTS = [
         await fresh(b);   // the Tracker, with Korobeiniki
         const groups = await b.run("return [...$('examples').querySelectorAll('optgroup')].map(g => g.label + ': ' + " +
                                    "[...g.children].map(o => o.textContent).join(', '))");
-        check(groups.length === 2 && groups[0] === "Beat maker songs: First beats, Night Drive, Robot Dance, Sad Robot" &&
+        check(groups.length === 2 && groups[0] === "Beat maker songs: First beats, Au Clair de la Lune, London Bridge, Mary Had a Little Lamb, " +
+                                    "Night Drive, Robot Dance, Sad Robot, Twinkle Twinkle Little Star" &&
               groups[1].startsWith("Tracker songs: Korobeiniki, Canon"), "the Examples menu: " + groups.join(" / "));
         const warned = () => b.run("return $('beatswarn').open");
         const pick = title => b.run(`const o = [...$('examples').options].find(o => o.textContent === ${JSON.stringify(title)});` +
@@ -385,6 +407,31 @@ const TESTS = [
         await b.open(PAGE + "?mode=beats");
         check(await warned(), "opening the page in the Beat maker with Canon kept gives no warning");
         b.errors.length = 0;
+    }],
+
+    ["fresh", "?fresh forgets what the browser kept (song, mode, settings) and opens as a first visit; then a reload " +
+     "keeps your work; Undo brings back the old song; ?fresh&mode=tracker opens the Tracker", async b => {
+        await fresh(b);   // the Tracker, Korobeiniki: now make it "weird"
+        await b.run("$('examples').value = 1; $('examples').dispatchEvent(new Event('change'));" +
+                    "$('stripfx').value = 'rainbow'; $('stripfx').dispatchEvent(new Event('change')); setOctave(6)");
+        const weird = await b.run("return Song.writeText(song)");
+        await sleep(700);   // kept in the browser
+        await b.open(PAGE + "?fresh");
+        check(await b.run("return [beats.mode, song.title, $('stripfx').value, view.octave].join()") === "beats,First beats,,4",
+              "?fresh didn't open as a first visit: " + await b.run("return [beats.mode, song.title, $('stripfx').value, view.octave].join()"));
+        check(await b.run("return location.search") === "", "fresh is still in the address: " + await b.run("return location.search"));
+        await b.run("$('beatgrid').querySelector('.bc[data-b=\"3\"][data-r=\"7\"]').click()");   // some work
+        const mine = await b.run("return Song.writeText(song)");
+        await sleep(700);
+        await b.open(await b.run("return location.href"));
+        check(await b.run("return Song.writeText(song)") === mine, "a reload after ?fresh lost the work");
+        await b.open(PAGE + "?fresh");
+        await b.key("KeyZ", {ctrl: true});
+        check(await b.run("return Song.writeText(song)") === mine, "Undo after ?fresh doesn't bring back the old song");
+        await b.open(PAGE + "?fresh&mode=tracker");
+        check(await b.run("return [beats.mode, song.title, location.search].join()") === "tracker,Korobeiniki,?mode=tracker",
+              "?fresh&mode=tracker: " + await b.run("return [beats.mode, song.title, location.search].join()"));
+        check(weird !== mine, "the test's songs are the same");
     }],
 
     ["beat tour", "Show me in the Beat maker runs to the end: it makes its song in the grid (drums, bass, tune, a new " +

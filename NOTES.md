@@ -775,6 +775,43 @@ version."
   again to take it off); The song, ▶ Song; the end (Send, the Tracker). Test "beat tour" (in run_tests' "tour"):
   runs to the end, checks the song it made (the scale, order 00 01, every track fits, the drums, both endings,
   nothing left on solo) and that your song comes back.
+  Committed and pushed (443d39d).
+- **A fresh start link (19 Dec).** Kuro: "we need a way to launch the tracker fresh - if laptops get reused
+  opening the main url might end you up with all weird settings, which isn't good for a coding club. So as well
+  as the option to launch in beat mode, let's also have a defaults or fresh mode". `?fresh`: before the page
+  loads its song, it forgets what the browser kept (the song with octave and step, the mode, the OLED and strip
+  settings) and opens as a first visit (Beat maker, First beats; `?fresh&mode=tracker`: Tracker, Korobeiniki).
+  Then "fresh" is taken out of the address (so a reload keeps the student's work, not wipes it), and the old
+  song goes on the undo list (Undo brings it back). The club's link: .../tracker/?fresh. Test "fresh" (a
+  weird state, ?fresh, the address, a reload keeps work, Undo, ?fresh&mode=tracker); checked: the mode not
+  forgotten is caught.
+- **The extras in the Beat maker (19 Dec).** Kuro: "beat mode needs the oled and led strip options too". On a
+  laptop the Beat maker now shows the left column with only the extras (the OLED screen, the LED strip); its
+  order list stays hidden (the song strip does that) and the instruments (right) too. On a phone the Extras tab
+  already worked. In the beat maker test (the settings show, the order list doesn't, the pretend strip lights).
+- **Traditional Beat maker songs, and a gap between repeated notes (19 Dec).** Kuro: "let's add some more beat
+  examples - real songs so... public domain as always - nursery rhymes? folk songs?" Claude picked tunes whose
+  every note is a whole beat in one of our scales (8 rows): Twinkle Twinkle Little Star (Ah! vous dirai-je,
+  maman, France 1761; C major; verse, middle, verse with a harmony a third or so below), Mary Had a Little Lamb
+  (US 1830s; C pentatonic; twice, then with a harmony), London Bridge (traditional English, the usual
+  quarter-note version; C major), Au Clair de la Lune (traditional French, first part only: its second part
+  goes below C4; C pentatonic). Considered and left: Frere Jacques (eighth notes and a low G), Old MacDonald and
+  Amazing Grace (out of range), Row Row Row Your Boat (6/8), Happy Birthday (3/4). Each with a bass and drums,
+  chords chosen so no two notes on a beat are a semitone apart (checked). By "traditional (...), arranged for
+  Techno:bit".
+  Twinkle's "C C G G" showed a problem: the same note on the next beat ran together into one long note (our
+  instruments hold a steady volume: the band's old "no repeated note back-to-back" rule). Now writeLane puts a
+  === on the beat's last row before a repeat (a 0.1 s gap at bpm 150) and readLane accepts exactly those. In the
+  beat maker test (checked: no gap is caught). Night Drive's and Robot Dance's bass had repeats: rebuilt, they
+  get the gaps (their sound changes: Kuro to hear before --update). First beats and Sad Robot had none.
+  Kuro listened: "songs sound good, save them": --update (the 4 new songs added, Night Drive and Robot Dance
+  changed).
+  The Examples menu puts First beats first in its group.
+- **The extras under the grid (19 Dec).** Kuro: "the oled and strips being to left of beats feels weird - it's
+  fine in tracker mode but for beats let's put oled and strips below the beat box". setMode moves #extras (the
+  OLED screen and LED strip settings, now two .extra boxes) under the grid in the Beat maker, side by side, and
+  back into the left column in the Tracker; the Beat maker has the page's full width again. On a phone they're
+  under the grid too, so the Beat maker hides the Extras tab. In the beat maker and phone tests.
 - **The coding club, and a Beat maker planned (19 Dec).** Kuro used the tracker at the club (the CCC project):
   "showing the demo songs worked great (very quiet in a class of kids, but crocodile clips and headphones sorted
   that and was a cool hardware demo). However nobody got how to make their own tunes, not even the assistants

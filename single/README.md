@@ -202,8 +202,17 @@ Five whole songs, each a 64-row track as on the Amiga: 4 channels, 64 rows a pat
 - [pixel_quest.py](songs/pixel_quest.py): 8-bit game music: a thin pulse lead, chord stabs cut short, a bouncing
   bass.
 - [starfield.py](songs/starfield.py): slow synthwave: saw strings, a saw bass with accents, a breakdown.
-Four songs made in the tracker's Beat maker (16 beats a pattern, one note a beat on each track), for the Beat
-maker's examples:
+Eight songs made in the tracker's Beat maker (16 beats a pattern, one note a beat on each track), for the Beat
+maker's examples. Four are traditional tunes (the tunes only, arranged for Techno:bit):
+
+- [twinkle_twinkle.py](songs/twinkle_twinkle.py): Twinkle Twinkle Little Star (the French tune *Ah! vous
+  dirai-je, maman*, 1761): C major, the verse again with a harmony.
+- [mary_had_a_little_lamb.py](songs/mary_had_a_little_lamb.py): Mary Had a Little Lamb (US, 1830s): C pentatonic.
+- [london_bridge.py](songs/london_bridge.py): London Bridge Is Falling Down (traditional English): C major.
+- [au_clair_de_la_lune.py](songs/au_clair_de_la_lune.py): Au Clair de la Lune (traditional French, its first
+  part): C pentatonic.
+
+And four new ones:
 
 - [first_beats.py](songs/first_beats.py): First beats: C pentatonic. What the tracker opens on a first visit.
 - [robot_dance.py](songs/robot_dance.py): Robot Dance: C major techno, C, F and G chords, claps and a drum fill.
@@ -225,7 +234,7 @@ Six winter songs, for a winter week (out of copyright, the tunes only, arranged 
 - [skaters_waltz.py](songs/skaters_waltz.py): The Skaters' Waltz (Emile Waldteufel, 1882; its famous first tune,
   from the score in Wikipedia's article): a waltz in 48-row patterns, skates swishing on the drum track.
 
-Korobeiniki's and Canon's notes come from the band's tunes; Neon Grid, Pixel Quest, Starfield and the four Beat maker songs are new tunes,
+Korobeiniki's and Canon's notes come from the band's tunes; Neon Grid, Pixel Quest, Starfield and four of the Beat maker songs are new tunes,
 written for Techno:bit.
 Each song has its compiled `.bin` beside it, and each fits on the board. All of them are in the tracker's
 **Examples** menu ([the tracker](../tracker/README.md)).

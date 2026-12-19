@@ -12,8 +12,13 @@ is kept in the browser between visits, but save it as a file too. **New** starts
 **Two ways to write a song** (the switch at the top left): the **Tracker**, the full thing, and the **Beat
 maker**, a grid like MakeCode's melody editor. The first time you open the page it opens the Beat maker with
 a little song made in it, First beats: press **▶ Song**. After that the page opens the way you last used.
-In the Tracker a first visit opens Korobeiniki. A link can pick: `index.html?mode=beats` (for a QR code at a
-club) or `?mode=tracker`.
+In the Tracker a first visit opens Korobeiniki. A link can pick: `index.html?mode=beats` or `?mode=tracker`.
+
+**A fresh start, for a club's shared laptops:** `index.html?fresh` forgets everything the browser kept (the song,
+the mode, the octave and step, the OLED screen and LED strip settings) and opens as on a first visit: the Beat
+maker with First beats (`?fresh&mode=tracker`: the Tracker with Korobeiniki). Use it for the club's link or QR
+code: https://mtg101.github.io/Techno-bit/tracker/?fresh. Then `fresh` comes out of the address, so reloading
+the page keeps your work; Undo brings back the song the laptop had before.
 
 **The Beat maker:** a grid for each track (**Melody**, **Bass**, **Harmony**, **Drums**): 16 beats across, 8
 notes up (8 drums on the Drums grid). Click a square to put that note on that beat, click it again to take it
@@ -26,8 +31,9 @@ added to the song's instruments the first time it's needed. **The song** (above 
 order, the one on the grid lit: click one to go there. Under it, **Play again**, **Remove**, **◀ Move** and
 **Move ▶** change the order (the Tracker's order list, the lit place), and **+ Add after this…** puts in 16 new
 beats, a copy of these, or any pattern the song has (one you removed, too). **M** and **S** by each tab mute
-a track or play it alone (solo), as in the Tracker: the same settings. It's the same song: switch to the Tracker to see what you made, as notes in
-rows (a beat is 4 rows; an empty beat after a note gets a `===`, so a note lasts a beat). A track with things
+a track or play it alone (solo), as in the Tracker: the same settings. The OLED screen and LED strip settings are under the grid. It's the same song: switch to the Tracker to see what you made, as notes in
+rows (a beat is 4 rows; an empty beat after a note gets a `===`, so a note lasts a beat; the same note on the next
+beat gets a `===` on the beat's last row, so the two don't run together into one long note). A track with things
 the grid can't show (notes between the beats, effects, notes off the scale) is shown greyed out, to change in
 the Tracker. A song like that (a Tracker song from the Examples, a file opened, an import, a link, or the song you
 had when you switch) gets a box saying so, with a button to open it in the Tracker.
@@ -39,8 +45,9 @@ pattern, the song. Pause, Next and Stop as you'd expect
 (Space pauses, Esc stops). At the end you keep its song or go back to yours; your song is safe all the way through.
 
 **Examples** (top of the page) opens a song to play and take apart, in two groups. **Beat maker songs**, made
-of whole beats, for the Beat maker: First beats, Night Drive (A minor pentatonic), Robot Dance (C major) and Sad
-Robot (A minor). **Tracker songs**: eleven tracks in old-school styles (Korobeiniki, Canon, Neon Grid, Pixel
+of whole beats, for the Beat maker: First beats, four traditional tunes (Twinkle Twinkle Little Star, Mary Had a
+Little Lamb, London Bridge, Au Clair de la Lune) and three new ones (Night Drive in A minor pentatonic, Robot
+Dance in C major, Sad Robot in A minor). **Tracker songs**: eleven tracks in old-school styles (Korobeiniki, Canon, Neon Grid, Pixel
 Quest, Starfield, and six winter songs: Jingle Bells, Deck the Halls, We Wish You a Merry Christmas, Carol of the
 Bells, Maoz Tzur, The Skaters' Waltz). The page sorts them itself: a song is a Beat maker song if the grid can
 show every pattern it plays. They're the songs in [single/songs/](../single/songs/). A link can open one: `index.html?example=0` opens the

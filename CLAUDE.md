@@ -39,6 +39,7 @@ single/                    the single-board version (one board, MicroPython; the
   docs/song_format.md        the song format (version 2)
   docs/speaker_wiring.svg    a clip-on speaker on pin 0 (diagram for README's "A louder speaker")
   docs/headphones_wiring.svg  wired headphones on pin 0 (diagram for README's "Headphones")
+  docs/oled_wiring.svg       an OLED screen through a breakout, pins 19/20 (diagram for README's "An OLED screen")
   docs/strip_wiring.svg      an LED strip on 3V, GND and pin 1 (diagram for README's "An LED strip")
   player/                    the player (main.py, fully explained), a song (song.py, text: the master copy),
                              song.bin (the song compiled: what the player reads), and oled.py (optional: an

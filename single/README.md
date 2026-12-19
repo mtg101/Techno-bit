@@ -115,6 +115,8 @@ yellow for its top strip and blue below. Wire it to the micro:bit through an edg
 | SCL | pin 19 |
 | SDA | pin 20 |
 
+![The micro:bit in an edge connector breakout: 3V to the screen's VCC, GND to GND, pin 19 to SCL, pin 20 to SDA](docs/oled_wiring.svg)
+
 Only pins 19 and 20 work: MicroPython on the micro:bit uses them for I2C and ignores others.
 
 **What it shows:** the song's title, and where it is (its place in the order list and the pattern) in the yellow

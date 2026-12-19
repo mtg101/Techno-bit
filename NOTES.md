@@ -825,6 +825,10 @@ version."
   but worth explaining". A "Headphones" section in `single/README.md` and `single/docs/headphones_wiring.svg`:
   GND to the sleeve, pin 0 to the tip (left ear; grip tip and ring for both), hold them away from your ears first
   (no volume knob), and a 4-part headset plug has GND on its 2nd ring (the sleeve is the microphone).
+- **The OLED screen: a wiring picture (19 Dec).** Kuro: "yep let's show hwe wiring for that too".
+  `single/docs/oled_wiring.svg`, under the screen's table in `single/README.md`: the micro:bit in an edge connector
+  breakout, 4 jumper wires (3V to VCC, GND to GND, 19 to SCL, 20 to SDA), "go by the labels" (breakouts and
+  screens differ in pin order and names).
 - **The coding club, and a Beat maker planned (19 Dec).** Kuro used the tracker at the club (the CCC project):
   "showing the demo songs worked great (very quiet in a class of kids, but crocodile clips and headphones sorted
   that and was a cool hardware demo). However nobody got how to make their own tunes, not even the assistants

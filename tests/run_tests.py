@@ -49,7 +49,7 @@ TESTS = [
     ("page", "tests", ["node", "page_tests.js", "--skip", "tour"], True,
      "the tracker page in a hidden, muted Chrome: keys, boxes, save, share, .hex, extras, phone, Beat maker"),
     ("tour", "tests", ["node", "page_tests.js", "tour"], True,
-     "the tracker page's Show me runs to the end and gives your song back"),
+     "the tracker page's Show me (Tracker and Beat maker) runs to the end and gives your song back"),
 ]
 
 TIME_LIMIT = 600   # seconds: a test that takes longer than this has hung, and fails

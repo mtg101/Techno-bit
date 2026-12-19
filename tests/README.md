@@ -28,7 +28,7 @@ Each test prints **PASS** or **FAIL**; a failure shows the last lines it printed
 | **oled**, **strip** | The pretend OLED screen and LED strip on the page show what the board shows ([check_oled.py](../single/tools/check_oled.py), [check_strip.py](../single/tools/check_strip.py)) |
 | **band** ([check_band.py](check_band.py)) | The band's 6 tunes: no problems, each program still made from its `.xm`, and a pretend micro:bit plays what the `.xm` says |
 | **page** ([page_tests.js](page_tests.js)) | The tracker page itself, in a hidden Chrome with the sound off: it loads, the examples play, typing notes, undo, the number boxes, save and open, Share, Download .hex, the OLED and strip settings, the phone layout, and the Beat maker (clicks write the right notes, drums and `===`; a track it can't show is left alone; a new scale moves the notes) |
-| **tour** | **▶ Show me** runs to the end and gives your song back (2 minutes) |
+| **tour** | **▶ Show me** runs to the end and gives your song back, in the Tracker and in the Beat maker (where it checks the song it made) (4 minutes) |
 
 If a page test fails, a screenshot of the page is saved in `tests/failures/`. On GitHub they're under the run's
 **Artifacts**.

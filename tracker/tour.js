@@ -3,7 +3,8 @@
 // It drives the real page: it presses the same keys and clicks the same buttons a person would, so what it
 // shows always matches the tracker. Each step says what's happening, shows the key it presses, and lights up
 // what it clicks. Pause, Next and Stop work as you'd expect; at the end you keep the new song or go back to yours.
-// The steps are in STEPS below: change the words or the song there.
+// There are two guides: STEPS for the Tracker and BEAT_STEPS for the Beat maker; it runs the one for the mode
+// you're in. Change the words or the songs there.
 
 "use strict";
 
@@ -122,6 +123,39 @@ const Tour = (() => {
         light(null);
     }
 
+    // --- In the Beat maker ---
+
+    // Click a square of the grid: beat b (0-15), row r (0 at the bottom).
+    async function tap(b, r, quick) {
+        const el = () => $("beatgrid").querySelector('.bc[data-b="' + b + '"][data-r="' + r + '"]');
+        light(el());
+        showKey("click");
+        await wait(quick ? 350 : 800);
+        el().click();
+        showKey("");
+        light(null);
+        await wait(quick ? 150 : 300);
+    }
+    // Click squares on one row, beat after beat (beats: a list).
+    async function taps(r, beatList) {
+        for (const b of beatList) await tap(b, r, true);
+    }
+    // A tune: rows[beat] = the row to click, or null for an empty beat.
+    async function tune(rows) {
+        for (let b = 0; b < rows.length; b++) if (rows[b] !== null) await tap(b, rows[b], true);
+    }
+    // Click a track's tab (0 Melody, 1 Bass, 2 Harmony, 3 Drums), or its M or S.
+    async function lane(i, which) {
+        const el = $("beatlanes").querySelectorAll(which ? "." + which : ".tab")[i];
+        light(el);
+        showKey("click");
+        await wait(1000);
+        el.click();
+        showKey("");
+        await wait(400);
+        light(null);
+    }
+
     // Play this pattern (or, with song, the whole song) for a while, then stop.
     async function listen(ms, whole) {
         light($(whole ? "playsong" : "playpattern"));
@@ -211,6 +245,52 @@ const Tour = (() => {
          do: () => wait(400), last: true},
     ];
 
+    // The Beat maker's guide: drums, a bass, a tune, solo, a new scale, a second pattern, the song.
+    const BEAT_STEPS = [
+        {say: "Let's make a song in the <b>Beat maker</b>: drums, a bass, then a tune. Watch what it clicks. " +
+              "(Pause stops it for a bit; Next skips ahead.)",
+         do: async () => {
+             light($("new"));
+             await wait(1500);
+             change(() => { song = newSong(); view.pos = 0; view.row = 0; beats.scale = 0; beats.lane = 0; });
+             light(null);
+         }},
+        {say: "The grid is one pattern: <b>16 beats</b>, left to right. Each <b>tab</b> is a track with its own " +
+              "grid; the 4 tracks play together.",
+         do: async () => { light($("beatgrid")); await wait(3500); light($("beatlanes")); await wait(2500); light(null); }},
+        {say: "Drums first: the <b>Drums</b> tab. Each row is a drum. A <b>kick</b> on every 4th beat.",
+         do: async () => { await lane(3); await taps(0, [0, 4, 8, 12]); }},
+        {say: "A <b>snare</b> in between the kicks. One drum a beat on this track.",
+         do: () => taps(1, [2, 6, 10, 14])},
+        {say: "And a <b>hat</b> on the beats left over.",
+         do: () => taps(3, [1, 3, 5, 7, 9, 11, 13, 15])},
+        {say: "Listen: <b>▶ Pattern</b> plays it round and round.",
+         do: () => listen(5000)},
+        {say: "Now the <b>Bass</b> tab: low notes, one a beat. The marks under the beat numbers show where the drums " +
+              "play.",
+         do: async () => { await lane(1); await tune([0, null, 0, null, 4, null, 4, null, 3, null, 3, null, 2, null, 2, null]); }},
+        {say: "The tune on the <b>Melody</b> tab. The dots are the bass notes, playing at the same time. In this " +
+              "scale (<b>C pentatonic</b>) no two notes clash, whatever you click.",
+         do: async () => { await lane(0); await tune([4, null, 5, null, 7, null, 5, 4, 3, null, null, null, 2, 3, 4, null]); }},
+        {say: "All together now.",
+         do: () => listen(6600)},
+        {say: "<b>S</b> (solo) by a tab plays only that track: just the drums. Click it again for everything.",
+         do: async () => { await lane(3, "s"); await listen(3200); await lane(3, "s"); }},
+        {say: "Change the <b>Scale</b> to <b>A minor pentatonic</b>: your notes move to the same rows of the new " +
+              "scale. The same tune, a sadder sound.",
+         do: async () => { await setBox("beatscale", 1); await listen(6600); }},
+        {say: "A song is a list of <b>patterns</b>. <b>+ Add after this…</b>, then <b>a copy of these beats</b>: " +
+              "pattern 01, to change a little.",
+         do: () => setBox("beatadd", "copy")},
+        {say: "A new ending for the tune in pattern 01: click a note again to take it off, click a new one.",
+         do: async () => { await tap(13, 3); await tap(14, 4); await tap(13, 1); await tap(14, 0); }},
+        {say: "<b>The song</b> (at the top) is 00 then 01. <b>▶ Song</b> plays them in order.",
+         do: async () => { light($("beatorder")); await wait(2500); light(null); await listen(13400, true); }},
+        {say: "That's a song! Make more patterns, try another scale, or <b>Send to micro:bit</b>. Switch to the " +
+              "<b>Tracker</b> (top) to see your beats as rows.",
+         do: () => wait(400), last: true},
+    ];
+
     // --- Running it ---
 
     function panel(on) {
@@ -222,7 +302,7 @@ const Tour = (() => {
     async function start() {
         if (running) return;
         stopPlayback();
-        setMode("tracker");              // the guide shows the full tracker
+        const steps = beats.mode === "beats" ? BEAT_STEPS : STEPS;   // the guide for the mode you're in
         running = true; paused = false; skip = false; stopped = false;
         saved = {song: JSON.stringify(song), undo: undoStack.slice(), redo: redoStack.slice(), view: clone(view)};
         window.tourBusy = true;          // while the guide runs, the page doesn't keep its song in place of yours
@@ -231,11 +311,11 @@ const Tour = (() => {
         $("tourrun").hidden = false;
         $("tourpause").textContent = "Pause";
         try {
-            for (let i = 0; i < STEPS.length; i++) {
-                $("tourcount").textContent = (i + 1) + " / " + STEPS.length;
-                $("toursay").innerHTML = STEPS[i].say;
-                await wait(STEPS[i].last ? 0 : 1800);
-                await STEPS[i].do();
+            for (let i = 0; i < steps.length; i++) {
+                $("tourcount").textContent = (i + 1) + " / " + steps.length;
+                $("toursay").innerHTML = steps[i].say;
+                await wait(steps[i].last ? 0 : 1800);
+                await steps[i].do();
                 await wait(500);
             }
             $("tourrun").hidden = true;
@@ -287,7 +367,7 @@ const Tour = (() => {
         }, true);
     }
 
-    return {setUp, start, STEPS};
+    return {setUp, start, STEPS, BEAT_STEPS};
 })();
 
 Tour.setUp();

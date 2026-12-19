@@ -32,8 +32,10 @@ the grid can't show (notes between the beats, effects, notes off the scale) is s
 the Tracker. A song like that (a Tracker song from the Examples, a file opened, an import, a link, or the song you
 had when you switch) gets a box saying so, with a button to open it in the Tracker.
 
-**▶ Show me** (top left) is a quick guide: it makes a little song in front of you (a drum beat, then a tune),
-pressing the real keys, with each key shown big and what it clicks lit up. Pause, Next and Stop as you'd expect
+**▶ Show me** (top left) is a quick guide: it makes a little song in front of you, pressing the real keys and
+buttons, with each key shown big and what it clicks lit up. In the Tracker: a drum beat, then a tune, typed. In
+the Beat maker, its own guide: drums, a bass and a tune clicked into the grid, solo, a new scale, a second
+pattern, the song. Pause, Next and Stop as you'd expect
 (Space pauses, Esc stops). At the end you keep its song or go back to yours; your song is safe all the way through.
 
 **Examples** (top of the page) opens a song to play and take apart, in two groups. **Beat maker songs**, made
@@ -164,7 +166,7 @@ Plain HTML and JavaScript; the only libraries are the micro:bit Educational Foun
 | [sets.js](sets.js) | The sets of instruments, written in the song format |
 | [tracker.js](tracker.js) | The page: the grid, the keys, the panels, playing and saving |
 | [beats.js](beats.js) | The **Beat maker**: reads a pattern's tracks as beats, writes clicks back as notes, the scales |
-| [tour.js](tour.js) | **▶ Show me**, the quick guide: its steps (what it says, what it presses) are the list `STEPS` |
+| [tour.js](tour.js) | **▶ Show me**, the quick guides: their steps (what each says, what it presses) are the lists `STEPS` (the Tracker) and `BEAT_STEPS` (the Beat maker) |
 | [share.js](share.js) | **Share…**: the song packed into a link, and back. Checked by [check_tracker.py](../single/tools/check_tracker.py) (every song comes back the same) |
 | [import.js](import.js) | Reads `.mod` and `.xm` files into our songs, for **Import…**. Checked by [check_import.py](../single/tools/check_import.py) |
 | [board_player.js](board_player.js) | The player the page puts on the micro:bit (Send, Download .hex, Save player): shortened, line for line the same as the player. Made by [make_editor_copy.py](../single/tools/make_editor_copy.py): don't change it here |

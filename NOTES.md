@@ -765,6 +765,16 @@ version."
   Kuro: "need a comment like the tracker mode has to explain the song is a list of patterns". Under the song
   strip: "The patterns, in the order they play (16 beats each). Click one to show it on the grid. A pattern can
   play more than once (outlined): changing it changes it every time it plays."
+  Committed and pushed (cba746f; GitHub's run: all 10 passed).
+- **"Show me" for the Beat maker (19 Dec).** Kuro: "let's do the show me for the beat maker". tour.js has a
+  second guide, BEAT_STEPS (15 steps, about 110 s), run when Show me is pressed in the Beat maker (the Tracker's
+  guide in the Tracker; it no longer switches mode). It clicks the real grid, lighting each square: New; the grid
+  and tabs; Drums: kicks on beats 1 5 9 13, snares between, hats on the rest; listen; Bass (marks under the
+  beat numbers); Melody (dots, C pentatonic can't clash); all together; S solo on Drums and off; Scale to A minor
+  pentatonic (the same tune, sadder); + Add after this, a copy: pattern 01; a new ending there (click a note
+  again to take it off); The song, ▶ Song; the end (Send, the Tracker). Test "beat tour" (in run_tests' "tour"):
+  runs to the end, checks the song it made (the scale, order 00 01, every track fits, the drums, both endings,
+  nothing left on solo) and that your song comes back.
 - **The coding club, and a Beat maker planned (19 Dec).** Kuro used the tracker at the club (the CCC project):
   "showing the demo songs worked great (very quiet in a class of kids, but crocodile clips and headphones sorted
   that and was a cool hardware demo). However nobody got how to make their own tunes, not even the assistants

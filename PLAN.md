@@ -15,8 +15,6 @@ Last updated: 19 December 2026.
    (16 beats x 8 notes, a tab per track, 4 scales), `tracker/beats.js`; a first visit opens it with First beats.
    Still to do:
    - [ ] Kuro tries it (and listens to First beats): does it feel like MakeCode's? Then at the club.
-   - [ ] "Show me" for the Beat maker (the guide shows the Tracker now), or a first-visit hint, if the club needs
-     one.
 
 2. [ ] **The LED strip: what's left.** It works on the board, every effect (17-18 Dec: `strip.py`, the tracker's
    setting and pretend strip, `check_strip.py`, the docs; one extra at a time: the OLED or the strip). Still to do:

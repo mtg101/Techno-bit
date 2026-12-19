@@ -387,6 +387,30 @@ const TESTS = [
         b.errors.length = 0;
     }],
 
+    ["beat tour", "Show me in the Beat maker runs to the end: it makes its song in the grid (drums, bass, tune, a new " +
+     "scale, a second pattern), leaves nothing on solo, and your song comes back after", async b => {
+        await fresh(b, {mode: "beats"});
+        const mine = await b.run("return Song.writeText(song)");
+        await b.run("$('tourbtn').click()");
+        check(await b.run("return $('tourcount').textContent.endsWith('/ ' + Tour.BEAT_STEPS.length)"),
+              "Show me in the Beat maker didn't start the Beat maker's guide");
+        const start = Date.now();
+        while (Date.now() - start < 240000 && await b.run("return $('tourend').hidden")) await sleep(1000);
+        check(!(await b.run("return $('tourend').hidden")), "the guide didn't reach the end in 4 minutes");
+        check(await b.run("return beats.mode") === "beats", "the guide left the Beat maker");
+        const made = await b.run(`const s = SCALES[beats.scale], read = n => LANES.map(l => readLane(song.patterns[n], l, s));
+            return JSON.stringify({scale: s.name, order: song.order, ok: [0, 1].every(n => read(n).every(r => r.ok)),
+                                   drums: read(0)[3].cells, tune0: read(0)[0].cells.slice(12), tune1: read(1)[0].cells.slice(12),
+                                   silent: silentTracks()})`);
+        check(made === JSON.stringify({scale: "A minor pentatonic", order: [0, 1], ok: true,
+                                       drums: [0, 3, 1, 3, 0, 3, 1, 3, 0, 3, 1, 3, 0, 3, 1, 3],
+                                       tune0: [2, 3, 4, null], tune1: [2, 1, 0, null], silent: [false, false, false, false]}),
+              "the guide's song: " + made);
+        await b.run("$('tourback').click()");
+        await sleep(300);
+        check(await b.run("return Song.writeText(song)") === mine, "your song didn't come back after the guide");
+    }],
+
     ["tour", "Show me runs to the end, and your song comes back after", async b => {
         await fresh(b);
         const mine = await b.run("return Song.writeText(song)");
